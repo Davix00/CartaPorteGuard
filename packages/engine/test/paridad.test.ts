@@ -10,9 +10,9 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cargarClasificador, comparar, type CasoEsperado } from './helpers.ts';
 
-const RUTA = process.env.CCP_PARIDAD ?? 'D:/ClasificadorCCP-referencia/pruebas-privadas/esperados-sin-historial.json';
-const existe = existsSync(RUTA);
-if (!existe) console.warn(`[paridad] Se omite: no existe ${RUTA}. Define CCP_PARIDAD para correrla.`);
+const RUTA = process.env.CCP_PARIDAD ?? '';
+const existe = RUTA !== '' && existsSync(RUTA);
+if (!existe) console.warn('[paridad] Se omite: define CCP_PARIDAD con la ruta del archivo de casos privados para correrla.');
 
 describe.skipIf(!existe)('paridad con el motor original (casos privados)', () => {
   const casos: CasoEsperado[] = existe ? (JSON.parse(readFileSync(RUTA, 'utf8')) as CasoEsperado[]) : [];
