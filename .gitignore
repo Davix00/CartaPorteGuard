@@ -4,3 +4,9 @@ coverage/
 .env*
 *.local
 .vercel/
+
+# Excel oficial del SAT (21 MB): se descarga aparte; ver README
+sat/
+
+# Capturas y salidas temporales
+*.log

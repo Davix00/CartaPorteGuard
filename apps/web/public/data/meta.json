@@ -1,0 +1,23 @@
+{
+  "version": "45161ad205",
+  "fuente": "CatalogosCartaPorte31.xls",
+  "catalogo": {
+    "version": "1.0",
+    "revision": "0",
+    "publicacion": "17/06/2024"
+  },
+  "conteos": {
+    "claves": 48757,
+    "reglasDiccionario": 106,
+    "materialesPeligrosos": 2346,
+    "embalajes": 59,
+    "configuraciones": 34
+  },
+  "bytes": {
+    "catalogo.json": 3057089,
+    "peligrosos.json": 143784,
+    "diccionario.json": 8909,
+    "autotransporte.json": 11900,
+    "mercancias.json": 40898
+  }
+}
