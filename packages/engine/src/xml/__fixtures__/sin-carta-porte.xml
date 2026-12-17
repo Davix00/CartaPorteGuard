@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML sintético de prueba (datos inventados). CFDI de ingreso sin complemento Carta Porte. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" Version="4.0" Serie="F" Folio="2001" Fecha="2026-11-20T09:30:00" SubTotal="100.00" Moneda="MXN" Total="116.00" TipoDeComprobante="I" Exportacion="01" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="TRANSPORTES DE PRUEBA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="XAXX010101000" Nombre="PUBLICO EN GENERAL" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="616" UsoCFDI="S01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="25172003" Cantidad="1" ClaveUnidad="H87" Descripcion="AMORTIGUADOR DELANTERO" ValorUnitario="100.00" Importe="100.00" ObjetoImp="02"/>
+  </cfdi:Conceptos>
+</cfdi:Comprobante>
