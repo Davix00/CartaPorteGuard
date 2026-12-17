@@ -1,0 +1,20 @@
+/** Sistema de diseño: componentes base compartidos por las 3 pestañas. Ver DESIGN.md. */
+export { Badge, type BadgeProps, type BadgeTone } from './Badge.tsx';
+export { Button, Spinner, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button.tsx';
+export { Callout, type CalloutProps } from './Callout.tsx';
+export { Card, CardHeader, type CardHeaderProps, type CardProps } from './Card.tsx';
+export { copiarTexto } from './clipboard.ts';
+export { cn } from './cn.ts';
+export { CopyButton, type CopyButtonProps } from './CopyButton.tsx';
+export { Dropzone, type DropzoneProps } from './Dropzone.tsx';
+export { EmptyState, type EmptyStateProps } from './EmptyState.tsx';
+export { TextArea, TextInput, type TextAreaProps, type TextInputProps } from './Field.tsx';
+export { Icon, type IconProps, type NombreIcono } from './Icon.tsx';
+export { aparecer, escalonar, panel, transicionRapida, transicionSuave } from './motion.ts';
+export { Pagination, type PaginationProps } from './Pagination.tsx';
+export { ProgressBar, type ProgressBarProps } from './ProgressBar.tsx';
+export { SegmentedControl, type SegmentOption, type SegmentedControlProps } from './SegmentedControl.tsx';
+export { Table, type Column, type TableProps } from './Table.tsx';
+export { TabPanel, Tabs, type TabItem, type TabPanelProps, type TabsProps } from './Tabs.tsx';
+export { ToastProvider } from './Toast.tsx';
+export { useToast, type ToastApi, type ToastOptions, type ToastTone } from './toast-context.ts';

@@ -6,8 +6,8 @@
  *   + X giro de autotransporte (10) + D diccionario experto (25) − P penalizaciones.
  *
  * Diferencias deliberadas con el original:
- * - No existe la señal de historial de empresa: el componente S no está en el
- *   puntaje (en el original valía 0 cuando no se cargaba historial).
+ * - No existe el componente S del original (señal alimentada con datos de una
+ *   empresa): el puntaje no lo incluye; en el original valía 0 sin esos datos.
  * - Las búsquedas por palabra usan Map/Set, nunca objetos literales, para que
  *   una palabra como "constructor" no choque con Object.prototype.
  */

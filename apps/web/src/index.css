@@ -1,0 +1,195 @@
+@import 'tailwindcss';
+
+/*
+ * Tokens del sistema de diseño (ver DESIGN.md).
+ * Los colores son semánticos y cambian con [data-theme]; los componentes usan
+ * las utilidades (bg-surface, text-ink, border-line…) y nunca colores sueltos.
+ * Contraste verificado (WCAG AA): texto ≥ 4.5:1 y bordes de controles ≥ 3:1 en ambos temas.
+ */
+:root,
+[data-theme='light'] {
+  --canvas: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #eceff3;
+  --ink: #15191e;
+  --ink-muted: #4f5966;
+  --line: #dde2e8;
+  --line-strong: #7c8794;
+  --primary: #0a6a64;
+  --primary-hover: #08554f;
+  --on-primary: #ffffff;
+  --primary-soft: #e1f0ee;
+  --ok: #16683a;
+  --ok-soft: #e3f2e8;
+  --warn: #875100;
+  --warn-soft: #fbefd6;
+  --error: #b3261e;
+  --error-soft: #fbe8e6;
+  --shadow-color: 215 25% 20%;
+  --overlay: rgb(15 20 25 / 0.04);
+}
+
+[data-theme='dark'] {
+  --canvas: #0e1114;
+  --surface: #161a1f;
+  --surface-2: #1e2329;
+  --ink: #e8ebef;
+  --ink-muted: #a0a9b4;
+  --line: #2a3038;
+  --line-strong: #66707c;
+  --primary: #5fc9be;
+  --primary-hover: #82d8cf;
+  --on-primary: #04211e;
+  --primary-soft: #123330;
+  --ok: #6dd39a;
+  --ok-soft: #132a1d;
+  --warn: #f0c05c;
+  --warn-soft: #2f2511;
+  --error: #ff9389;
+  --error-soft: #35191b;
+  --shadow-color: 0 0% 0%;
+  --overlay: rgb(255 255 255 / 0.04);
+}
+
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-ok: var(--ok);
+  --color-ok-soft: var(--ok-soft);
+  --color-warn: var(--warn);
+  --color-warn-soft: var(--warn-soft);
+  --color-error: var(--error);
+  --color-error-soft: var(--error-soft);
+  --color-overlay: var(--overlay);
+}
+
+@theme {
+  --font-sans: 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Roboto, Arial, sans-serif;
+  --font-mono: 'Cascadia Mono', 'Cascadia Code', Consolas, ui-monospace, 'SF Mono', Menlo, monospace;
+
+  --radius-control: 0.625rem;
+  --radius-card: 0.875rem;
+
+  --shadow-card: 0 1px 2px hsl(var(--shadow-color) / 0.06), 0 2px 8px -2px hsl(var(--shadow-color) / 0.08);
+  --shadow-raised: 0 2px 4px hsl(var(--shadow-color) / 0.08), 0 12px 32px -8px hsl(var(--shadow-color) / 0.22);
+
+  --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-shimmer: shimmer 1.4s var(--ease-suave) infinite;
+  @keyframes shimmer {
+    from {
+      transform: translateX(-100%);
+    }
+    to {
+      transform: translateX(250%);
+    }
+  }
+}
+
+@layer base {
+  html {
+    background-color: var(--canvas);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    overflow-x: clip;
+  }
+
+  ::selection {
+    background-color: var(--primary-soft);
+    color: var(--ink);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  code,
+  kbd,
+  .font-mono {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/*
+ * Tabla responsiva: en pantallas angostas cada fila se vuelve una tarjeta y
+ * cada celda muestra su encabezado (data-label) a la izquierda.
+ * Va fuera de @layer a propósito: así gana a las utilidades de la celda (bordes, relleno, alineación).
+ */
+@media (width < 48rem) {
+  .tabla-responsiva thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .tabla-responsiva tbody tr {
+    display: grid;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    border-bottom: 1px solid var(--line);
+  }
+  .tabla-responsiva tbody tr:last-child {
+    border-bottom: 0;
+  }
+  .tabla-responsiva tbody td {
+    display: grid;
+    grid-template-columns: minmax(6.5rem, 38%) 1fr;
+    align-items: baseline;
+    justify-items: start;
+    gap: 0.75rem;
+    padding: 0;
+    border: 0;
+    text-align: start;
+  }
+  .tabla-responsiva tbody td::before {
+    content: attr(data-label);
+    color: var(--ink-muted);
+    font-size: 0.8125rem;
+  }
+  .tabla-responsiva tbody td[data-label='']::before,
+  .tabla-responsiva tbody td.celda-principal::before {
+    display: none;
+  }
+  .tabla-responsiva tbody td.celda-principal,
+  .tabla-responsiva tbody td[data-label=''] {
+    grid-template-columns: 1fr;
+  }
+  .tabla-responsiva tbody td.celda-principal {
+    font-weight: 600;
+  }
+  .tabla-responsiva tbody td:empty {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
