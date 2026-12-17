@@ -1,0 +1,228 @@
+/**
+ * Reglas de "Validar lista" (port de `check()` del original) con un semáforo
+ * por fila y observaciones en lenguaje simple. Umbrales del original: clave
+ * actual < 65 % de compatibilidad; cambiar si la sugerida tiene ≥ 70 % y saca
+ * ≥ 8 puntos a la actual (o la actual no está entre las 3 primeras);
+ * confianza baja < 60 %.
+ */
+import { fold, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
+import type { ResultadoLote } from '../../worker/protocol.ts';
+import type { Articulo } from './columnas.ts';
+import { ESTADOS, type Estado } from './estados.ts';
+
+export const UMBRAL_COMPATIBLE = 65;
+export const UMBRAL_CAMBIO = 70;
+export const DIFERENCIA_CAMBIO = 8;
+export const UMBRAL_CONFIANZA = 60;
+
+/** Descripciones que son servicios (no se transportan). */
+const SERVICIO = /^(servicio|flete|maniobra|mano de obra|renta|arrendamiento|comision|honorario|cargo|envio|instalacion|reparacion de|mantenimiento)/;
+/** Artículos que sí pueden ser explosivos (clase 1). */
+const EXPLOSIVO = /(explosiv|cartucho|detonador|mecha|polvora|bengala|pirotec|municion)/;
+
+export type TonoObservacion = 'ok' | 'advertencia' | 'error' | 'info';
+
+export interface Observacion {
+  tono: TonoObservacion;
+  texto: string;
+}
+
+export interface Revision {
+  estado: Estado;
+  /** Etiqueta de la fila (en material peligroso distingue "falta" de "con error"). */
+  etiqueta: string;
+  /** Clave evaluada ('' si no hay). */
+  clave: string;
+  /** Fila del catálogo de la clave evaluada. */
+  enCatalogo: Clave | null;
+  /** Compatibilidad de la clave evaluada (0 si no quedó entre las 80 candidatas); `null` sin clave. */
+  compat: number | null;
+  observaciones: Observacion[];
+}
+
+/** c_MaterialPeligroso y c_TipoEmbalaje indexados. */
+export interface CatalogoPeligrosos {
+  mp: Map<string, { descripcion: string; clase: string }>;
+  emb: Set<string>;
+}
+
+export function indexarPeligrosos(d: DatosPeligrosos): CatalogoPeligrosos {
+  return {
+    mp: new Map(d.mp.map(([clave, descripcion, clase]) => [clave, { descripcion, clase }])),
+    emb: new Set(d.emb.map(([clave]) => clave.toUpperCase())),
+  };
+}
+
+const pct = (n: number) => `${n} %`;
+const recortar = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** Datos de la clave evaluada: la actual del lote o una de las sugeridas (al aplicar una sugerencia). */
+function datosClave(r: ResultadoLote, clave: string): { enCatalogo: Clave | null; candidato: Candidato | null } {
+  if (r.actual && r.actual.clave === clave) return { enCatalogo: r.actual.enCatalogo, candidato: r.actual.candidato };
+  const c = r.top.find((x) => x.code === clave) ?? null;
+  return { enCatalogo: c ? { code: c.code, desc: c.desc, sim: c.sim, mp: c.mp } : null, candidato: c };
+}
+
+/**
+ * Revisa un artículo. `clave` permite evaluar otra clave (una sugerida que el
+ * usuario eligió); por omisión, la clave actual del artículo.
+ */
+export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPeligrosos | null, clave = a.clave): Revision {
+  const top = r.top[0] ?? null;
+  const texto = fold(a.descripcion);
+  const { enCatalogo: cur, candidato } = clave ? datosClave(r, clave) : { enCatalogo: null, candidato: null };
+  const compat = clave ? (candidato?.score ?? 0) : null;
+  const obs: Observacion[] = [];
+  const salida = (estado: Estado, etiqueta = ESTADOS[estado].etiqueta): Revision => ({ estado, etiqueta, clave, enCatalogo: cur, compat, observaciones: obs });
+
+  if (SERVICIO.test(texto)) {
+    obs.push({ tono: 'info', texto: 'Parece un servicio: no se transporta, así que no lleva clave de Carta Porte.' });
+    return salida('servicio');
+  }
+
+  // Material peligroso: clave ONU y embalaje.
+  const onu = a.onu;
+  const hz = onu && peligrosos ? (peligrosos.mp.get(onu) ?? null) : null;
+  const onuExplosivo = !!(hz && /^1(\.|$)/.test(hz.clase) && !EXPLOSIVO.test(texto));
+  const onuValida = !!(onu && (!peligrosos || (hz && !onuExplosivo)));
+  const mp: Observacion[] = [];
+  let faltaMp = false;
+  let errorMp = false;
+
+  const inexistente = !!clave && !cur;
+  if (inexistente) obs.push({ tono: 'error', texto: `La clave ${a.claveTexto || clave} no existe en el catálogo del SAT para Carta Porte.` });
+  if (cur) {
+    if (cur.mp === '0' && onu) {
+      mp.push({ tono: 'error', texto: `Trae la clave de material peligroso ${onu}, pero la clave ${clave} no es material peligroso: quita la clave ONU y el embalaje.` });
+      errorMp = true;
+    }
+    if (cur.mp === '1' && !onu) {
+      mp.push({ tono: 'error', texto: `La clave ${clave} es material peligroso: la Carta Porte debe llevar la clave ONU y el embalaje.` });
+      faltaMp = true;
+    }
+    if (cur.mp === '0,1')
+      mp.push({
+        tono: 'advertencia',
+        texto: onuValida
+          ? `Con la clave ${clave} declara MaterialPeligroso="Sí" con la clave ONU ${onu} y su embalaje.`
+          : `Con la clave ${clave} debes declarar MaterialPeligroso="No" (o "Sí" con clave ONU y embalaje).`,
+      });
+  }
+  if (onu && peligrosos) {
+    if (!hz) {
+      mp.push({ tono: 'error', texto: `La clave ONU ${onu} no existe en el catálogo de materiales peligrosos.` });
+      errorMp = true;
+    } else if (onuExplosivo) {
+      mp.push({
+        tono: 'error',
+        texto: `La clave ONU ${onu} es de un explosivo (${recortar(hz.descripcion, 60)}, clase ${hz.clase}); no corresponde a este artículo: quítala junto con el embalaje.`,
+      });
+      errorMp = true;
+    } else {
+      mp.push({ tono: 'info', texto: `ONU ${onu}: ${recortar(hz.descripcion)} (clase ${hz.clase}). Confirma que corresponde al artículo.` });
+      if (top && top.mp === '0' && top.score >= 80)
+        mp.push({ tono: 'advertencia', texto: `La clave sugerida (${top.code}) no es material peligroso: probablemente la clave ONU ${onu} sobra.` });
+    }
+  }
+  if (onu && !a.embalaje) {
+    mp.push({ tono: 'error', texto: 'Trae clave ONU pero falta el embalaje.' });
+    faltaMp = true;
+  }
+  if (a.embalaje && peligrosos && !peligrosos.emb.has(a.embalaje)) {
+    mp.push({ tono: 'error', texto: `El embalaje ${a.embalaje} no existe en el catálogo de tipos de embalaje.` });
+    errorMp = true;
+  }
+
+  // Clave actual contra la sugerida.
+  const pos = clave ? r.top.findIndex((x) => x.code === clave) : -1;
+  const baja = !!(clave && cur && top && top.code !== clave && (compat ?? 0) < UMBRAL_COMPATIBLE);
+  const cambiar = !!(
+    clave &&
+    top &&
+    top.code !== clave &&
+    top.score >= UMBRAL_CAMBIO &&
+    (pos < 0 || top.score - (r.top[pos] as Candidato).score >= DIFERENCIA_CAMBIO)
+  );
+  const confianzaBaja = !top || top.score < UMBRAL_CONFIANZA;
+
+  if (baja)
+    obs.push({
+      tono: 'advertencia',
+      texto: compat ? `La clave actual solo tiene ${pct(compat)} de compatibilidad con la descripción.` : 'La clave actual no tiene relación con la descripción (0 %).',
+    });
+  if (cambiar && top) obs.push({ tono: 'error', texto: `Conviene cambiarla por ${top.code} · ${top.desc} (${pct(top.score)}).` });
+  if (confianzaBaja)
+    obs.push({
+      tono: 'advertencia',
+      texto: top
+        ? `Confianza baja: la mejor sugerencia solo tiene ${pct(top.score)}. Revisa la descripción o usa «Clasificar artículo».`
+        : 'No encontramos claves parecidas: revisa la descripción o usa «Clasificar artículo».',
+    });
+  if (!clave && top && !confianzaBaja) {
+    obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
+    if (top.mp === '1') obs.push({ tono: 'advertencia', texto: 'La clave sugerida es material peligroso: necesitarás la clave ONU y el embalaje.' });
+    else if (top.mp === '0,1') obs.push({ tono: 'info', texto: 'Con la clave sugerida declara MaterialPeligroso="No" (o "Sí" con clave ONU y embalaje).' });
+  }
+  if (clave && cur && !cambiar && !baja && !confianzaBaja) {
+    if (pos === 0) obs.push({ tono: 'ok', texto: `Es la clave sugerida (${pct(compat ?? 0)} de compatibilidad).` });
+    else {
+      obs.push({ tono: 'ok', texto: `La clave actual es compatible (${pct(compat ?? 0)}).` });
+      if (top && top.code !== clave) obs.push({ tono: 'info', texto: `La sugerida ${top.code} tiene ${pct(top.score)}, pero la diferencia es pequeña.` });
+    }
+  }
+  obs.push(...mp);
+
+  if (inexistente) return salida('inexistente');
+  if (cambiar) return salida('incorrecta');
+  if (faltaMp || errorMp) return salida('peligroso', faltaMp ? 'Falta material peligroso' : 'Material peligroso con error');
+  if (clave && (baja || confianzaBaja)) return salida('dudosa');
+  if (!clave) return salida('sin-clave');
+  return salida('correcta');
+}
+
+/** Fila con su revisión y la clave elegida por el usuario (si aplicó una sugerencia). */
+export interface FilaRevisada {
+  articulo: Articulo;
+  resultado: ResultadoLote;
+  /** Clave sugerida que el usuario eligió en lugar de la actual. */
+  elegida: string | null;
+  revision: Revision;
+  /** Texto plegado para la búsqueda. */
+  busqueda: string;
+}
+
+function textoBusqueda(a: Articulo, r: ResultadoLote, elegida: string | null): string {
+  return fold([a.codigo, a.descripcion, a.clave, elegida ?? '', ...r.top.map((c) => c.code)].join(' '));
+}
+
+export function crearFila(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPeligrosos | null): FilaRevisada {
+  return { articulo: a, resultado: r, elegida: null, revision: revisar(a, r, peligrosos), busqueda: textoBusqueda(a, r, null) };
+}
+
+/** Aplica (o quita, con `null`) una clave sugerida y vuelve a revisar la fila con ella. */
+export function elegirClave(f: FilaRevisada, clave: string | null, peligrosos: CatalogoPeligrosos | null): FilaRevisada {
+  const elegida = clave && clave !== f.articulo.clave ? clave : null;
+  if (elegida === f.elegida) return f;
+  const revision = revisar(f.articulo, f.resultado, peligrosos, elegida ?? f.articulo.clave);
+  if (elegida)
+    revision.observaciones.unshift({
+      tono: 'info',
+      texto: f.articulo.clave ? `Cambiaste la clave ${f.articulo.clave} por ${elegida}.` : `Agregaste la clave ${elegida}.`,
+    });
+  return { ...f, elegida, revision, busqueda: textoBusqueda(f.articulo, f.resultado, elegida) };
+}
+
+/** Clave que debe quedar en el archivo: la elegida o la actual. */
+export const claveFinal = (f: FilaRevisada): string => f.elegida ?? f.articulo.clave;
+
+/** ¿Tiene sentido ofrecer "Usar sugerida" en bloque? (sugerida con ≥ 70 % y la fila pide clave). */
+export function sugerenciaSegura(f: FilaRevisada): boolean {
+  const top = f.resultado.top[0];
+  return (
+    !f.elegida &&
+    !!top &&
+    top.score >= UMBRAL_CAMBIO &&
+    top.code !== f.articulo.clave &&
+    (f.revision.estado === 'incorrecta' || f.revision.estado === 'inexistente' || f.revision.estado === 'sin-clave')
+  );
+}

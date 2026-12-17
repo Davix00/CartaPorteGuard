@@ -1,0 +1,186 @@
+/** Flujo completo de la pestaña sin navegador: ejemplo → columnas → validar (worker real en proceso) → corregir → Excel. */
+import type { DatosPeligrosos, EntradaDiccionario, FilaCatalogo } from '@ccp/engine';
+import { readFileSync } from 'node:fs';
+import * as XLSX from 'xlsx';
+import { describe, expect, it } from 'vitest';
+import { ServicioCatalogo } from '../../worker/servicio.ts';
+import { crearEjemplo, ENCABEZADOS_EJEMPLO, FILAS_EJEMPLO } from './ejemplo.ts';
+import { aTsv, crearExcel, NOMBRE_EXCEL, tablaSalida } from './exportar.ts';
+import { leerLibro } from './leer.ts';
+import { contarElegidas, SesionLista, type ApiLista } from './sesion.ts';
+import { contarEstados, filtrarFilas, pagina, paginas, POR_PAGINA } from './vista.ts';
+
+const leer = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../../public/data/${f}`, import.meta.url), 'utf8')) as T;
+const servicio = new ServicioCatalogo(leer<FilaCatalogo[]>('catalogo.json'), leer<EntradaDiccionario[]>('diccionario.json'));
+const datosMp = leer<DatosPeligrosos>('peligrosos.json');
+
+/** API como la del worker, pero en el mismo proceso. */
+function apiLocal(llamadas: { opciones?: unknown } = {}): ApiLista {
+  return {
+    async classifyMany(items, { onProgress, signal, ...opciones } = {}) {
+      llamadas.opciones = opciones;
+      return servicio.clasificarLote(items, opciones, (h, t) => onProgress?.(h, t), () => !!signal?.aborted, async () => {});
+    },
+    peligrosos: async () => datosMp,
+  };
+}
+
+function sesionConEjemplo() {
+  const s = new SesionLista();
+  s.cargarHojas(leerLibro(XLSX, crearEjemplo(XLSX)), { tipo: 'ejemplo', nombre: 'ejemplo' });
+  return s;
+}
+
+describe('SesionLista', () => {
+  it('el ejemplo descargable se lee de vuelta con sus columnas', () => {
+    const s = sesionConEjemplo();
+    const e = s.obtener();
+    expect(e.fase).toBe('columnas');
+    expect(e.hojas[0]?.filas[0]).toEqual([...ENCABEZADOS_EJEMPLO]);
+    expect(e.seguro).toBe(true);
+    expect(s.armar().articulos).toHaveLength(FILAS_EJEMPLO.length);
+  });
+
+  it('valida con las opciones del original y permite corregir y deshacer', async () => {
+    const s = sesionConEjemplo();
+    const llamadas: { opciones?: unknown } = {};
+    await s.validar(apiLocal(llamadas));
+    expect(llamadas.opciones).toEqual({ limite: 80, top: 3, forzarClave: true });
+    const e = s.obtener();
+    expect(e.fase).toBe('resultados');
+    expect(e.presentes).toEqual({ codigo: true, onu: true, embalaje: true });
+    const conteo = contarEstados(e.filas);
+    expect(conteo).toMatchObject({ correcta: 6, incorrecta: 2, inexistente: 1, peligroso: 1, dudosa: 1, 'sin-clave': 1, servicio: 1 });
+
+    const filtro = s.obtener();
+    s.elegir(1, '40161504'); // FILTRO DE ACEITE → la sugerida
+    expect(s.obtener().filas[1]?.revision.estado).toBe('correcta');
+    expect(s.obtener().filas).not.toBe(filtro.filas);
+    expect(contarElegidas(s.obtener().filas)).toBe(1);
+
+    const cambiadas = s.usarSugeridas(); // ESPEJO (incorrecta), CASCO (inexistente), BOLSA (sin clave)
+    expect(cambiadas).toBe(3);
+    expect(contarEstados(s.obtener().filas)).toMatchObject({ incorrecta: 0, inexistente: 0, 'sin-clave': 0 });
+    expect(s.deshacerCambios()).toBe(4);
+    expect(s.deshacerCambios()).toBe(0);
+    expect(contarElegidas(s.obtener().filas)).toBe(0);
+  });
+
+  it('cancelar regresa a las columnas con aviso', async () => {
+    const s = sesionConEjemplo();
+    const api: ApiLista = {
+      classifyMany: (_items, { signal } = {}) =>
+        new Promise((_, rechazar) => signal?.addEventListener('abort', () => rechazar(new DOMException('Operación cancelada', 'AbortError')))),
+      peligrosos: async () => datosMp,
+    };
+    const p = s.validar(api);
+    expect(s.obtener().fase).toBe('validando');
+    s.cancelar();
+    await p;
+    expect(s.obtener().fase).toBe('columnas');
+    expect(s.obtener().aviso).toContain('Cancelaste');
+  });
+
+  it('un error del worker se muestra sin perder la lista', async () => {
+    const s = sesionConEjemplo();
+    await s.validar({ classifyMany: () => Promise.reject(new Error('sin catálogo')), peligrosos: async () => datosMp });
+    expect(s.obtener()).toMatchObject({ fase: 'columnas', error: 'No se pudo validar la lista: sin catálogo' });
+  });
+
+  it('texto pegado sin datos avisa', () => {
+    const s = new SesionLista();
+    s.cargarTexto('  \n\t\n');
+    expect(s.obtener()).toMatchObject({ fase: 'inicio', error: 'No encontramos datos en el texto pegado.' });
+  });
+
+  it('fijarColumna no repite columnas', () => {
+    const s = new SesionLista();
+    s.cargarTexto('AMORTIGUADOR\t25172003\nBALATA\t25171707');
+    s.fijarColumna('clave', 0);
+    expect(s.obtener().columnas).toMatchObject({ descripcion: -1, clave: 0 });
+  });
+});
+
+describe('salida', () => {
+  it('Excel con columnas claras, clave corregida y % como número', async () => {
+    const s = sesionConEjemplo();
+    await s.validar(apiLocal());
+    s.elegir(1, '40161504');
+    const t = tablaSalida(s.obtener().filas, s.obtener().presentes);
+    expect(t.titulos).toEqual([
+      'Fila',
+      'Código',
+      'Descripción',
+      'Clave actual',
+      'Compatibilidad actual',
+      'Clave corregida',
+      'Sugerida 1',
+      'Descripción sugerida 1',
+      '% 1',
+      'Material peligroso 1',
+      'Sugerida 2',
+      'Descripción sugerida 2',
+      '% 2',
+      'Sugerida 3',
+      'Descripción sugerida 3',
+      '% 3',
+      'Clave ONU',
+      'Embalaje',
+      'Estado',
+      'Observaciones',
+    ]);
+    const libro = XLSX.read(crearExcel(XLSX, t), { type: 'array' });
+    expect(libro.SheetNames).toEqual(['Validación']);
+    const ws = libro.Sheets['Validación'] as XLSX.WorkSheet;
+    const filas = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { raw: false });
+    expect(filas[1]).toMatchObject({ Fila: '3', Descripción: 'FILTRO DE ACEITE', 'Clave actual': '40161505', 'Compatibilidad actual': '72%', 'Clave corregida': '40161504', Estado: 'Clave correcta' });
+    expect(String(filas[1]?.Observaciones)).toContain('Cambiaste la clave 40161505 por 40161504.');
+    expect(ws['!autofilter']).toBeDefined();
+    expect(NOMBRE_EXCEL).toBe('validacion-claves-carta-porte.xlsx');
+  });
+
+  it('TSV para pegar en Excel: una fila por artículo, % con signo, sin tabuladores internos', async () => {
+    const s = sesionConEjemplo();
+    await s.validar(apiLocal());
+    const tsv = aTsv(tablaSalida(s.obtener().filas, { codigo: false, onu: false, embalaje: false }));
+    const lineas = tsv.split('\r\n');
+    expect(lineas).toHaveLength(FILAS_EJEMPLO.length + 1);
+    expect(lineas[0]?.split('\t')[0]).toBe('Fila');
+    expect(lineas[1]?.split('\t')).toEqual(expect.arrayContaining(['AMORTIGUADOR DELANTERO', '25172003', '99%', 'Clave correcta']));
+    expect(lineas.every((l) => l.split('\t').length === lineas[0]?.split('\t').length)).toBe(true);
+  });
+});
+
+describe('filas fijas', () => {
+  it('una fila corregida sigue visible en su filtro hasta cambiar de filtro', async () => {
+    const s = sesionConEjemplo();
+    await s.validar(apiLocal());
+    s.fijarFiltro('incorrecta');
+    const ver = () => filtrarFilas(s.obtener().filas, s.obtener().filtro, s.obtener().busqueda, s.obtener().fijas).map((f) => f.articulo.descripcion);
+    expect(ver()).toEqual(['FILTRO DE ACEITE', 'ESPEJO RETROVISOR']);
+    s.elegir(1, '40161504');
+    expect(s.obtener().filas[1]?.revision.estado).toBe('correcta');
+    expect(ver()).toEqual(['FILTRO DE ACEITE', 'ESPEJO RETROVISOR']);
+    s.fijarFiltro('incorrecta');
+    expect(ver()).toEqual(['ESPEJO RETROVISOR']);
+  });
+});
+
+describe('vista', () => {
+  it('filtra por estado y busca sin acentos', async () => {
+    const s = sesionConEjemplo();
+    await s.validar(apiLocal());
+    const filas = s.obtener().filas;
+    expect(filtrarFilas(filas, 'correcta', '').length).toBe(6);
+    expect(filtrarFilas(filas, 'todas', 'batería').map((f) => f.articulo.codigo)).toEqual(['ART-0009']);
+    expect(filtrarFilas(filas, 'todas', 'art-0002 aceite')).toHaveLength(1);
+    expect(filtrarFilas(filas, 'todas', '40161504')).toHaveLength(1); // busca también en las sugeridas
+  });
+
+  it('pagina miles de filas sin pintarlas todas', () => {
+    const muchas = Array.from({ length: 2_345 }, (_, i) => i);
+    expect(paginas(muchas.length)).toBe(Math.ceil(2_345 / POR_PAGINA));
+    expect(pagina(muchas, 0)).toHaveLength(POR_PAGINA);
+    expect(pagina(muchas, 999)).toEqual(muchas.slice(2_300));
+  });
+});
