@@ -1,0 +1,25 @@
+/** Textos y constantes compartidos por los componentes de la pestaña. */
+
+/** id del campo de búsqueda (para devolverle el foco). */
+export const ID_CAMPO = 'clasificar-descripcion';
+
+/** id del título del resultado principal (recibe el foco al elegir otra clave). */
+export const ID_TITULO_RESULTADO = 'clasificar-resultado-titulo';
+
+/** Ejemplos que muestran lo que sabe hacer: diccionario, ortografía, material peligroso. */
+export const EJEMPLOS = [
+  'COMPRESOR PWR PRO PARA KENWORTH T680',
+  'MORTIGUADOR DELANTERO',
+  'BOLSA DE AIRE PARA SUSPENSIÓN 1R14',
+  'PINTURA EN AEROSOL NEGRO',
+  'GUANTE DE NITRILO',
+] as const;
+
+/** Búsquedas genéricas para ofrecer cuando no hubo resultados. */
+export const PRUEBA_CON = ['VÁLVULA DE FRENO', 'FILTRO DE AIRE', 'MANGUERA DE AIRE', 'BALATA'] as const;
+
+/** Mínimo de letras para clasificar mientras se escribe. */
+export const MIN_LETRAS_VIVO = 3;
+
+/** Pausa (ms) después de la última tecla antes de clasificar. */
+export const ESPERA_VIVO_MS = 350;

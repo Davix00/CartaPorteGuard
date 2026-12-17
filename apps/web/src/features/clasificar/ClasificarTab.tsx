@@ -1,134 +1,241 @@
 /**
- * Pestaña "Clasificar artículo" — STUB de la fase 1.
+ * Pestaña "Clasificar artículo": escribe la descripción y obtén la clave
+ * c_ClaveProdServCP, por qué se eligió y qué exige el XML de material peligroso.
  *
- * Es una vista previa mínima que demuestra la API del worker y los componentes
- * base. El agente de esta pestaña la reemplaza por completo (solo trabaja en
- * src/features/clasificar/). Ver DESIGN.md → "Pestaña Clasificar".
+ * Clasifica mientras escribes (350 ms después de la última tecla, desde 3
+ * letras) porque el motor corre local en el worker y responde al instante;
+ * Enter o "Clasificar" fuerzan el resultado, muestran consejos completos si
+ * no hay coincidencias y guardan la búsqueda en "recientes". Solo se guardan
+ * búsquedas confirmadas (Enter, ejemplo, reciente, copiar o elegir clave) para
+ * no llenar el historial de palabras a medias.
  */
-import { atributosXml, confianza, mpInfo, type Resultado } from '@ccp/engine';
-import { AnimatePresence, motion } from 'motion/react';
-import { useState, type FormEvent } from 'react';
-import { Badge, Button, Card, CardHeader, CopyButton, EmptyState, Table, TextInput, aparecer, type Column } from '../../ui/index.ts';
+import type { Candidato } from '@ccp/engine';
+import { confianza } from '@ccp/engine';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { aparecer, useToast } from '../../ui/index.ts';
 import { useCatalogo } from '../../worker/index.ts';
+import { Buscador } from './Buscador.tsx';
+import { Desglose } from './Desglose.tsx';
+import { contextoLectura, desglosar } from './desglose.ts';
+import { ErrorClasificacion, EsperandoCatalogo, Inicio, SinResultados } from './Estados.tsx';
+import { mismaBusqueda } from './historial.ts';
+import { correccionesLegibles, legible, motivoSinResultados, resumenParaLector } from './lectura.ts';
+import { MaterialPeligroso } from './MaterialPeligroso.tsx';
+import { memoria, type MemoriaClasificar, type SeleccionPeligroso } from './memoria.ts';
+import { OtrasClaves } from './OtrasClaves.tsx';
+import { ResultadoPrincipal } from './ResultadoPrincipal.tsx';
+import { ESPERA_VIVO_MS, ID_CAMPO, ID_TITULO_RESULTADO, MIN_LETRAS_VIVO } from './textos.ts';
+import { useClasificacion, type Clasificacion } from './useClasificacion.ts';
+import { useHistorial } from './useHistorial.ts';
 
-type Candidata = Resultado['list'][number];
+type Eleccion = MemoriaClasificar['eleccion'];
 
-const EJEMPLOS = ['COMPRESOR PWR PRO PARA KENWORTH T680', 'MORTIGUADOR DELANTERO', 'BOLSA DE AIRE PARA SUSPENSION 1R14', 'GUANTE DE NITRILO'];
+/** Clave principal: la que eligió la persona para esa búsqueda (si sigue en la lista) o la sugerida. */
+function principalDe(res: Clasificacion | null, eleccion: Eleccion): Candidato | undefined {
+  if (!res) return undefined;
+  const elegida = eleccion && mismaBusqueda(eleccion.texto, res.texto) ? res.r.list.find((c) => c.code === eleccion.clave) : undefined;
+  return elegida ?? res.r.list[0];
+}
 
-const COLUMNAS: Column<Candidata>[] = [
-  { id: 'clave', header: 'Clave', primary: true, className: 'font-mono w-28', cell: (c) => c.code },
-  { id: 'desc', header: 'Descripción', cell: (c) => c.desc },
-  {
-    id: 'compat',
-    header: 'Compatibilidad',
-    align: 'end',
-    cell: (c) => <Badge tone={confianza(c.score).tono}>{c.score} %</Badge>,
-  },
-  { id: 'mp', header: 'Material peligroso', cell: (c) => <Badge tone={mpInfo(c.mp).tono}>{mpInfo(c.mp).etiqueta}</Badge> },
-];
+const enfocar = (id: string) => document.getElementById(id)?.focus();
 
 export function ClasificarTab() {
-  const { api } = useCatalogo();
-  const [texto, setTexto] = useState('');
-  const [resultado, setResultado] = useState<{ q: string; r: Resultado } | null>(null);
-  const [ocupado, setOcupado] = useState(false);
+  const { carga, listo, reintentar } = useCatalogo();
+  const { notify } = useToast();
+  const reducirMovimiento = useReducedMotion();
+  const [texto, setTexto] = useState(() => memoria.texto);
+  const [eleccion, setEleccion] = useState<Eleccion>(() => memoria.eleccion);
+  const [selPeligroso, setSelPeligroso] = useState<SeleccionPeligroso | null>(() => memoria.peligroso);
+  const [desgloseAbierto, setDesgloseAbierto] = useState(() => memoria.desgloseAbierto);
+  const { resultado, pendiente, error, clasificar, clasificarSiCambio, limpiar } = useClasificacion();
+  const { historial, registrar, borrar } = useHistorial();
+  const temporizador = useRef<number | undefined>(undefined);
+  const primeraVez = useRef(true);
 
-  async function clasificar(q: string) {
-    const limpio = q.trim();
-    if (!limpio) return;
-    setOcupado(true);
-    try {
-      setResultado({ q: limpio, r: await api.classify(limpio) });
-    } finally {
-      setOcupado(false);
-    }
-  }
+  // Recordar el estado al cambiar de pestaña (el shell desmonta esta).
+  useEffect(() => {
+    Object.assign(memoria, { texto, eleccion, peligroso: selPeligroso, desgloseAbierto } satisfies MemoriaClasificar);
+  }, [texto, eleccion, selPeligroso, desgloseAbierto]);
 
-  const enviar = (e: FormEvent) => {
-    e.preventDefault();
-    void clasificar(texto);
+  // Clasificar mientras escribe. Al montar (texto restaurado) va sin espera.
+  useEffect(() => {
+    const limpio = texto.trim();
+    const espera = primeraVez.current ? 0 : ESPERA_VIVO_MS;
+    primeraVez.current = false;
+    temporizador.current = window.setTimeout(() => {
+      if (!limpio) limpiar();
+      else if (limpio.length >= MIN_LETRAS_VIVO) void clasificarSiCambio(limpio, 'vivo');
+    }, espera);
+    return () => window.clearTimeout(temporizador.current);
+  }, [texto, clasificarSiCambio, limpiar]);
+
+  // Si la búsqueda falló porque el catálogo no cargó, se repite sola cuando
+  // por fin queda listo (p. ej. tras «Reintentar» en el aviso del shell).
+  const listoAntes = useRef(listo);
+  useEffect(() => {
+    const recienListo = listo && !listoAntes.current;
+    listoAntes.current = listo;
+    if (!recienListo || !error) return;
+    const t = window.setTimeout(() => void clasificar(error.texto, 'enviado'), 0);
+    return () => window.clearTimeout(t);
+  }, [listo, error, clasificar]);
+
+  const guardarEnHistorial = (res: Clasificacion | null, c: Candidato | undefined) => {
+    if (res && c) registrar({ texto: res.texto, clave: c.code, descripcion: c.desc, compat: c.score });
   };
 
-  const mejor = resultado?.r.list[0];
+  /** Clasifica ya (sin esperar) y guarda en recientes si hubo resultado. */
+  const clasificarAhora = (t: string, nuevaEleccion: Eleccion) => {
+    window.clearTimeout(temporizador.current);
+    setEleccion(nuevaEleccion);
+    void clasificar(t, 'enviado').then((res) => guardarEnHistorial(res, principalDe(res, nuevaEleccion)));
+  };
+
+  const enviar = () => {
+    if (!texto.trim()) {
+      enfocar(ID_CAMPO);
+      return;
+    }
+    clasificarAhora(texto, eleccion);
+  };
+
+  const elegirTexto = (t: string, clave?: string) => {
+    setTexto(t);
+    clasificarAhora(t, clave ? { texto: t, clave } : null);
+  };
+
+  const limpiarTodo = () => {
+    window.clearTimeout(temporizador.current);
+    setTexto('');
+    setEleccion(null);
+    limpiar();
+    enfocar(ID_CAMPO);
+  };
+
+  const borrarHistorial = () => {
+    borrar();
+    notify({ message: 'Búsquedas recientes borradas', tone: 'info' });
+    enfocar(ID_CAMPO);
+  };
+
+  const reintentarTodo = () => {
+    if (carga.estado === 'error') reintentar();
+    else if (texto.trim()) clasificarAhora(texto, eleccion);
+  };
+
+  /* ---------- Derivados del resultado ---------- */
+
+  const r = resultado?.r;
+  const sugerida = r?.list[0];
+  const principal = principalDe(resultado, eleccion);
+  const otras = r && principal ? r.list.filter((c) => c.code !== principal.code) : [];
+  const peligroso: SeleccionPeligroso | null = principal
+    ? selPeligroso?.clave === principal.code
+      ? selPeligroso
+      : { clave: principal.code, peligroso: principal.mp === '1' ? 'si' : 'no', material: null, embalaje: null }
+    : null;
+
+  const elegirAlternativa = (clave: string) => {
+    if (!resultado) return;
+    setEleccion({ texto: resultado.texto, clave });
+    guardarEnHistorial(resultado, resultado.r.list.find((c) => c.code === clave));
+    // Llevar la vista y el foco al resultado principal, que ahora es la clave elegida.
+    window.requestAnimationFrame(() => {
+      const titulo = document.getElementById(ID_TITULO_RESULTADO);
+      titulo?.focus({ preventScroll: true });
+      titulo?.closest('section')?.scrollIntoView({ block: 'start', behavior: reducirMovimiento ? 'auto' : 'smooth' });
+    });
+  };
+
+  /* ---------- Qué se muestra ---------- */
+
+  let vista: { clave: string; nodo: ReactNode };
+  let anuncio = '';
+  const enEspera = carga.estado === 'cargando' ? (pendiente?.texto ?? error?.texto) : undefined;
+  if (enEspera) {
+    // Búsqueda pendiente (o que falló antes de un «Reintentar») mientras el catálogo carga.
+    vista = { clave: 'esperando', nodo: <EsperandoCatalogo texto={enEspera} /> };
+    anuncio = 'Esperando el catálogo del SAT.';
+  } else if (error) {
+    const sinCatalogo = carga.estado === 'error';
+    vista = {
+      clave: 'error',
+      nodo: <ErrorClasificacion sinCatalogo={sinCatalogo} texto={error.texto} mensaje={error.mensaje} onReintentar={reintentarTodo} />,
+    };
+    anuncio = sinCatalogo ? 'Sin el catálogo del SAT no puedo clasificar.' : 'No se pudo clasificar.';
+  } else if (resultado && r && principal && sugerida && peligroso) {
+    const leer = (raices: readonly string[]) => legible(raices, resultado.texto, r.fixes);
+    const ctx = contextoLectura(r, leer);
+    const conf = confianza(principal.score);
+    anuncio = resumenParaLector(principal, conf.nivel, otras.length);
+    vista = {
+      clave: 'resultado',
+      nodo: (
+        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
+          <div className="min-w-0 space-y-6">
+            <ResultadoPrincipal
+              candidato={principal}
+              sugerida={sugerida}
+              segunda={r.list[1]}
+              pieza={ctx.pieza}
+              diccionario={r.dict}
+              correcciones={correccionesLegibles(r, resultado.texto)}
+              onVolverSugerida={() => setEleccion(null)}
+              onCopiar={() => guardarEnHistorial(resultado, principal)}
+            />
+            <MaterialPeligroso clave={principal.code} mp={principal.mp} seleccion={peligroso} onCambiar={setSelPeligroso} tokens={r.tokens} />
+            <Desglose
+              desglose={desglosar(principal, ctx)}
+              codigo={principal.code}
+              abierto={desgloseAbierto}
+              onAlternar={() => setDesgloseAbierto((a) => !a)}
+            />
+          </div>
+          <OtrasClaves claves={otras} sugerida={sugerida.code} onElegir={elegirAlternativa} onCopiar={(c) => guardarEnHistorial(resultado, c)} />
+        </div>
+      ),
+    };
+  } else if (resultado && r) {
+    const compacto = resultado.origen === 'vivo';
+    vista = {
+      clave: compacto ? 'sin-resultados-vivo' : 'sin-resultados',
+      nodo: <SinResultados texto={resultado.texto} motivo={motivoSinResultados(r)} compacto={compacto} onProbar={(t) => elegirTexto(t)} />,
+    };
+    anuncio = `Sin coincidencias para ${resultado.texto}.`;
+  } else if (carga.estado === 'error' && texto.trim()) {
+    vista = { clave: 'error', nodo: <ErrorClasificacion sinCatalogo texto={texto.trim()} mensaje={carga.mensaje} onReintentar={reintentarTodo} /> };
+  } else {
+    vista = { clave: 'inicio', nodo: <Inicio /> };
+  }
 
   return (
     <div className="space-y-6">
-      <Card as="section">
-        <CardHeader
-          title="Clasificar artículo"
-          description="Escribe el nombre del artículo como lo tienes en tu sistema. Marcas, números de parte y medidas se ignoran solos."
-        />
-        <form onSubmit={enviar} className="flex flex-col gap-3 sm:flex-row sm:items-end">
-          <TextInput
-            label="Descripción del artículo"
-            hideLabel
-            size="lg"
-            className="flex-1"
-            placeholder="p. ej. AMORTIGUADOR DELANTERO PARA CAMIÓN"
-            autoComplete="off"
-            value={texto}
-            onChange={(e) => setTexto(e.target.value)}
-          />
-          <Button type="submit" variant="primary" size="lg" icon="buscar" loading={ocupado}>
-            Clasificar
-          </Button>
-        </form>
-        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <span>Ejemplos:</span>
-          {EJEMPLOS.map((ej) => (
-            <Button
-              key={ej}
-              size="sm"
-              variant="ghost"
-              wrap
-              className="border border-line"
-              onClick={() => {
-                setTexto(ej);
-                void clasificar(ej);
-              }}
-            >
-              {ej}
-            </Button>
-          ))}
-        </div>
-      </Card>
+      <Buscador
+        texto={texto}
+        onTexto={setTexto}
+        onEnviar={enviar}
+        onElegirTexto={(t) => {
+          const reciente = historial.find((h) => mismaBusqueda(h.texto, t));
+          elegirTexto(t, reciente?.clave);
+        }}
+        onLimpiar={limpiarTodo}
+        ocupado={pendiente?.origen === 'enviado' && listo}
+        historial={historial}
+        onBorrarHistorial={borrarHistorial}
+      />
 
-      <AnimatePresence mode="wait">
-        {!resultado ? null : mejor ? (
-          <motion.div key={resultado.q} variants={aparecer} initial="oculto" animate="visible" exit="salida" className="space-y-4">
-            <Card tone="primary" as="section" aria-label="Clave sugerida">
-              <div className="flex flex-wrap items-start justify-between gap-4">
-                <div className="min-w-0">
-                  <p className="text-sm text-ink-muted">Clave sugerida · leído como «{resultado.r.head.join(' ')}»</p>
-                  <p className="mt-1 font-mono text-4xl font-semibold tracking-wide text-ink">{mejor.code}</p>
-                  <p className="mt-1 text-lg">{mejor.desc}</p>
-                </div>
-                <div className="flex flex-col items-start gap-2 sm:items-end">
-                  <Badge tone={confianza(mejor.score).tono}>
-                    {mejor.score} % · confianza {confianza(mejor.score).nivel.toLowerCase()}
-                  </Badge>
-                  <Badge tone={mpInfo(mejor.mp).tono}>{mpInfo(mejor.mp).descripcion}</Badge>
-                </div>
-              </div>
-              <div className="mt-5 flex flex-wrap gap-2">
-                <CopyButton text={mejor.code} label="Copiar clave" variant="primary" size="md" toastMessage={`Clave ${mejor.code} copiada`} />
-                <CopyButton text={atributosXml(mejor.code, mejor.mp)} label="Copiar atributos XML" size="md" />
-              </div>
-            </Card>
-            <Table caption="Otras claves posibles" columns={COLUMNAS} rows={resultado.r.list.slice(1)} rowKey={(c) => c.code} />
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {anuncio}
+      </p>
+
+      <div aria-busy={pendiente ? true : undefined}>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div key={vista.clave} variants={aparecer} initial="oculto" animate="visible" exit="salida">
+            {vista.nodo}
           </motion.div>
-        ) : (
-          <motion.div key={`vacio-${resultado.q}`} variants={aparecer} initial="oculto" animate="visible" exit="salida">
-            <Card>
-              <EmptyState
-                icon="buscar"
-                title={`Sin coincidencias para «${resultado.q}»`}
-                description="Prueba con el nombre genérico de la pieza (p. ej. «válvula», «manguera»)."
-              />
-            </Card>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </AnimatePresence>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,78 @@
+/**
+ * Estado de la clasificación: pide al worker y descarta respuestas viejas
+ * (si la persona sigue escribiendo, solo cuenta la última petición).
+ */
+import type { Resultado } from '@ccp/engine';
+import { useCallback, useRef, useState } from 'react';
+import { useCatalogo } from '../../worker/index.ts';
+import { mismaBusqueda } from './historial.ts';
+
+/** Candidatas por búsqueda: la principal + 7 alternativas, como el original. */
+export const LIMITE_CANDIDATAS = 8;
+
+/** vivo: mientras escribe (debounce) · enviado: Enter, botón, ejemplo o búsqueda reciente. */
+export type Origen = 'vivo' | 'enviado';
+
+export interface Clasificacion {
+  texto: string;
+  origen: Origen;
+  r: Resultado;
+}
+
+interface Estado {
+  resultado: Clasificacion | null;
+  pendiente: { texto: string; origen: Origen } | null;
+  error: { texto: string; mensaje: string } | null;
+}
+
+const VACIO: Estado = { resultado: null, pendiente: null, error: null };
+
+export function useClasificacion() {
+  const { api } = useCatalogo();
+  const [estado, setEstado] = useState<Estado>(VACIO);
+  const turno = useRef(0);
+  const ultimoPedido = useRef('');
+
+  const clasificar = useCallback(
+    async (texto: string, origen: Origen): Promise<Clasificacion | null> => {
+      const limpio = texto.replace(/\s+/g, ' ').trim();
+      const id = ++turno.current;
+      ultimoPedido.current = limpio;
+      if (!limpio) {
+        setEstado(VACIO);
+        return null;
+      }
+      setEstado((e) => ({ ...e, pendiente: { texto: limpio, origen }, error: null }));
+      try {
+        const r = await api.classify(limpio, { limite: LIMITE_CANDIDATAS });
+        if (id !== turno.current) return null;
+        const resultado = { texto: limpio, origen, r };
+        setEstado({ resultado, pendiente: null, error: null });
+        return resultado;
+      } catch (e) {
+        if (id !== turno.current) return null;
+        const mensaje = e instanceof Error ? e.message : 'Error desconocido';
+        setEstado((s) => ({ resultado: s.resultado, pendiente: null, error: { texto: limpio, mensaje } }));
+        return null;
+      }
+    },
+    [api],
+  );
+
+  /** Igual que `clasificar`, pero no repite si es la misma búsqueda que la última pedida. */
+  const clasificarSiCambio = useCallback(
+    (texto: string, origen: Origen) => {
+      if (mismaBusqueda(texto, ultimoPedido.current)) return Promise.resolve(null);
+      return clasificar(texto, origen);
+    },
+    [clasificar],
+  );
+
+  const limpiar = useCallback(() => {
+    turno.current++;
+    ultimoPedido.current = '';
+    setEstado(VACIO);
+  }, []);
+
+  return { ...estado, clasificar, clasificarSiCambio, limpiar };
+}
