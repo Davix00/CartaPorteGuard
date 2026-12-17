@@ -1,0 +1,30 @@
+# Pestaña "Clasificar artículo"
+
+Escribe la descripción de un artículo y obtén la clave c_ClaveProdServCP, por qué se eligió y qué exige el XML de material peligroso.
+
+## Decisiones de UX
+
+- **Clasifica mientras escribes** (350 ms después de la última tecla, desde 3 letras). El motor corre local en el worker y responde en milisegundos, así que el resultado aparece sin pulsar nada y se ve cómo cambia al afinar el texto. Enter o «Clasificar» lo fuerzan al instante.
+- **Sin coincidencias mientras escribes** se muestra como aviso discreto («sigue escribiendo»), porque una palabra a medias es normal. Con Enter aparecen los consejos completos.
+- **Búsquedas recientes** (localStorage, máximo 8, con «Borrar historial»): solo se guardan búsquedas confirmadas (Enter, ejemplo, reciente, copiar o elegir una clave), no cada palabra a medias. Al volver a una reciente se restaura la clave que habías elegido.
+- **Ejemplos** solo con el campo vacío: con texto estorban y, en móvil, empujaban el resultado fuera de la pantalla. En móvil las recientes van en una fila con desplazamiento horizontal.
+- **Elegir otra clave** la vuelve principal (con «Volver a la sugerida»), mueve el foco a su título y desplaza la vista hacia ella.
+- **Por qué esta clave** va plegado; el encabezado ya dice lo principal en una frase («Es la pieza que leí y el diccionario la recomienda»).
+- **Material peligroso**: con "0,1" se pregunta «¿Es material peligroso?» (por omisión «No», como el original) y solo con «Sí» aparecen los buscadores de clave ONU y embalaje. Sin texto, el buscador de ONU sugiere materiales que coinciden con las palabras del artículo, sin elegir ninguno. Las clases 1.x (explosivos) llevan advertencia.
+- **Atributos XML**: se muestran tal cual se copian. En Carta Porte 3.1 la clave va en `BienesTransp` (no en `ClaveProdServ`, que es del Concepto del CFDI y usa otro catálogo).
+- Al cambiar de pestaña y volver se conserva la búsqueda, la clave elegida y lo elegido de material peligroso (memoria del módulo, sin almacenamiento).
+
+## Archivos
+
+| Archivo | Qué hace |
+|---|---|
+| `ClasificarTab.tsx` | Orquesta estado, clasificación en vivo y qué vista mostrar |
+| `Buscador.tsx` | Campo, ejemplos y búsquedas recientes |
+| `ResultadoPrincipal.tsx`, `Medidor.tsx` | Clave, compatibilidad, confianza, lectura y correcciones |
+| `MaterialPeligroso.tsx`, `SelectorCatalogo.tsx` | Regla de material peligroso, buscadores de ONU y embalaje, atributos XML |
+| `Desglose.tsx` | «Por qué esta clave» |
+| `OtrasClaves.tsx` | Alternativas con % y «Usar esta» |
+| `Estados.tsx` | Inicio, esperando catálogo, sin resultados y errores |
+| `useClasificacion.ts`, `useHistorial.ts`, `usePeligrosos.ts` | Hooks (worker y localStorage) |
+| `atributos.ts`, `desglose.ts`, `historial.ts`, `lectura.ts`, `peligrosos.ts` | Lógica pura, con pruebas `*.test.ts` |
+| `segunda-opinion.ts` | Punto de extensión documentado para la segunda opinión de IA (no implementada) |
