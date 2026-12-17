@@ -10,3 +10,4 @@ export { atributosXml, confianza, mpInfo } from './classify/material-peligroso.t
 export type { InfoMaterialPeligroso, TonoSemaforo } from './classify/material-peligroso.ts';
 export { DICCIONARIO } from './data/diccionario.ts';
 export type * from './types.ts';
+export * from './xml/index.ts';

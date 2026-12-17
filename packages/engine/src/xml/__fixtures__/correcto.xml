@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- XML sintético de prueba: datos inventados, sin sello ni timbre. Debe pasar sin errores ni advertencias. -->
+<cfdi:Comprobante xmlns:cfdi="http://www.sat.gob.mx/cfd/4" xmlns:cartaporte31="http://www.sat.gob.mx/CartaPorte31" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.sat.gob.mx/cfd/4 http://www.sat.gob.mx/sitio_internet/cfd/4/cfdv40.xsd http://www.sat.gob.mx/CartaPorte31 http://www.sat.gob.mx/sitio_internet/cfd/CartaPorte/CartaPorte31.xsd" Version="4.0" Serie="CP" Folio="1001" Fecha="2026-11-20T09:30:00" SubTotal="0" Moneda="XXX" Total="0" TipoDeComprobante="T" Exportacion="01" LugarExpedicion="64000">
+  <cfdi:Emisor Rfc="EKU9003173C9" Nombre="TRANSPORTES DE PRUEBA" RegimenFiscal="601"/>
+  <cfdi:Receptor Rfc="EKU9003173C9" Nombre="TRANSPORTES DE PRUEBA" DomicilioFiscalReceptor="64000" RegimenFiscalReceptor="601" UsoCFDI="S01"/>
+  <cfdi:Conceptos>
+    <cfdi:Concepto ClaveProdServ="78101800" Cantidad="1" ClaveUnidad="E48" Descripcion="Traslado de refacciones" ValorUnitario="0" Importe="0" ObjetoImp="01"/>
+  </cfdi:Conceptos>
+  <cfdi:Complemento>
+    <cartaporte31:CartaPorte Version="3.1" IdCCP="CCC12345-6789-4abc-9def-0123456789ab" TranspInternac="No" TotalDistRec="910">
+      <cartaporte31:Ubicaciones>
+        <cartaporte31:Ubicacion TipoUbicacion="Origen" IDUbicacion="OR000001" RFCRemitenteDestinatario="EKU9003173C9" NombreRemitenteDestinatario="ALMACEN NORTE DE PRUEBA" FechaHoraSalidaLlegada="2026-11-20T10:00:00">
+          <cartaporte31:Domicilio Calle="AV DE PRUEBA" Municipio="039" Estado="NLE" Pais="MEX" CodigoPostal="64000"/>
+        </cartaporte31:Ubicacion>
+        <cartaporte31:Ubicacion TipoUbicacion="Destino" IDUbicacion="DE000001" RFCRemitenteDestinatario="XAXX010101000" NombreRemitenteDestinatario="CLIENTE DE PRUEBA" FechaHoraSalidaLlegada="2026-11-21T08:00:00" DistanciaRecorrida="910">
+          <cartaporte31:Domicilio Calle="CALLE FICTICIA" Municipio="015" Estado="CMX" Pais="MEX" CodigoPostal="06000"/>
+        </cartaporte31:Ubicacion>
+      </cartaporte31:Ubicaciones>
+      <cartaporte31:Mercancias PesoBrutoTotal="59" UnidadPeso="KGM" NumTotalMercancias="4">
+        <cartaporte31:Mercancia BienesTransp="25172003" Descripcion="AMORTIGUADOR DELANTERO PARA CAMION" Cantidad="4" ClaveUnidad="H87" PesoEnKg="12.5"/>
+        <cartaporte31:Mercancia BienesTransp="25174002" Descripcion="RADIADOR DE MOTOR" Cantidad="1" ClaveUnidad="H87" MaterialPeligroso="No" PesoEnKg="18"/>
+        <cartaporte31:Mercancia BienesTransp="40161505" Descripcion="FILTRO DE AIRE PRIMARIO" Cantidad="2" ClaveUnidad="H87" PesoEnKg="6.2"/>
+        <cartaporte31:Mercancia BienesTransp="25171708" Descripcion="BALATA DE FRENO TRASERA" Cantidad="8" ClaveUnidad="H87" PesoEnKg="22.3"/>
+        <cartaporte31:Autotransporte PermSCT="TPAF01" NumPermisoSCT="PERMISO0001">
+          <cartaporte31:IdentificacionVehicular ConfigVehicular="T3S2" PesoBrutoVehicular="41.5" PlacaVM="71AB2C" AnioModeloVM="2021"/>
+          <cartaporte31:Seguros AseguraRespCivil="ASEGURADORA DE PRUEBA SA DE CV" PolizaRespCivil="RC000123" AseguraCarga="ASEGURADORA DE PRUEBA SA DE CV" PolizaCarga="CG000456"/>
+          <cartaporte31:Remolques>
+            <cartaporte31:Remolque SubTipoRem="CTR004" Placa="56XY8Z"/>
+          </cartaporte31:Remolques>
+        </cartaporte31:Autotransporte>
+      </cartaporte31:Mercancias>
+      <cartaporte31:FiguraTransporte>
+        <cartaporte31:TiposFigura TipoFigura="01" RFCFigura="XAXX010101000" NumLicencia="LIC0000001" NombreFigura="OPERADOR DE PRUEBA"/>
+      </cartaporte31:FiguraTransporte>
+    </cartaporte31:CartaPorte>
+  </cfdi:Complemento>
+</cfdi:Comprobante>
