@@ -1,31 +1,46 @@
 /**
- * Pestaña "Validar lista" — STUB de la fase 1.
- *
- * El agente de esta pestaña la reemplaza (solo trabaja en src/features/lista/).
- * Herramientas disponibles: `api.classifyMany(items, { limite: 80, top: 3, onProgress, signal })`,
- * `api.lookupMany`, `api.peligrosos()`, <Dropzone>, <Table>, <Pagination>, `xlsx` (SheetJS).
+ * Pestaña "Validar lista": revisa muchos artículos a la vez y dice cuáles
+ * tienen la clave mal. Pasos: entrada (archivo o pegado) → columnas (vista
+ * previa) → validación en el worker (con avance y cancelar) → resultados.
+ * El estado vive en `sesionLista` y sobrevive al cambio de pestaña.
  */
-import { Card, CardHeader, Dropzone, EmptyState, useToast } from '../../ui/index.ts';
+import { AnimatePresence, motion } from 'motion/react';
+import { aparecer } from '../../ui/index.ts';
+import { PasoColumnas } from './PasoColumnas.tsx';
+import { PasoEntrada } from './PasoEntrada.tsx';
+import { PasoValidando } from './PasoValidando.tsx';
+import { Resultados } from './Resultados.tsx';
+import type { EstadoSesion } from './sesion.ts';
+import { useSesionLista } from './useSesionLista.ts';
 
 export function ListaTab() {
-  const { notify } = useToast();
+  const estado = useSesionLista();
+  const paso = estado.fase === 'leyendo' ? 'inicio' : estado.fase;
   return (
-    <Card as="section">
-      <CardHeader
-        title="Validar lista de artículos"
-        description="Sube o pega tu lista (Excel o CSV). Basta con la descripción; la clave actual, la clave ONU y el embalaje son opcionales."
-      />
-      <Dropzone
-        accept=".xlsx,.xls,.csv,.txt,.tsv"
-        title="Arrastra tu Excel o CSV aquí, o haz clic para elegirlo"
-        onFiles={(f) => notify({ message: `Recibido: ${f[0]?.name ?? ''} (la validación llega en la siguiente fase)`, tone: 'info' })}
-        onText={() => notify({ message: 'Texto pegado recibido (la validación llega en la siguiente fase)', tone: 'info' })}
-      />
-      <EmptyState
-        icon="lista"
-        title="Aquí aparecerá el resumen de tu lista"
-        description="Errores, claves que conviene cambiar, compatibilidad de la clave actual y material peligroso, con descarga a Excel."
-      />
-    </Card>
+    <div>
+      <Anuncio estado={estado} />
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.div key={paso} variants={aparecer} initial="oculto" animate="visible" exit="salida">
+          {paso === 'inicio' ? (
+            <PasoEntrada estado={estado} />
+          ) : paso === 'columnas' ? (
+            <PasoColumnas estado={estado} />
+          ) : paso === 'validando' ? (
+            <PasoValidando estado={estado} />
+          ) : (
+            <Resultados estado={estado} />
+          )}
+        </motion.div>
+      </AnimatePresence>
+    </div>
+  );
+}
+
+/** Región viva para lectores de pantalla: inicio y fin de la validación (sin anunciar cada avance). */
+function Anuncio({ estado }: { estado: EstadoSesion }) {
+  return (
+    <p className="sr-only" role="status" aria-live="polite">
+      {estado.fase === 'validando' || estado.fase === 'resultados' || estado.fase === 'columnas' ? estado.anuncio : ''}
+    </p>
   );
 }
