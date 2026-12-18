@@ -9,6 +9,7 @@ import { armarArticulos, detectarColumnas, SIN_COLUMNAS, tieneDatosHoja, type Ca
 import { contarEnFrase, ORDEN_ESTADOS, POR_CORREGIR, type Estado } from './estados.ts';
 import type { ColumnasPresentes } from './exportar.ts';
 import { hojaDeTexto, type Hoja } from './leer.ts';
+import { esIdentica } from '../confirmaciones/presentacion.ts';
 import { crearFila, elegirClave, indexarPeligrosos, sugerenciaSegura, type CatalogoPeligrosos, type FilaRevisada } from './revisar.ts';
 import { contarEstados, type Filtro } from './vista.ts';
 
@@ -275,7 +276,8 @@ export class SesionLista {
 
   /**
    * Guarda las claves elegidas como confirmaciones (descripción → clave) y, al
-   * deshacer, regresa las que había. Si falla, las filas quedan cambiadas pero
+   * deshacer, regresa las que había. Después actualiza todas las filas con esas
+   * descripciones (ver `#refrescar`). Si falla, las filas quedan cambiadas pero
    * sin la marca de confirmadas. Devuelve cuántas se guardaron.
    */
   async #confirmar(filas: readonly FilaRevisada[]): Promise<number> {
@@ -309,12 +311,46 @@ export class SesionLista {
       });
       const rechazadas = new Set(r.rechazados.map((x) => llaveConfirmacion(cambios[x.indice]?.descripcion ?? '')));
       if (rechazadas.size) this.#actualizarFilas((f) => (f.confirmadaAqui && rechazadas.has(llaveConfirmacion(f.articulo.descripcion)) ? elegirClave(f, f.elegida, this.#peligrosos, false) : f), false);
+      const aplicadas = new Set(cambios.map((c) => llaveConfirmacion(c.descripcion)).filter((l) => !rechazadas.has(l)));
+      try {
+        await this.#refrescar(api, aplicadas);
+      } catch {
+        // Las demás filas no se pudieron actualizar: que la pantalla pida volver a validar.
+        if (this.#estado.versionConfirmaciones === r.version) this.#fijar({ versionConfirmaciones: r.versionAntes });
+      }
       return cambios.length - r.rechazados.length;
     } catch (e) {
       const ids = new Set(filas.map((f) => f.articulo.id));
       this.#actualizarFilas((f) => (ids.has(f.articulo.id) && f.confirmadaAqui ? elegirClave(f, f.elegida, this.#peligrosos, false) : f), false);
       throw e;
     }
+  }
+
+  /**
+   * Vuelve a clasificar (como al validar) todas las filas con esas descripciones,
+   * para que las demás filas iguales reflejen la confirmación en el momento sin
+   * volver a validar: quedan «Confirmada por ti» si ya traen esa clave, o piden
+   * cambiarla si traen otra. A cada fila se le respeta la clave que eligió (y
+   * queda marcada como confirmada solo si es la confirmada ahora). Si mientras
+   * tanto se validó otra lista, el resultado se descarta.
+   */
+  async #refrescar(api: ApiLista, llaves: ReadonlySet<string>): Promise<void> {
+    if (!llaves.size) return;
+    const filas = this.#estado.filas.filter((f) => llaves.has(llaveConfirmacion(f.articulo.descripcion)));
+    if (!filas.length) return;
+    const resultados = await api.classifyMany(
+      filas.map((f) => ({ descripcion: f.articulo.descripcion, clave: f.articulo.clave })),
+      OPCIONES_LOTE,
+    );
+    const nuevos = new Map(filas.map((f, i) => [f.articulo, resultados[i]]));
+    this.#actualizarFilas((f) => {
+      const r = nuevos.get(f.articulo);
+      if (!r) return f;
+      const base = crearFila(f.articulo, r, this.#peligrosos);
+      if (!f.elegida) return base;
+      const confirmada = esIdentica(r.confirmada) && r.confirmada.clave === f.elegida;
+      return elegirClave(base, f.elegida, this.#peligrosos, confirmada);
+    });
   }
 
   /**
