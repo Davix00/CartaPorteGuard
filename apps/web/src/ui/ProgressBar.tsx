@@ -18,7 +18,7 @@ export function ProgressBar({ value, label, className }: ProgressBarProps) {
       aria-valuemin={0}
       aria-valuemax={100}
       aria-valuenow={pct}
-      className={cn('relative h-1.5 w-full overflow-hidden rounded-full bg-surface-2', className)}
+      className={cn('relative h-1.5 w-full overflow-hidden rounded-full bg-track', className)}
     >
       {pct === undefined ? (
         <div className="absolute inset-y-0 w-2/5 animate-shimmer rounded-full bg-primary/70" />

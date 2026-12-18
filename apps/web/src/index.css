@@ -5,14 +5,18 @@
  * Los colores son semánticos y cambian con [data-theme]; los componentes usan
  * las utilidades (bg-surface, text-ink, border-line…) y nunca colores sueltos.
  * Contraste verificado (WCAG AA) en ambos temas, también sobre vidrio en el peor caso
- * (centro de una mancha): texto ≥ 4.5:1 y bordes de controles ≥ 3:1.
+ * (centro de una mancha en claro): texto ≥ 4.5:1 y bordes de controles ≥ 3:1.
  *
  * Paleta de marca: crema #F6F7EB, coral #E94F37, carbón #393E41, azul #3F88C5, verde agua #44BBA4.
  * - brand: el coral exacto (logo, manchas del fondo). Blanco sobre él da 3.7:1: no lleva texto encima.
+ *   brand-deep: su sombra, para la mitad derecha del escudo del logo.
  * - primary: coral más profundo en claro (#C03A25, texto blanco 5.4:1) y más luminoso en oscuro
  *   (#FF7B63, texto casi negro 7.8:1). Botones, foco, pestaña activa, enlaces y acentos.
  * - error: carmesí frambuesa, lejos del coral en matiz (ΔE2000 ≥ 16); siempre con ícono y texto.
  * - info: azul, solo para información secundaria; nunca como color principal.
+ * - track: pista vacía de barras y medidores; los rellenos (ok-fill, warn-fill, error, primary, info)
+ *   tienen ≥ 3:1 contra ella y ella se distingue del fondo de la tarjeta.
+ * - Modo oscuro sobrio: negro limpio, sin manchas de color; el vidrio es un velo neutro con borde fino.
  */
 :root {
   /* Vidrio esmerilado: mismo desenfoque en ambos temas. */
@@ -29,6 +33,7 @@
   --line: #e0e1d4;
   --line-strong: #808586;
   --brand: #e94f37;
+  --brand-deep: #cd4630;
   --on-brand: #ffffff;
   --primary: #c03a25;
   --primary-hover: #a23020;
@@ -38,12 +43,13 @@
   --info-soft: #e4eef7;
   --ok: #17735f;
   --ok-soft: #ddf2ec;
-  --ok-fill: #44bba4;
+  --ok-fill: #1a7f6a;
   --warn: #8a5300;
   --warn-soft: #fbefd3;
-  --warn-fill: #e9a23b;
+  --warn-fill: #9c6200;
   --error: #a31440;
   --error-soft: #fce3eb;
+  --track: #cdcfc3;
   --shadow-color: 200 8% 24%;
   --overlay: rgb(57 62 65 / 0.05);
   --glass: rgb(255 255 255 / 0.62);
@@ -63,6 +69,7 @@
   --line: #262626;
   --line-strong: #767676;
   --brand: #e94f37;
+  --brand-deep: #cd4630;
   --on-brand: #ffffff;
   --primary: #ff7b63;
   --primary-hover: #ff9884;
@@ -78,14 +85,13 @@
   --warn-fill: #f2b84b;
   --error: #ff6b8e;
   --error-soft: #2e0d16;
+  --track: #3a3a3a;
   --shadow-color: 0 0% 0%;
   --overlay: rgb(255 255 255 / 0.05);
   --glass: rgb(255 255 255 / 0.06);
   --glass-strong: rgb(14 14 14 / 0.72);
   --glass-line: rgb(255 255 255 / 0.1);
-  --mancha-1: rgb(233 79 55 / 0.2);
-  --mancha-2: rgb(68 187 164 / 0.16);
-  --mancha-3: rgb(57 62 65 / 0.45);
+  /* Sin manchas en oscuro: ver .fondo-manchas. */
 }
 
 /*
@@ -122,6 +128,7 @@
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
   --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
   --color-on-brand: var(--on-brand);
   --color-primary: var(--primary);
   --color-primary-hover: var(--primary-hover);
@@ -138,6 +145,7 @@
   --color-error: var(--error);
   --color-error-soft: var(--error-soft);
   --color-overlay: var(--overlay);
+  --color-track: var(--track);
   --color-glass-line: var(--glass-line);
 }
 
@@ -222,9 +230,10 @@
 }
 
 /*
- * Manchas de color fijas detrás del vidrio (coral, verde agua y carbón). Son degradados
- * radiales estáticos: no se animan, porque cualquier movimiento detrás de backdrop-filter
- * obliga a recalcular el desenfoque en cada cuadro. Con "reducir transparencia" se ocultan.
+ * Manchas de color fijas detrás del vidrio (coral, verde agua y carbón), solo en modo claro.
+ * Son degradados radiales estáticos: no se animan, porque cualquier movimiento detrás de
+ * backdrop-filter obliga a recalcular el desenfoque en cada cuadro. En oscuro el fondo es
+ * negro limpio, y con "reducir transparencia" también se ocultan.
  */
 .fondo-manchas {
   position: fixed;
@@ -235,6 +244,10 @@
     radial-gradient(ellipse 55vmax 45vmax at 0% 0%, var(--mancha-1), transparent 70%),
     radial-gradient(ellipse 50vmax 42vmax at 100% 45%, var(--mancha-2), transparent 70%),
     radial-gradient(ellipse 60vmax 38vmax at 35% 105%, var(--mancha-3), transparent 70%);
+}
+
+[data-theme='dark'] .fondo-manchas {
+  display: none;
 }
 
 @media (prefers-reduced-transparency: reduce) {
