@@ -13,6 +13,15 @@ export const MARCA = {
   subtituloCorto: 'Sin sustos al timbrar',
   descripcion:
     'Asigna la clave c_ClaveProdServCP del complemento Carta Porte 3.1 a un artículo o a una lista completa y valida XML (mercancías y autotransporte). Todo se procesa en tu navegador.',
+  /** Para compartir (Open Graph y X): ≤ 155 caracteres, porque LinkedIn corta lo largo. */
+  descripcionCorta:
+    'La clave SAT correcta para tu Carta Porte 3.1 en segundos: clasifica artículos o listas completas y valida tu XML antes de timbrar. Todo en tu navegador.',
+  /** Dominio público, sin barra final: URL canónica y base de las URL absolutas para compartir. */
+  sitio: 'https://cartaporteguard.vercel.app',
+  /** Imagen para compartir: public/og.png (se genera con `npm run og`, ver scripts/og/generar.ts). */
+  imagen: { ruta: '/og.png', ancho: 1200, alto: 627 },
+  imagenAlt:
+    'CartaPorteGuard: clave sugerida 25172003, Amortiguadores para camiones, con 99 % de compatibilidad. Clasifica, valida y timbra sin sustos.',
   autor: 'David Galavíz García',
   anio: 2026,
   portafolio: 'https://davidgalaviz.vercel.app',
@@ -27,5 +36,11 @@ export const MARCADORES_HTML: Readonly<Record<string, string>> = {
   TITULO: `${MARCA.nombre} · ${MARCA.subtitulo}`,
   SUBTITULO: MARCA.subtitulo,
   DESCRIPCION: MARCA.descripcion,
+  DESCRIPCION_CORTA: MARCA.descripcionCorta,
+  URL: `${MARCA.sitio}/`,
+  IMAGEN: `${MARCA.sitio}${MARCA.imagen.ruta}`,
+  IMAGEN_ANCHO: String(MARCA.imagen.ancho),
+  IMAGEN_ALTO: String(MARCA.imagen.alto),
+  IMAGEN_ALT: MARCA.imagenAlt,
   AUTOR: MARCA.autor,
 };

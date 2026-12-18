@@ -1,0 +1,286 @@
+<!doctype html>
+<!--
+  Plantilla de public/og.png (1200×627, la proporción 1.91:1 de LinkedIn).
+  No se abre directo: scripts/og/generar.ts rellena los {{…}} con los tokens del tema claro
+  de src/index.css, el escudo de public/favicon.svg y los textos de src/app/marca.ts,
+  y la fotografía con Edge sin ventana (npm run og).
+  Margen de seguridad de 60 px por lado; LinkedIn la muestra chica: texto grande y poco.
+-->
+<html lang="es-MX" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <title>og.png</title>
+    <style>
+      {{TOKENS}}
+
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        width: 1200px;
+        height: 627px;
+        overflow: hidden;
+      }
+      body {
+        position: relative;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: var(--font-sans);
+        text-rendering: optimizeLegibility;
+      }
+      svg {
+        display: block;
+      }
+      /* Las manchas del modo día, con la misma geometría que .fondo-manchas. */
+      .manchas {
+        position: absolute;
+        inset: 0;
+        background: {{MANCHAS}};
+      }
+      .vidrio {
+        background-color: var(--glass);
+        backdrop-filter: var(--glass-filter);
+      }
+
+      .lienzo {
+        position: relative;
+        height: 100%;
+        padding: 60px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 500px;
+        grid-template-rows: auto minmax(0, 1fr) auto;
+        column-gap: 48px;
+      }
+
+      /* Logotipo: escudo + «CartaPorte» (tinta) + «Guard» (coral), como en el encabezado. */
+      .marca {
+        grid-area: 1 / 1;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+      }
+      .escudo {
+        width: 76px;
+        height: 76px;
+        flex: none;
+      }
+      .escudo svg {
+        width: 100%;
+        height: 100%;
+      }
+      .nombre {
+        font-size: 50px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        white-space: nowrap;
+      }
+      .nombre span {
+        color: var(--primary);
+      }
+
+      .lema {
+        grid-area: 2 / 1;
+        align-self: center;
+        font-size: 68px;
+        font-weight: 700;
+        line-height: 1.04;
+        letter-spacing: -0.03em;
+        text-wrap: balance;
+      }
+      .lema em {
+        font-style: normal;
+        color: var(--primary);
+      }
+
+      .pie {
+        grid-area: 3 / 1 / 4 / 3;
+        display: flex;
+        gap: 12px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 9px 18px 9px 14px;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        font-size: 21px;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ink-muted);
+      }
+      .chip svg {
+        width: 24px;
+        height: 24px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* Tarjeta «Clave sugerida» de Clasificar artículo (ResultadoPrincipal + Medidor). */
+      .tarjeta {
+        grid-area: 1 / 2 / 4 / 3;
+        align-self: center;
+        padding: 34px 36px 30px;
+        border: 1.5px solid color-mix(in srgb, var(--primary) 35%, transparent);
+        border-radius: 22px;
+        box-shadow: var(--shadow-raised);
+      }
+      .etiqueta {
+        font-size: 21px;
+        font-weight: 500;
+        color: var(--ink-muted);
+      }
+      .clave {
+        margin-top: 6px;
+        font-family: var(--font-mono);
+        font-size: 60px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: 0.03em;
+        font-variant-numeric: tabular-nums;
+      }
+      /* El porcentaje va con la barra, no junto a la clave: así no se lee como parte del número. */
+      .compat {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        margin-top: 22px;
+      }
+      .compat .etiqueta {
+        font-size: 20px;
+      }
+      .puntaje {
+        font-size: 44px;
+        font-weight: 600;
+        line-height: 1;
+        letter-spacing: -0.02em;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+      }
+      .puntaje span {
+        margin-left: 4px;
+        font-size: 24px;
+        font-weight: 500;
+        letter-spacing: 0;
+        color: var(--ink-muted);
+      }
+      .desc {
+        margin-top: 12px;
+        font-size: 28px;
+        line-height: 1.2;
+      }
+      .medidor {
+        margin-top: 8px;
+      }
+      .pista {
+        position: relative;
+        height: 16px;
+        border-radius: 999px;
+        background: var(--track);
+      }
+      .relleno {
+        position: absolute;
+        inset: 0 auto 0 0;
+        border-radius: inherit;
+        background: var(--ok-fill);
+      }
+      .zonas {
+        position: relative;
+        height: 26px;
+        margin-top: 5px;
+        font-size: 16px;
+        color: var(--ink-muted);
+      }
+      .zonas i {
+        position: absolute;
+        top: 0;
+        width: 1.5px;
+        height: 10px;
+        background: var(--line-strong);
+        transform: translateX(-50%);
+      }
+      .zonas span {
+        position: absolute;
+        top: 4px;
+        transform: translateX(-50%);
+      }
+      .insignias {
+        display: flex;
+        gap: 8px;
+        margin-top: 10px;
+      }
+      .insignia {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 14px 6px 10px;
+        border-radius: 999px;
+        font-size: 18px;
+        font-weight: 600;
+        line-height: 1;
+        color: var(--ok);
+        background: var(--ok-soft);
+      }
+      .insignia svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="manchas"></div>
+    <main class="lienzo">
+      <div class="marca">
+        <div class="escudo">{{ESCUDO}}</div>
+        <p class="nombre">{{NOMBRE_A}}<span>{{NOMBRE_B}}</span></p>
+      </div>
+
+      <h1 class="lema">{{LEMA}}</h1>
+
+      <!-- Trazos de los íconos «camion» y «ok» de src/ui/Icon.tsx; «código» es propio. -->
+      <div class="pie">
+        <span class="chip vidrio">
+          <svg viewBox="0 0 24 24"><path d="M3 6h11v10H3zM14 9h4l3 3.5V16h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z" /></svg>
+          Carta Porte 3.1 · SAT
+        </span>
+        <span class="chip vidrio">
+          <svg viewBox="0 0 24 24"><path d="m8.5 7.5-4.5 4.5 4.5 4.5m7-9 4.5 4.5-4.5 4.5M13.5 5l-3 14" /></svg>
+          Código abierto
+        </span>
+      </div>
+
+      <section class="tarjeta vidrio">
+        <p class="etiqueta">Clave sugerida</p>
+        <p class="clave">25172003</p>
+        <p class="desc">Amortiguadores para camiones</p>
+        <div class="compat">
+          <p class="etiqueta">Compatibilidad</p>
+          <p class="puntaje">99<span>%</span></p>
+        </div>
+        <!-- Umbrales de confianza del motor: Baja < 60 ≤ Media < 80 ≤ Alta (como Medidor.tsx). -->
+        <div class="medidor">
+          <div class="pista"><div class="relleno" style="width: 99%"></div></div>
+          <div class="zonas">
+            <i style="left: 60%"></i><i style="left: 80%"></i>
+            <span style="left: 30%">Baja</span><span style="left: 70%">Media</span><span style="left: 90%">Alta</span>
+          </div>
+        </div>
+        <div class="insignias">
+          <span class="insignia"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-4 9.2 2.7 2.7L16.2 9" /></svg>Confianza alta</span>
+          <span class="insignia"><svg viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm-4 9.2 2.7 2.7L16.2 9" /></svg>No peligroso</span>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

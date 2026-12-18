@@ -20,7 +20,8 @@
     "test:watch": "vitest",
     "lint": "eslint .",
     "typecheck": "npm run typecheck --workspaces --if-present",
-    "data": "npm run data -w @ccp/engine"
+    "data": "npm run data -w @ccp/engine",
+    "og": "npm run og -w @ccp/web"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

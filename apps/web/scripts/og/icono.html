@@ -1,0 +1,38 @@
+<!doctype html>
+<!--
+  Plantilla de public/apple-touch-icon.png (180×180): el escudo sobre el fondo crema con manchas.
+  Fondo opaco a propósito: iOS pinta de negro lo transparente y redondea las esquinas solo.
+  No se abre directo: la rellena scripts/og/generar.ts (npm run og).
+-->
+<html lang="es-MX" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <title>apple-touch-icon.png</title>
+    <style>
+      {{TOKENS}}
+
+      * {
+        margin: 0;
+      }
+      html,
+      body {
+        width: 180px;
+        height: 180px;
+        overflow: hidden;
+      }
+      body {
+        display: grid;
+        place-items: center;
+        background: {{MANCHAS}}, var(--canvas);
+      }
+      svg {
+        display: block;
+        width: 128px;
+        height: 128px;
+      }
+    </style>
+  </head>
+  <body>
+    {{ESCUDO}}
+  </body>
+</html>
