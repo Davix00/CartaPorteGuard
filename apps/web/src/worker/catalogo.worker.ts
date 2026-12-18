@@ -2,10 +2,11 @@
  * Web Worker del catálogo: descarga los datos, construye el índice del motor y
  * responde consultas sin bloquear la interfaz. Se comunica con cliente.ts.
  */
-import type { DatosAutotransporte, DatosMercancias, DatosPeligrosos, EntradaDiccionario, FilaCatalogo } from '@ccp/engine';
+import type { ConfirmacionGuardada, DatosAutotransporte, DatosMercancias, DatosPeligrosos, EntradaDiccionario, FilaCatalogo } from '@ccp/engine';
+import { abrirAlmacen, AlmacenMemoria, type AlmacenConfirmaciones } from './almacen.ts';
 import { descargarJson, limpiarVersionesViejas, type DescargaOpciones } from './datos.ts';
 import type { InfoCatalogo, MensajeEntrada, MensajeSalida, Peticion, RespuestasPorTipo } from './protocol.ts';
-import { Cancelado, ServicioCatalogo } from './servicio.ts';
+import { Cancelado, ServicioCatalogo, type Persistir } from './servicio.ts';
 
 interface ContextoWorker {
   postMessage(mensaje: MensajeSalida): void;
@@ -18,6 +19,46 @@ let config: { base: string; version: string; bytes: Record<string, number> } | n
 let listo: Promise<{ servicio: ServicioCatalogo; info: InfoCatalogo }> | null = null;
 const extras = new Map<string, Promise<unknown>>();
 const cancelados = new Set<number>();
+
+/* ---------- Confirmaciones: IndexedDB + aviso a otras pestañas ---------- */
+
+let almacen: AlmacenConfirmaciones = new AlmacenMemoria();
+let persistente = true;
+/** Escrituras en orden: cada cambio espera al anterior. */
+let escritura: Promise<void> = Promise.resolve();
+const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ccp-confirmaciones');
+
+async function leerGuardadas(): Promise<ConfirmacionGuardada[]> {
+  almacen = await abrirAlmacen();
+  persistente = almacen.persistente;
+  try {
+    return await almacen.leer();
+  } catch {
+    persistente = false;
+    return [];
+  }
+}
+
+function publicarConfirmaciones(servicio: ServicioCatalogo) {
+  enviar({ tipo: 'confirmaciones', estado: servicio.estadoConfirmaciones(persistente) });
+}
+
+/** Lleva un cambio a IndexedDB (en orden) y avisa a las otras pestañas. */
+function persistir(servicio: ServicioCatalogo, p: Persistir) {
+  // Después de la respuesta: quien pidió el cambio se entera primero de la versión nueva.
+  setTimeout(() => publicarConfirmaciones(servicio), 0);
+  escritura = escritura
+    .then(async () => {
+      if (p.reemplazar) await almacen.reemplazar(p.reemplazar);
+      if (p.guardar.length || p.borrar.length) await almacen.escribir(p.guardar, p.borrar);
+      canal?.postMessage('cambio');
+    })
+    .catch(() => {
+      if (!persistente) return;
+      persistente = false;
+      publicarConfirmaciones(servicio);
+    });
+}
 
 function opciones(alRecibir?: (n: number) => void): DescargaOpciones {
   if (!config) throw new Error('El worker no se inició.');
@@ -41,12 +82,15 @@ async function cargar(): Promise<{ servicio: ServicioCatalogo; info: InfoCatalog
     }
   };
   enviar({ tipo: 'carga', etapa: 'descargando', recibidos: 0, total });
-  const [cat, dic] = await Promise.all([
+  const [cat, dic, guardadas] = await Promise.all([
     descargarJson<FilaCatalogo[]>('catalogo.json', opciones(avance('catalogo.json'))),
     descargarJson<EntradaDiccionario[]>('diccionario.json', opciones(avance('diccionario.json'))),
+    leerGuardadas(),
   ]);
   enviar({ tipo: 'carga', etapa: 'indexando', recibidos: total, total });
   const servicio = new ServicioCatalogo(cat.datos, dic.datos);
+  // Las confirmaciones se indexan antes de atender cualquier petición: ninguna clasificación sale sin ellas.
+  servicio.cargarConfirmaciones(guardadas);
   const info: InfoCatalogo = {
     claves: servicio.motor.size,
     reglas: servicio.motor.dictSize,
@@ -103,8 +147,40 @@ async function atender(p: Peticion): Promise<RespuestasPorTipo[Peticion['tipo']]
       return extra<DatosAutotransporte>('autotransporte.json');
     case 'mercancias':
       return extra<DatosMercancias>('mercancias.json');
+    case 'confirmar': {
+      const { resultado, persistir: p2 } = servicio.confirmar(p.cambios);
+      if (p2.guardar.length || p2.borrar.length) persistir(servicio, p2);
+      return resultado;
+    }
+    case 'listarConfirmaciones':
+      return servicio.listarConfirmaciones(p.busqueda, p.desde, p.cuantas);
+    case 'borrarConfirmaciones': {
+      const { borradas, persistir: p2 } = servicio.borrarConfirmaciones();
+      persistir(servicio, p2);
+      return borradas;
+    }
+    case 'analizarImportacion':
+      return servicio.analizarImportacion(p.texto, p.nombre);
+    case 'aplicarImportacion': {
+      const { resumen, persistir: p2 } = servicio.aplicarImportacion(p.ficha, p.modo);
+      persistir(servicio, p2);
+      return resumen;
+    }
+    case 'exportarConfirmaciones':
+      return servicio.exportarConfirmaciones(p.formato);
   }
 }
+
+// Otra pestaña cambió las confirmaciones: se vuelven a leer (después de las escrituras propias pendientes).
+canal?.addEventListener('message', () => {
+  if (!listo) return;
+  const cargado = listo;
+  escritura = escritura.then(async () => {
+    const { servicio } = await cargado;
+    servicio.cargarConfirmaciones(await almacen.leer());
+    publicarConfirmaciones(servicio);
+  }).catch(() => undefined);
+});
 
 ctx.addEventListener('message', (e) => {
   const m = e.data;
@@ -115,6 +191,7 @@ ctx.addEventListener('message', (e) => {
     listo.then(
       ({ servicio, info }) => {
         enviar({ tipo: 'listo', info });
+        publicarConfirmaciones(servicio);
         // Material peligroso se usa en las 3 pestañas: se precarga sin bloquear.
         void peligrosos(servicio).catch(() => undefined);
       },

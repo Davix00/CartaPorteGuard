@@ -6,17 +6,25 @@
  */
 import type { Clave, DatosAutotransporte, DatosMercancias, DatosPeligrosos, Resultado } from '@ccp/engine';
 import type {
+  ArchivoExportado,
+  CambioConfirmacion,
   EntradaLote,
+  EstadoConfirmaciones,
   EtapaCarga,
   InfoCatalogo,
   MaterialPeligroso,
   MensajeEntrada,
   MensajeSalida,
+  ModoImportacion,
   OpcionesClasificar,
   OpcionesLote,
+  PaginaConfirmaciones,
   Peticion,
+  PrevioImportacion,
+  ResultadoConfirmar,
   ResultadoLote,
   RespuestasPorTipo,
+  ResumenImportacion,
 } from './protocol.ts';
 
 /** Estado de la carga inicial de datos. */
@@ -54,6 +62,21 @@ export interface CatalogoApi {
   mercancias(): Promise<DatosMercancias>;
   /** Resumen de los datos cargados. */
   info(): Promise<InfoCatalogo>;
+
+  /* Confirmaciones (descripción → clave), guardadas solo en este navegador. */
+
+  /** Guarda (o con `clave: null` borra) confirmaciones; devuelve las claves anteriores para deshacer. */
+  confirmar(cambios: CambioConfirmacion[]): Promise<ResultadoConfirmar>;
+  /** Página del panel "Mis confirmaciones", filtrada por descripción o clave. */
+  listarConfirmaciones(busqueda: string, desde: number, cuantas: number): Promise<PaginaConfirmaciones>;
+  /** Borra todas; devuelve cuántas había. */
+  borrarConfirmaciones(): Promise<number>;
+  /** Lee y valida un archivo CSV o JSON sin importarlo todavía. */
+  analizarImportacion(texto: string, nombre: string): Promise<PrevioImportacion>;
+  /** Importa lo analizado: combinar con las tuyas o reemplazarlas. */
+  aplicarImportacion(ficha: number, modo: ModoImportacion): Promise<ResumenImportacion>;
+  /** Archivo CSV (`descripcion,clave`) o JSON con todas las confirmaciones. */
+  exportarConfirmaciones(formato: 'csv' | 'json'): Promise<ArchivoExportado>;
 }
 
 type SinId<P> = P extends { id: number } ? Omit<P, 'id'> : never;
@@ -72,6 +95,7 @@ export class ClienteCatalogo implements CatalogoApi {
   #estado: EstadoCarga = { estado: 'cargando', etapa: 'descargando', recibidos: 0, total: 0 };
   #oyentes = new Set<() => void>();
   #inicio: MensajeEntrada;
+  #confirmaciones: EstadoConfirmaciones = { cargadas: false, total: 0, version: 0, persistente: true, sinClaveVigente: 0 };
 
   constructor(worker: Worker, baseDatos: string, meta: { version: string; bytes: Record<string, number> }) {
     this.#worker = worker;
@@ -93,6 +117,9 @@ export class ClienteCatalogo implements CatalogoApi {
   };
 
   obtenerEstado = (): EstadoCarga => this.#estado;
+
+  /** Resumen de las confirmaciones (cambia de objeto con cada cambio). */
+  obtenerConfirmaciones = (): EstadoConfirmaciones => this.#confirmaciones;
 
   /** Vuelve a intentar la carga después de un error. */
   reintentar(): void {
@@ -121,6 +148,10 @@ export class ClienteCatalogo implements CatalogoApi {
         return;
       case 'avance':
         this.#pendientes.get(m.id)?.onProgress?.(m.hechos, m.total);
+        return;
+      case 'confirmaciones':
+        this.#confirmaciones = m.estado;
+        for (const fn of this.#oyentes) fn();
         return;
       case 'respuesta': {
         const p = this.#pendientes.get(m.id);
@@ -190,6 +221,30 @@ export class ClienteCatalogo implements CatalogoApi {
 
   info() {
     return this.#pedir<'info'>({ tipo: 'info' });
+  }
+
+  confirmar(cambios: CambioConfirmacion[]) {
+    return this.#pedir<'confirmar'>({ tipo: 'confirmar', cambios });
+  }
+
+  listarConfirmaciones(busqueda: string, desde: number, cuantas: number) {
+    return this.#pedir<'listarConfirmaciones'>({ tipo: 'listarConfirmaciones', busqueda, desde, cuantas });
+  }
+
+  borrarConfirmaciones() {
+    return this.#pedir<'borrarConfirmaciones'>({ tipo: 'borrarConfirmaciones' });
+  }
+
+  analizarImportacion(texto: string, nombre: string) {
+    return this.#pedir<'analizarImportacion'>({ tipo: 'analizarImportacion', texto, nombre });
+  }
+
+  aplicarImportacion(ficha: number, modo: ModoImportacion) {
+    return this.#pedir<'aplicarImportacion'>({ tipo: 'aplicarImportacion', ficha, modo });
+  }
+
+  exportarConfirmaciones(formato: 'csv' | 'json') {
+    return this.#pedir<'exportarConfirmaciones'>({ tipo: 'exportarConfirmaciones', formato });
   }
 }
 
