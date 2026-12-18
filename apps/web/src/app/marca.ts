@@ -5,12 +5,12 @@
  * Sin imports: también se carga desde la configuración de Vite (Node).
  */
 export const MARCA = {
-  nombre: 'ClaveCarga',
-  /** El nombre partido para el logotipo de texto: «Clave» + «Carga». */
-  partes: ['Clave', 'Carga'],
-  subtitulo: 'La clave SAT correcta para tu Carta Porte 3.1',
+  nombre: 'CartaPorteGuard',
+  /** El nombre partido para el logotipo de texto: «CartaPorte» (color de texto) + «Guard» (coral). */
+  partes: ['CartaPorte', 'Guard'],
+  subtitulo: 'Clasifica, valida y timbra sin sustos',
   /** Subtítulo en pantallas angostas. */
-  subtituloCorto: 'Carta Porte 3.1',
+  subtituloCorto: 'Sin sustos al timbrar',
   descripcion:
     'Asigna la clave c_ClaveProdServCP del complemento Carta Porte 3.1 a un artículo o a una lista completa y valida XML (mercancías y autotransporte). Todo se procesa en tu navegador.',
   autor: 'David Galavíz García',

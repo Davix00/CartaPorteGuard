@@ -40,10 +40,10 @@ export function App() {
       </a>
       <header className="vidrio-fuerte border-b border-line sm:sticky sm:top-0 sm:z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
-          <div className="flex min-w-0 items-center gap-3">
-            <Logo />
+          <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
+            <Logo className="size-8 sm:size-9" />
             <div className="min-w-0">
-              <h1 className="text-lg leading-tight font-bold tracking-tight sm:text-xl">
+              <h1 className="text-[0.9375rem] leading-tight font-bold tracking-tight sm:text-xl">
                 {MARCA.partes[0]}
                 <span className="text-primary">{MARCA.partes[1]}</span>
               </h1>
@@ -52,7 +52,10 @@ export function App() {
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-            <EstadoCatalogo />
+            {/* En móvil se omite: la tarjeta de carga ya muestra el avance y los errores del catálogo. */}
+            <div className="hidden sm:flex">
+              <EstadoCatalogo />
+            </div>
             <SelectorTema />
           </div>
         </div>

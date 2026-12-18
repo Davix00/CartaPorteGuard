@@ -1,6 +1,6 @@
-# ClaveCarga
+# CartaPorteGuard
 
-**La clave SAT correcta para tu Carta Porte 3.1.**
+**Clasifica, valida y timbra sin sustos.**
 
 Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Todo se procesa en el navegador**: los archivos no se suben a ningún servidor.
 

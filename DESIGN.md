@@ -1,4 +1,4 @@
-# Sistema de diseño de ClaveCarga
+# Sistema de diseño de CartaPorteGuard
 
 Herramienta de trabajo para personal de oficina: clara, alegre y legible. Una sola acción principal por bloque, resultados que aparecen sin saltos y estados con texto (nunca solo color).
 
@@ -6,9 +6,9 @@ Todo vive en `apps/web/src/ui/` (componentes) y `apps/web/src/index.css` (tokens
 
 ## Marca
 
-- **Nombre:** ClaveCarga. **Subtítulo:** «La clave SAT correcta para tu Carta Porte 3.1». En el encabezado se escribe «Clave» en `ink` y «Carga» en `primary`.
+- **Nombre:** CartaPorteGuard. **Subtítulo:** «Clasifica, valida y timbra sin sustos»; en móvil, «Sin sustos al timbrar». En el encabezado se escribe «CartaPorte» en `ink` y «Guard» en `primary` (15 px en móvil, 20 px desde 640 px; cabe desde 320 px de ancho).
 - **Una sola fuente:** `apps/web/src/app/marca.ts` (`MARCA`): nombre, subtítulo, descripción, autor, año y enlaces. El encabezado y el pie la importan; `vite.config.ts` la inyecta en `index.html` (`<title>`, descripción, Open Graph) con los marcadores `%MARCA_…%` (un marcador sin valor detiene el build). «Clasificador» ya no es el nombre del producto; sí se usa como verbo («Clasificar artículo») y en el código (`Clasificador` del motor, paquetes y repo no cambian).
-- **Logo y favicon:** documento con palomita en blanco sobre el coral de marca `#E94F37` (`fill-brand`); no llevan letras.
+- **Logo y favicon:** escudo coral (`fill-brand`, mitad derecha en `brand-deep` para darle volumen) con una palomita blanca; SVG propio en `src/app/Logo.tsx` y `public/favicon.svg` (mismo trazo). Palomita sobre el escudo ≥ 3.7:1; no lleva letras.
 - **Pie:** privacidad, versión de los catálogos y «© 2026 David Galavíz García» con enlaces a portafolio, GitHub y al código (AGPL-3.0).
 
 ## Principios
@@ -23,7 +23,7 @@ Todo vive en `apps/web/src/ui/` (componentes) y `apps/web/src/index.css` (tokens
 
 Colores semánticos: cambian solos con el tema (`[data-theme]` en `<html>`). Úsalos como utilidades de Tailwind (`bg-surface`, `text-ink-muted`, `border-line`…). **No uses colores sueltos** (`bg-gray-100`, `#fff`).
 
-Paleta de marca: crema `#F6F7EB`, coral `#E94F37`, carbón `#393E41`, azul `#3F88C5` y verde agua `#44BBA4`. El modo oscuro es **negro** (sin grises azulados).
+Paleta de marca: crema `#F6F7EB`, coral `#E94F37`, carbón `#393E41`, azul `#3F88C5` y verde agua `#44BBA4`. El modo oscuro es **negro y sobrio**: sin grises azulados ni luces de color en el fondo.
 
 | Token | Uso | Claro | Oscuro |
 |---|---|---|---|
@@ -35,6 +35,7 @@ Paleta de marca: crema `#F6F7EB`, coral `#E94F37`, carbón `#393E41`, azul `#3F8
 | `line` | Divisores y bordes decorativos | `#e0e1d4` | `#262626` |
 | `line-strong` | Bordes de controles (≥ 3:1) | `#808586` | `#767676` |
 | `brand` / `on-brand` | Coral exacto de marca: logo, manchas del fondo. **Sin texto encima** (blanco da 3.7:1) | `#e94f37` / blanco | igual |
+| `brand-deep` | Mitad sombreada del escudo del logo | `#cd4630` | igual |
 | `primary` | Acción principal, foco, pestaña activa, enlaces, acentos | `#c03a25` coral profundo | `#ff7b63` coral luminoso |
 | `primary-hover` | Hover del botón primario | `#a23020` | `#ff9884` |
 | `on-primary` | Texto sobre `primary` | `#ffffff` | `#0a0a0a` |
@@ -43,7 +44,8 @@ Paleta de marca: crema `#F6F7EB`, coral `#E94F37`, carbón `#393E41`, azul `#3F8
 | `ok` / `ok-soft` | Semáforo verde agua (texto e íconos) | `#17735f` / `#ddf2ec` | `#4fc9b1` / `#0c2420` |
 | `warn` / `warn-soft` | Semáforo ámbar | `#8a5300` / `#fbefd3` | `#f2b84b` / `#2a1f0b` |
 | `error` / `error-soft` | Semáforo rojo: carmesí frambuesa, distinto del coral | `#a31440` / `#fce3eb` | `#ff6b8e` / `#2e0d16` |
-| `ok-fill` / `warn-fill` | Rellenos decorativos de barras (medidor, distribución); nunca texto | `#44bba4` / `#e9a23b` | `#44bba4` / `#f2b84b` |
+| `track` | Pista vacía de barras y medidores: se distingue de la tarjeta (≥ 1.34:1 en claro, 1.68:1 en oscuro) | `#cdcfc3` | `#3a3a3a` |
+| `ok-fill` / `warn-fill` | Rellenos de barras por nivel (medidor, distribución); nunca texto. ≥ 3:1 contra `track` | `#1a7f6a` / `#9c6200` | `#44bba4` / `#f2b84b` |
 | `overlay` | Hover de filas | carbón 5 % | blanco 5 % |
 | `glass`, `glass-strong`, `glass-line` | Vidrio (ver abajo) | blanco 62 % / crema 80 % / blanco 60 % | blanco 6 % / negro 72 % / blanco 10 % |
 
@@ -59,17 +61,19 @@ Semáforo de «Validar lista» (7 estados → 5 tonos): incorrecta, inexistente 
 
 ### Contraste verificado (WCAG 2.1 AA)
 
-Medido con los valores de `index.css`, incluido el **peor caso del vidrio** (tarjeta sobre el centro de una mancha):
+Medido con los valores de `index.css`, incluido el **peor caso del vidrio** (en claro, tarjeta sobre el centro de una mancha; en oscuro no hay manchas):
 
 | Par | Claro | Oscuro |
 |---|---|---|
-| `ink` sobre lienzo / vidrio (peor) | 6.91 / 9.18 | 14.63 / 12.40 |
-| `ink-muted` sobre lienzo / vidrio (peor) | 4.60 / 6.11 | 7.04 / 5.96 |
-| `primary`, `info`, `ok`, `warn`, `error` sobre vidrio (peor) | ≥ 4.60 | ≥ 5.35 |
+| `ink` sobre lienzo / vidrio (peor) | 6.91 / 9.18 | 17.94 / 16.34 |
+| `ink-muted` sobre lienzo / vidrio (peor) | 4.60 / 6.11 | 8.63 / 7.86 |
+| `primary`, `info`, `ok`, `warn`, `error` sobre vidrio (peor) | ≥ 4.60 | ≥ 7.05 |
 | Semáforo sobre su `*-soft` | ≥ 4.77 | ≥ 6.53 |
 | Texto del botón primario (`on-primary` / `primary`) | 5.42 | 7.79 |
 | `line-strong` (bordes de control) sobre vidrio (peor) | 3.17 | 3.20 |
-| Foco (`primary`) sobre lienzo o vidrio (peor) | 3.46 | 5.71 |
+| Foco (`primary`) sobre lienzo o vidrio (peor) | 3.46 | 7.53 |
+| Rellenos de barra (`ok-fill`, `warn-fill`, `error`, `primary`, `info`) contra `track` | ≥ 3.10 | ≥ 4.20 |
+| Marcas de umbral (`line-strong`) sobre la tarjeta | 3.17 | 4.21 |
 
 El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su `*-soft`; directo sobre el lienzo solo va `ink` / `ink-muted`.
 
@@ -78,9 +82,17 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 - **Dónde:** contenedores — `Card` (por omisión), encabezado fijo, aviso de carga y toasts. **Nunca** en filas, celdas o elementos repetidos. Uso: `vidrio border border-glass-line` (o `vidrio-fuerte` para lo que pasa sobre texto: encabezado y toasts).
 - **Receta:** fondo translúcido (`--glass`), `backdrop-filter: blur(20px) saturate(1.4)` (`--glass-filter`), borde de 1 px translúcido y `shadow-card`.
 - **Tablas largas:** `<Card surface="solid">` (p. ej. resultados de «Validar lista»): superficie opaca para no recalcular el desenfoque detrás de cientos de filas. La tabla misma siempre es `bg-surface`.
-- **Fondo:** `.fondo-manchas` (en `App.tsx`) pinta tres manchas fijas con degradados radiales: coral arriba a la izquierda, verde agua a la derecha y carbón abajo; en oscuro, sutiles sobre negro. **No se animan**: cualquier movimiento detrás de `backdrop-filter` obliga a recalcular el desenfoque en cada cuadro.
+- **Fondo (solo modo claro):** `.fondo-manchas` (en `App.tsx`) pinta tres manchas fijas con degradados radiales: coral arriba a la izquierda, verde agua a la derecha y carbón abajo. **No se animan**: cualquier movimiento detrás de `backdrop-filter` obliga a recalcular el desenfoque en cada cuadro.
+- **Modo oscuro:** negro limpio, sin manchas ni tintes. El vidrio se nota solo por un velo neutro (blanco 6 %), el borde fino (blanco 10 %) y el desenfoque del encabezado y los avisos cuando pasan sobre contenido.
 - **Accesibilidad:** con `prefers-reduced-transparency: reduce` los tokens de vidrio se vuelven sólidos (`surface` / `line`), sin desenfoque, y las manchas se ocultan. Sin soporte de `backdrop-filter` también se usan superficies sólidas.
 - **Encabezado:** fijo (`sticky`) desde 640 px; en móvil se desplaza con la página para no quitar espacio. `scroll-padding-top` evita que tape lo que se enfoca.
+
+### Barras y medidores
+
+- **Pista:** `bg-track`, siempre visible frente a la tarjeta; nunca `surface-2` (se perdía en el vidrio).
+- **Relleno:** color por nivel (`ok-fill` alta, `warn-fill` media, `error` baja; `primary` en el desglose y la carga) con ancho real (no `scaleX`), así el final es un semicírculo claro; un ancho mínimo igual al alto evita puntas a valores bajos.
+- **Umbrales:** el medidor de «Clave sugerida» marca 60 % y 80 % con rayitas finas (`line-strong`) **debajo** de la pista y las etiquetas Baja / Media / Alta; nada corta el relleno.
+- Usan la pista: `Medidor` (Clasificar), las barras de «Otras claves posibles» y del desglose, la distribución de «Validar lista» y `ProgressBar`.
 
 ### Tipografía
 
