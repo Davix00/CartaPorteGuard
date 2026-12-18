@@ -31,7 +31,7 @@ export function CargaCatalogo() {
           exit={{ opacity: 0, height: 0, marginBottom: 0, transition: { duration: 0.25 } }}
           className="mb-6 overflow-hidden"
         >
-          <div className="rounded-card border border-line bg-surface p-5 shadow-card sm:p-6" aria-live="polite">
+          <div className="vidrio rounded-card border border-glass-line p-5 shadow-card sm:p-6" aria-live="polite">
             <div className="flex items-start gap-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
                 <Icon name="base" size={20} />

@@ -12,7 +12,7 @@ interface AvisoVisible {
 }
 
 const ICONO: Record<ToastTone, NombreIcono> = { ok: 'ok', advertencia: 'alerta', error: 'error', info: 'info' };
-const COLOR: Record<ToastTone, string> = { ok: 'text-ok', advertencia: 'text-warn', error: 'text-error', info: 'text-primary' };
+const COLOR: Record<ToastTone, string> = { ok: 'text-ok', advertencia: 'text-warn', error: 'text-error', info: 'text-info' };
 
 /** Proveedor de avisos breves (toasts). Máximo 3 a la vez; los más viejos salen primero. */
 export function ToastProvider({ children }: { children: ReactNode }) {
@@ -50,7 +50,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 6, transition: { duration: 0.12 } }}
               transition={transicionSuave}
-              className="pointer-events-auto flex max-w-[min(32rem,100%)] items-center gap-2.5 rounded-full border border-line bg-surface py-2 pr-2 pl-3.5 text-sm font-medium text-ink shadow-raised"
+              className="pointer-events-auto flex max-w-[min(32rem,100%)] items-center gap-2.5 rounded-full border border-glass-line vidrio-fuerte py-2 pr-2 pl-3.5 text-sm font-medium text-ink shadow-raised"
             >
               <Icon name={ICONO[a.tone]} size={18} className={cn('shrink-0', COLOR[a.tone])} />
               <span className="min-w-0">{a.message}</span>

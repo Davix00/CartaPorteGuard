@@ -42,7 +42,7 @@ export function Resumen({ conteo, total, elegidas, filtro, onFiltro }: ResumenPr
       </p>
 
       {/* Distribución (decorativa: los números están en los contadores). */}
-      <div aria-hidden="true" className="mt-4 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-surface-2">
+      <div aria-hidden="true" className="mt-4 flex h-2 w-full gap-0.5 overflow-hidden rounded-full bg-track">
         {presentes.map((e) => (
           <motion.span
             key={e}

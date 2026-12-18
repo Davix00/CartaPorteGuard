@@ -64,7 +64,7 @@ export function Desglose({ desglose: d, codigo, abierto, onAlternar }: DesgloseP
                         <span className="sr-only"> puntos</span>
                       </p>
                     </div>
-                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
+                    <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-track" aria-hidden="true">
                       <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max(0, Math.min(1, f.valor / f.maximo)) * 100}%` }} />
                     </div>
                     <p className="mt-1.5 text-sm text-ink">{f.explicacion}</p>

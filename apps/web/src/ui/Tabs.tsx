@@ -70,19 +70,19 @@ export function Tabs<K extends string>({ items, value, onChange, label, idPrefix
             onClick={() => onChange(t.id)}
             className={cn(
               'relative flex min-h-11 items-center justify-center gap-2 rounded-[calc(var(--radius-control)-2px)] px-3 text-sm font-medium transition-colors duration-150 sm:px-4',
-              activa ? 'text-ink' : 'text-ink-muted hover:text-ink',
+              activa ? 'font-semibold text-primary' : 'text-ink-muted hover:text-ink',
             )}
           >
             {activa ? (
               <motion.span
                 layoutId={`${idPrefix}-indicador`}
                 transition={transicionSuave}
-                className="absolute inset-0 rounded-[calc(var(--radius-control)-2px)] bg-surface shadow-card"
+                className="absolute inset-0 rounded-[calc(var(--radius-control)-2px)] bg-primary-soft shadow-card ring-1 ring-primary/20"
                 aria-hidden="true"
               />
             ) : null}
             <span className="relative flex items-center gap-2">
-              {t.icon ? <Icon name={t.icon} size={18} className={activa ? 'text-primary' : undefined} /> : null}
+              {t.icon ? <Icon name={t.icon} size={18} /> : null}
               {t.shortLabel ? (
                 <>
                   <span className="sm:hidden">{t.shortLabel}</span>

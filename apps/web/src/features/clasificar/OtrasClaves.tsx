@@ -12,7 +12,8 @@ export interface OtrasClavesProps {
   onCopiar(c: Candidato): void;
 }
 
-const BARRA = { ok: 'bg-ok', advertencia: 'bg-warn', error: 'bg-error' } as const;
+/** Rellenos por nivel, con ≥ 3:1 contra la pista (bg-track), como el medidor principal. */
+const BARRA = { ok: 'bg-ok-fill', advertencia: 'bg-warn-fill', error: 'bg-error' } as const;
 
 /** Otras claves posibles con su compatibilidad; cualquiera se puede volver la principal. */
 export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClavesProps) {
@@ -56,8 +57,8 @@ export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClave
                       <span className="text-sm font-semibold text-ink tabular-nums">
                         {c.score} %<span className="sr-only">, confianza {conf.nivel.toLowerCase()}</span>
                       </span>
-                      <span className="h-1 overflow-hidden rounded-full bg-surface-2" aria-hidden="true">
-                        <span className={cn('block h-full rounded-full', BARRA[conf.tono])} style={{ width: `${c.score}%` }} />
+                      <span className="h-1.5 rounded-full bg-track" aria-hidden="true">
+                        <span className={cn('block h-full min-w-1.5 rounded-full', BARRA[conf.tono])} style={{ width: `${c.score}%` }} />
                       </span>
                     </div>
                     <span onClick={() => onCopiar(c)}>

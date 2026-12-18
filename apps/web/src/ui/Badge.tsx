@@ -9,7 +9,7 @@ const TONOS: Record<BadgeTone, { clase: string; icono: NombreIcono | null }> = {
   ok: { clase: 'bg-ok-soft text-ok', icono: 'ok' },
   advertencia: { clase: 'bg-warn-soft text-warn', icono: 'alerta' },
   error: { clase: 'bg-error-soft text-error', icono: 'error' },
-  info: { clase: 'bg-primary-soft text-primary', icono: 'info' },
+  info: { clase: 'bg-info-soft text-info', icono: 'info' },
   neutral: { clase: 'bg-surface-2 text-ink-muted', icono: null },
 };
 
