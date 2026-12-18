@@ -140,7 +140,7 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 ## Autor
 
-© 2026 David Galavíz García · [Portafolio](https://davidgalaviz.vercel.app) · [GitHub](https://github.com/Davix00)
+© 2026 David Galavíz García · [Portafolio](https://www.davidgalaviz.com) · [GitHub](https://github.com/Davix00)
 
 ## Licencia
 

@@ -24,7 +24,7 @@ export const MARCA = {
     'CartaPorteGuard: clave sugerida 25172003, Amortiguadores para camiones, con 99 % de compatibilidad. Clasifica, valida y timbra sin sustos.',
   autor: 'David Galavíz García',
   anio: 2026,
-  portafolio: 'https://davidgalaviz.vercel.app',
+  portafolio: 'https://www.davidgalaviz.com',
   github: 'https://github.com/Davix00',
   repositorio: 'https://github.com/Davix00/CartaPorteGuard',
   licencia: 'AGPL-3.0',
