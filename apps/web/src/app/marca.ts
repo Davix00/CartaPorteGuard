@@ -17,7 +17,7 @@ export const MARCA = {
   anio: 2026,
   portafolio: 'https://davidgalaviz.vercel.app',
   github: 'https://github.com/Davix00',
-  repositorio: 'https://github.com/Davix00/ClasificadorCCP',
+  repositorio: 'https://github.com/Davix00/CartaPorteGuard',
   licencia: 'AGPL-3.0',
 } as const;
 
