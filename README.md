@@ -22,7 +22,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 
 ```
 packages/engine/            Motor de clasificación (TypeScript puro, sin React ni DOM)
-  src/classify/             normalize (fold, toks, stem) · spelling (lev, KNOWN) · engine (Clasificador) · material-peligroso
+  src/classify/             normalize (fold, toks, stem) · spelling (lev, KNOWN) · engine (Clasificador) · confirmaciones · material-peligroso
   src/data/diccionario.ts   Diccionario experto (fuente versionada)
   src/types.ts              Tipos de los JSON de datos
   scripts/generar-datos.ts  Excel del SAT → apps/web/public/data/*.json
@@ -31,8 +31,9 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   public/data/              JSON generados (se versionan)
   src/app/                  Shell: encabezado, tema, pestañas, carga, pie
   src/ui/                   Sistema de diseño (ver DESIGN.md)
-  src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo()
+  src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo() + confirmaciones en IndexedDB
   src/features/clasificar/  Pestaña "Clasificar artículo"
+  src/features/confirmaciones/  Panel "Mis confirmaciones" (importar, exportar, buscar y borrar)
   src/features/lista/       Pestaña "Validar lista"
   src/features/xml/         Pestaña "Validar XML"
 ```
@@ -68,14 +69,31 @@ La versión de `meta.json` se inyecta en el build y va como `?v=` en las URL de 
 import { Clasificador, mpInfo, atributosXml, confianza } from '@ccp/engine';
 
 const motor = new Clasificador(catalogo, diccionario);
-const r = motor.classify('COMPRESOR PWR PRO PARA KENWORTH T680', 8 /* límite */, claveActual /* opcional: se evalúa siempre */);
-// r = { tokens, head, dict, fixes, list: [{ code, desc, sim, mp, score, parts: { H, T, C, X, D, P }, why }] }
+const r = motor.classify('COMPRESOR PWR PRO PARA KENWORTH T680', 8 /* límite */, claveActual /* opcional: se evalúa siempre */, confirmaciones /* opcional */);
+// r = { tokens, head, dict, fixes, list: [{ code, desc, sim, mp, score, parts: { H, T, C, X, D, P, S? }, why, confirmacion? }], confirmada?, confirmadaIgnorada? }
 motor.headOf('BOLSA DE AIRE 1R14'); // 'bolsa aire'
 motor.lookup('25172003');           // { code, desc, sim, mp } | null
 mpInfo('0,1');                      // { tono: 'advertencia', etiqueta, descripcion, xml }
 ```
 
-Puntaje 1–99 = H pieza principal (40) + T otros términos (20) + C cobertura (10) + X giro de autotransporte (10) + D diccionario (25) − P penalizaciones. Es un port fiel del motor original; cualquier cambio de comportamiento debe pasar las pruebas de paridad.
+Puntaje 1–99 = H pieza principal (40) + T otros términos (20) + C cobertura (10) + X giro de autotransporte (10) + D diccionario (25) + S tus confirmaciones − P penalizaciones. Es un port fiel del motor original; cualquier cambio de comportamiento debe pasar las pruebas de paridad.
+
+### Confirmaciones (señal S)
+
+El original tenía una señal de historial alimentada con datos de una empresa; aquí no existe. En su lugar, `classify` acepta un `IndiceConfirmaciones` con lo que **la persona** confirmó (descripción → clave), guardado solo en su navegador:
+
+```ts
+import { IndiceConfirmaciones } from '@ccp/engine';
+const confirmaciones = new IndiceConfirmaciones(motor, guardadas /* { llave, descripcion, clave, fecha }[] */);
+confirmaciones.fijar('AMORTIGUADOR DELANTERO', '25172011'); // null borra
+motor.classify('Amortiguador delantero', 8, undefined, confirmaciones).list[0].code; // '25172011'
+```
+
+- **Misma descripción** (mismo texto sin acentos ni mayúsculas, o las mismas palabras útiles): la clave confirmada va **primero**, con S = 25 (`BONO_EXACTA`) y `confirmacion.tipo = 'exacta'`. Si varias descripciones con las mismas palabras tienen claves distintas, gana la más confirmada (y si empatan, la más reciente).
+- **Descripción parecida** (misma pieza principal y ≥ 50 % de palabras en común, `UMBRAL_PARECIDA`): S = 20 × similitud × proporción, hasta 20 (`BONO_PARECIDA`). Es menor que el peso del diccionario (25) a propósito: una parecida sube una clave, pero por sí sola no le gana a la recomendación principal del diccionario con la misma evidencia de texto.
+- Una confirmación cuya clave no está en el catálogo cargado se ignora y se informa en `confirmadaIgnorada`.
+- Sin índice o con el índice vacío, la salida es idéntica byte a byte (lo verifican las pruebas de paridad y `confirmaciones.test.ts`).
+- El índice agrupa por palabras y pieza principal con un índice invertido por palabra: buscar parecidas no recorre todas las confirmaciones (10,000 se indexan en ~0.2 s).
 
 ## Catálogo en Web Worker (`apps/web/src/worker`)
 
@@ -86,7 +104,14 @@ await api.classifyMany(items /* { descripcion, clave? }[] */, { limite: 80, top:
 await api.lookup(clave); await api.lookupMany(claves); await api.headOf(descripciones);
 await api.buscarPeligrosos('aerosol', 40); await api.peligrosos();
 await api.autotransporte(); await api.mercancias(); await api.info();
+// Confirmaciones (IndexedDB del navegador; useEstadoConfirmaciones() da total y versión)
+await api.confirmar([{ descripcion, clave /* null borra */ }]);
+await api.listarConfirmaciones(busqueda, desde, cuantas); await api.borrarConfirmaciones();
+await api.analizarImportacion(texto, nombre); await api.aplicarImportacion(ficha, 'combinar' | 'reemplazar');
+await api.exportarConfirmaciones('csv' | 'json');
 ```
+
+El worker carga las confirmaciones de IndexedDB en paralelo con el catálogo y las aplica en `classify` y `classifyMany`. Los cambios se escriben en orden y se avisan a las otras pestañas abiertas (BroadcastChannel). Si IndexedDB no está disponible (p. ej. navegación privada estricta), funcionan solo mientras la página siga abierta y el panel lo avisa.
 
 Las llamadas se pueden hacer desde el primer render: el worker las atiende al terminar de cargar. `classifyMany` informa avance cada 250 artículos y se cancela con un `AbortSignal`. Para "Validar XML", el original usaba `limite: 5` sin forzar la clave actual (`forzarClave: false`) y `conCabeza: true` para detectar la misma pieza con claves distintas.
 

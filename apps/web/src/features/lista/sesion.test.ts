@@ -11,19 +11,22 @@ import { contarElegidas, SesionLista, type ApiLista } from './sesion.ts';
 import { contarEstados, filtrarFilas, pagina, paginas, POR_PAGINA } from './vista.ts';
 
 const leer = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../../public/data/${f}`, import.meta.url), 'utf8')) as T;
-const servicio = new ServicioCatalogo(leer<FilaCatalogo[]>('catalogo.json'), leer<EntradaDiccionario[]>('diccionario.json'));
+const catalogo = leer<FilaCatalogo[]>('catalogo.json');
+const diccionario = leer<EntradaDiccionario[]>('diccionario.json');
+const servicio = new ServicioCatalogo(catalogo, diccionario);
 const datosMp = leer<DatosPeligrosos>('peligrosos.json');
 
 /** API como la del worker, pero en el mismo proceso. */
-function apiLocal(llamadas: { opciones?: unknown } = {}): ApiLista {
+function apiSobre(s: ServicioCatalogo, llamadas: { opciones?: unknown } = {}): ApiLista {
   return {
     async classifyMany(items, { onProgress, signal, ...opciones } = {}) {
       llamadas.opciones = opciones;
-      return servicio.clasificarLote(items, opciones, (h, t) => onProgress?.(h, t), () => !!signal?.aborted, async () => {});
+      return s.clasificarLote(items, opciones, (h, t) => onProgress?.(h, t), () => !!signal?.aborted, async () => {});
     },
     peligrosos: async () => datosMp,
   };
 }
+const apiLocal = (llamadas: { opciones?: unknown } = {}) => apiSobre(servicio, llamadas);
 
 function sesionConEjemplo() {
   const s = new SesionLista();
@@ -98,6 +101,102 @@ describe('SesionLista', () => {
     s.cargarTexto('AMORTIGUADOR\t25172003\nBALATA\t25171707');
     s.fijarColumna('clave', 0);
     expect(s.obtener().columnas).toMatchObject({ descripcion: -1, clave: 0 });
+  });
+});
+
+/* ---------- Confirmaciones ---------- */
+
+/** API con confirmaciones, sobre un servicio propio (para no mezclar con las demás pruebas). */
+function apiConfirmaciones(s = new ServicioCatalogo(catalogo, diccionario), falla = false) {
+  const api: ApiLista = {
+    ...apiSobre(s),
+    async confirmar(cambios) {
+      if (falla) throw new Error('sin espacio');
+      return s.confirmar(cambios).resultado;
+    },
+  };
+  return { api, servicio: s, version: () => s.estadoConfirmaciones(true).version, clave: (d: string) => s.confirmaciones.obtener(d)?.clave ?? null };
+}
+
+describe('confirmaciones en la lista', () => {
+  it('«Usar» confirma la clave y la siguiente validación la respeta', async () => {
+    const c = apiConfirmaciones();
+    const s = sesionConEjemplo();
+    await s.validar(c.api, { versionConfirmaciones: c.version() });
+    await expect(s.elegir(1, '40161504')).resolves.toBe(1); // FILTRO DE ACEITE
+    const fila = s.obtener().filas[1];
+    expect(fila).toMatchObject({ elegida: '40161504', confirmadaAqui: true, revision: { estado: 'confirmada' } });
+    expect(c.clave('filtro de aceite')).toBe('40161504');
+    // Su propio cambio no la deja «desactualizada».
+    expect(s.obtener().versionConfirmaciones).toBe(c.version());
+
+    const otra = sesionConEjemplo();
+    await otra.validar(c.api);
+    const r = otra.obtener().filas[1];
+    expect(r?.resultado.top[0]?.code).toBe('40161504');
+    expect(r?.revision.estado).toBe('incorrecta');
+    expect(r?.revision.observaciones.map((o) => o.texto).join(' ')).toContain('Confirmaste 40161504');
+    // Con la clave confirmada en el archivo: «Confirmada por ti».
+    expect(otra.obtener().filas[0]?.revision.estado).not.toBe('confirmada');
+    c.servicio.confirmar([{ descripcion: 'AMORTIGUADOR DELANTERO', clave: '25172003' }]);
+    await otra.validar(c.api);
+    expect(otra.obtener().filas[0]?.revision).toMatchObject({ estado: 'confirmada', etiqueta: 'Confirmada por ti' });
+  });
+
+  it('deshacer regresa la confirmación que había (o la borra si no había)', async () => {
+    const c = apiConfirmaciones();
+    c.servicio.confirmar([{ descripcion: 'FILTRO DE ACEITE', clave: '40161505' }]);
+    const s = sesionConEjemplo();
+    await s.validar(c.api);
+    expect(s.obtener().filas[1]?.revision.estado).toBe('confirmada');
+    await s.elegir(1, '40161504');
+    expect(c.clave('FILTRO DE ACEITE')).toBe('40161504');
+    await s.elegir(1, null);
+    expect(c.clave('FILTRO DE ACEITE')).toBe('40161505');
+    await s.elegir(5, s.obtener().filas[5]?.resultado.top[0]?.code ?? null); // ESPEJO RETROVISOR
+    expect(c.clave('ESPEJO RETROVISOR')).not.toBeNull();
+    await s.elegir(5, null);
+    expect(c.clave('ESPEJO RETROVISOR')).toBeNull();
+  });
+
+  it('en bloque: «Usar la sugerida» confirma y «Deshacer» las regresa', async () => {
+    const c = apiConfirmaciones();
+    const s = sesionConEjemplo();
+    await s.validar(c.api);
+    expect(s.usarSugeridas()).toBe(4); // FILTRO, ESPEJO, CASCO y BOLSA
+    await expect(s.guardadas).resolves.toBe(4);
+    expect(c.servicio.confirmaciones.size).toBe(4);
+    expect(contarEstados(s.obtener().filas).confirmada).toBe(4);
+    expect(s.deshacerCambios()).toBe(4);
+    await expect(s.guardadas).resolves.toBe(4);
+    expect(c.servicio.confirmaciones.size).toBe(0);
+  });
+
+  it('si no se pudo guardar, la fila queda cambiada pero sin marca de confirmada', async () => {
+    const c = apiConfirmaciones(undefined, true);
+    const s = sesionConEjemplo();
+    await s.validar(c.api);
+    await expect(s.elegir(1, '40161504')).rejects.toThrow('sin espacio');
+    expect(s.obtener().filas[1]).toMatchObject({ elegida: '40161504', confirmadaAqui: false, revision: { estado: 'correcta' } });
+  });
+
+  it('otro cambio en medio deja la validación desactualizada; volver a validar conserva lo que cambiaste', async () => {
+    const c = apiConfirmaciones();
+    const s = sesionConEjemplo();
+    await s.validar(c.api, { versionConfirmaciones: c.version() });
+    const v = c.version();
+    c.servicio.confirmar([{ descripcion: 'AMORTIGUADOR DELANTERO', clave: '25172003' }]); // p. ej. desde «Clasificar artículo»
+    await s.elegir(1, '40161504');
+    expect(s.obtener().versionConfirmaciones).toBe(v);
+    expect(c.version()).toBeGreaterThan(v);
+
+    s.fijarFiltro('confirmada');
+    s.fijarBusqueda('filtro');
+    await s.validar(c.api, { versionConfirmaciones: c.version(), conservar: true });
+    const e = s.obtener();
+    expect(e).toMatchObject({ versionConfirmaciones: c.version(), filtro: 'confirmada', busqueda: 'filtro' });
+    expect(e.filas[1]).toMatchObject({ elegida: '40161504', confirmadaAqui: true, revision: { estado: 'confirmada' } });
+    expect(e.filas[0]?.revision.estado).toBe('confirmada'); // AMORTIGUADOR
   });
 });
 

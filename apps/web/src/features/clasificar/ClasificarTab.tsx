@@ -14,7 +14,8 @@ import { confianza } from '@ccp/engine';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { aparecer, useToast } from '../../ui/index.ts';
-import { useCatalogo } from '../../worker/index.ts';
+import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
+import { BotonConfirmaciones, PanelConfirmaciones, recortar } from '../confirmaciones/index.ts';
 import { Buscador } from './Buscador.tsx';
 import { Desglose } from './Desglose.tsx';
 import { contextoLectura, desglosar } from './desglose.ts';
@@ -41,7 +42,9 @@ function principalDe(res: Clasificacion | null, eleccion: Eleccion): Candidato |
 const enfocar = (id: string) => document.getElementById(id)?.focus();
 
 export function ClasificarTab() {
-  const { carga, listo, reintentar } = useCatalogo();
+  const { api, carga, listo, reintentar } = useCatalogo();
+  const { version: versionConfirmaciones } = useEstadoConfirmaciones();
+  const [guardando, setGuardando] = useState(false);
   const { notify } = useToast();
   const reducirMovimiento = useReducedMotion();
   const [texto, setTexto] = useState(() => memoria.texto);
@@ -80,6 +83,48 @@ export function ClasificarTab() {
     const t = window.setTimeout(() => void clasificar(error.texto, 'enviado'), 0);
     return () => window.clearTimeout(t);
   }, [listo, error, clasificar]);
+
+  // Si cambian las confirmaciones (aquí, en el panel o en otra pestaña), se vuelve a clasificar lo que está escrito.
+  const versionAntes = useRef(versionConfirmaciones);
+  useEffect(() => {
+    if (versionAntes.current === versionConfirmaciones) return;
+    versionAntes.current = versionConfirmaciones;
+    const limpio = texto.trim();
+    if (!resultado || limpio.length < MIN_LETRAS_VIVO) return;
+    const t = window.setTimeout(() => void clasificar(limpio, resultado.origen), 0);
+    return () => window.clearTimeout(t);
+  }, [versionConfirmaciones, resultado, texto, clasificar]);
+
+  /** Guarda (o con `null` quita) la clave confirmada para una descripción. */
+  const fijarConfirmacion = async (descripcion: string, clave: string | null, mensaje: string): Promise<boolean> => {
+    setGuardando(true);
+    try {
+      const r = await api.confirmar([{ descripcion, clave }]);
+      const rechazo = r.rechazados[0];
+      if (rechazo) {
+        notify({ message: `No se guardó: ${rechazo.motivo}.`, tone: 'error' });
+        return false;
+      }
+      notify({ message: mensaje, tone: 'ok', duration: 3600 });
+      return true;
+    } catch {
+      notify({ message: 'No se pudo guardar la confirmación. Inténtalo de nuevo.', tone: 'error' });
+      return false;
+    } finally {
+      setGuardando(false);
+    }
+  };
+
+  const confirmarClave = (c: Candidato) => {
+    if (!resultado) return;
+    guardarEnHistorial(resultado, c);
+    void fijarConfirmacion(resultado.texto, c.code, `Confirmaste ${c.code} para «${recortar(resultado.texto, 40)}». La próxima vez irá primero.`);
+  };
+
+  const quitarConfirmacion = (descripcion: string, clave: string) => {
+    setEleccion(null);
+    void fijarConfirmacion(descripcion, null, `Quitaste la confirmación de ${clave} para «${recortar(descripcion, 40)}».`);
+  };
 
   const guardarEnHistorial = (res: Clasificacion | null, c: Candidato | undefined) => {
     if (res && c) registrar({ texto: res.texto, clave: c.code, descripcion: c.desc, compat: c.score });
@@ -140,6 +185,8 @@ export function ClasificarTab() {
     if (!resultado) return;
     setEleccion({ texto: resultado.texto, clave });
     guardarEnHistorial(resultado, resultado.r.list.find((c) => c.code === clave));
+    // «Usar esta» también la confirma: la próxima vez esta descripción la tendrá primero.
+    void fijarConfirmacion(resultado.texto, clave, `Usaste ${clave} y quedó confirmada para «${recortar(resultado.texto, 40)}».`);
     // Llevar la vista y el foco al resultado principal, que ahora es la clave elegida.
     window.requestAnimationFrame(() => {
       const titulo = document.getElementById(ID_TITULO_RESULTADO);
@@ -168,7 +215,7 @@ export function ClasificarTab() {
     const leer = (raices: readonly string[]) => legible(raices, resultado.texto, r.fixes);
     const ctx = contextoLectura(r, leer);
     const conf = confianza(principal.score);
-    anuncio = resumenParaLector(principal, conf.nivel, otras.length);
+    anuncio = (principal.confirmacion?.tipo === 'exacta' ? 'Clave confirmada por ti. ' : '') + resumenParaLector(principal, conf.nivel, otras.length);
     vista = {
       clave: 'resultado',
       nodo: (
@@ -181,8 +228,12 @@ export function ClasificarTab() {
               pieza={ctx.pieza}
               diccionario={r.dict}
               correcciones={correccionesLegibles(r, resultado.texto)}
+              confirmadaIgnorada={r.confirmadaIgnorada}
+              guardando={guardando}
               onVolverSugerida={() => setEleccion(null)}
               onCopiar={() => guardarEnHistorial(resultado, principal)}
+              onConfirmar={() => confirmarClave(principal)}
+              onQuitarConfirmacion={quitarConfirmacion}
             />
             <MaterialPeligroso clave={principal.code} mp={principal.mp} seleccion={peligroso} onCambiar={setSelPeligroso} tokens={r.tokens} />
             <Desglose
@@ -223,6 +274,7 @@ export function ClasificarTab() {
         ocupado={pendiente?.origen === 'enviado' && listo}
         historial={historial}
         onBorrarHistorial={borrarHistorial}
+        acciones={<BotonConfirmaciones />}
       />
 
       <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
@@ -236,6 +288,8 @@ export function ClasificarTab() {
           </motion.div>
         </AnimatePresence>
       </div>
+
+      <PanelConfirmaciones />
     </div>
   );
 }

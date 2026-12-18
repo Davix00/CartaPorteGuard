@@ -1,4 +1,4 @@
-import { Clasificador, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
+import { Clasificador, IndiceConfirmaciones, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { contextoLectura, desglosar, penalizaciones } from './desglose.ts';
@@ -82,5 +82,43 @@ describe('desglosar', () => {
     const { d } = analizar('COMPRESOR PWR PRO PARA KENWORTH T680');
     const t = d.filas.find((f) => f.id === 'T');
     expect(t?.nivel).toBe('completo');
+  });
+});
+
+describe('desglose con tus confirmaciones', () => {
+  const desglose = (q: string, ix: IndiceConfirmaciones, code: string) => {
+    const r = motor.classify(q, 80, undefined, ix);
+    const c = r.list.find((x) => x.code === code);
+    if (!c) throw new Error(`sin ${code} para ${q}`);
+    return { r, c, d: desglosar(c, contextoLectura(r, (x) => legible(x, q, r.fixes))) };
+  };
+
+  it('exacta: fila «Tus confirmaciones» con 25 y resumen propio', () => {
+    const ix = new IndiceConfirmaciones(motor);
+    ix.fijar('AMORTIGUADOR DELANTERO', '25172011', 1);
+    const { r, d } = desglose('Amortiguador delantero', ix, '25172011');
+    expect(r.list[0]?.code).toBe('25172011');
+    const s = d.filas.find((f) => f.id === 'S');
+    expect(s).toMatchObject({ nombre: 'Tus confirmaciones', valor: 25, maximo: 25, nivel: 'completo' });
+    expect(s?.explicacion).toContain('la confirmaste para esta misma descripción');
+    expect(d.resumen).toBe('La confirmaste tú para esta descripción.');
+    expect(d.total).toBe(99);
+    expect(d.nota).toBe(`La suma da ${d.suma}; la compatibilidad se limita a 99 %.`);
+  });
+
+  it('parecida: cita la descripción confirmada y suma el bono', () => {
+    const ix = new IndiceConfirmaciones(motor);
+    ix.fijar('SENSOR DE PRESION DE ACEITE DE MOTOR', '41111957', 1);
+    const { d } = desglose('SENSOR DE PRESION DE ACEITE', ix, '41111957');
+    const s = d.filas.find((f) => f.id === 'S');
+    expect(s).toMatchObject({ valor: 15, maximo: 20 });
+    expect(s?.explicacion).toBe('Parecida a una que confirmaste: «SENSOR DE PRESION DE ACEITE DE MOTOR» (75 % de palabras en común).');
+    expect(d.resumen).toContain('Sube por una confirmación tuya parecida.');
+    expect(d.nota).toBeNull();
+  });
+
+  it('sin confirmaciones no aparece la fila', () => {
+    const { d } = analizar('AMORTIGUADOR DELANTERO');
+    expect(d.filas.map((f) => f.id)).toEqual(['H', 'T', 'C', 'X', 'D']);
   });
 });

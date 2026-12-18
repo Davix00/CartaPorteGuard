@@ -3,8 +3,8 @@
  * pestaña (la validación sigue en segundo plano) y se prueba sin navegador.
  * Nada se guarda en disco: vive solo en la memoria de esta pestaña del navegador.
  */
-import type { DatosPeligrosos } from '@ccp/engine';
-import type { EntradaLote, OpcionesLote, ResultadoLote } from '../../worker/protocol.ts';
+import { llaveConfirmacion, type DatosPeligrosos } from '@ccp/engine';
+import type { CambioConfirmacion, EntradaLote, OpcionesLote, ResultadoConfirmar, ResultadoLote } from '../../worker/protocol.ts';
 import { armarArticulos, detectarColumnas, SIN_COLUMNAS, tieneDatosHoja, type Campo, type MapaColumnas } from './columnas.ts';
 import { contarEnFrase, ORDEN_ESTADOS, POR_CORREGIR, type Estado } from './estados.ts';
 import type { ColumnasPresentes } from './exportar.ts';
@@ -19,6 +19,8 @@ export interface ApiLista {
     opciones?: OpcionesLote & { onProgress?: (hechos: number, total: number) => void; signal?: AbortSignal },
   ): Promise<ResultadoLote[]>;
   peligrosos(): Promise<DatosPeligrosos>;
+  /** Guarda confirmaciones en el navegador. Sin ella, «Usar» cambia la clave en la lista pero no la recuerda. */
+  confirmar?(cambios: CambioConfirmacion[]): Promise<ResultadoConfirmar>;
 }
 
 /** Opciones del original para "Validar lista": 80 candidatas, top 3 y la clave actual siempre evaluada. */
@@ -55,6 +57,8 @@ export interface EstadoSesion {
   pagina: number;
   /** Filas que el usuario cambió con este filtro: siguen visibles aunque ya no coincidan (no "saltan" bajo el cursor). */
   fijas: ReadonlySet<number>;
+  /** Versión de las confirmaciones con la que se validó (para ofrecer volver a validar si cambian). */
+  versionConfirmaciones: number | null;
 }
 
 const INICIAL: EstadoSesion = {
@@ -76,6 +80,7 @@ const INICIAL: EstadoSesion = {
   busqueda: '',
   pagina: 0,
   fijas: new Set(),
+  versionConfirmaciones: null,
 };
 
 const num = (n: number) => n.toLocaleString('es-MX');
@@ -95,6 +100,9 @@ export class SesionLista {
   #oyentes = new Set<() => void>();
   #control: AbortController | null = null;
   #peligrosos: CatalogoPeligrosos | null = null;
+  #api: ApiLista | null = null;
+  /** Lo confirmado antes de que «Usar» lo cambiara, por descripción: para deshacer. */
+  #anteriores = new Map<string, CambioConfirmacion>();
 
   obtener = (): EstadoSesion => this.#estado;
 
@@ -172,7 +180,12 @@ export class SesionLista {
 
   /* ---------- Validación ---------- */
 
-  async validar(api: ApiLista): Promise<void> {
+  /**
+   * Valida la lista. `versionConfirmaciones` es la versión de las confirmaciones
+   * al empezar; con `conservar` (volver a validar) se mantienen las claves que
+   * el usuario ya cambió, el filtro y la búsqueda.
+   */
+  async validar(api: ApiLista, { versionConfirmaciones = null, conservar = false }: { versionConfirmaciones?: number | null; conservar?: boolean } = {}): Promise<void> {
     const { columnas } = this.#estado;
     if (columnas.descripcion < 0) return;
     const { articulos } = this.armar();
@@ -180,7 +193,11 @@ export class SesionLista {
     this.#control?.abort();
     const control = new AbortController();
     this.#control = control;
+    this.#api = api;
     const vigente = () => this.#control === control;
+    const previas = conservar ? new Map(this.#estado.filas.filter((f) => f.elegida).map((f) => [f.articulo.id, f])) : new Map<number, FilaRevisada>();
+    const vista = conservar ? { filtro: this.#estado.filtro, busqueda: this.#estado.busqueda, pagina: this.#estado.pagina } : { filtro: 'todas' as const, busqueda: '', pagina: 0 };
+    if (!conservar) this.#anteriores.clear();
     this.#fijar({ fase: 'validando', avance: { hechos: 0, total: articulos.length }, error: null, aviso: null, anuncio: `Validando ${num(articulos.length)} artículos…` });
     const necesitaMp = columnas.onu >= 0 || columnas.embalaje >= 0;
     try {
@@ -193,17 +210,20 @@ export class SesionLista {
       ]);
       if (!vigente()) return;
       this.#peligrosos = datosMp ? indexarPeligrosos(datosMp) : null;
-      const filas = articulos.map((a, i) => crearFila(a, resultados[i] as ResultadoLote, this.#peligrosos));
+      const filas = articulos.map((a, i) => {
+        const f = crearFila(a, resultados[i] as ResultadoLote, this.#peligrosos);
+        const previa = previas.get(a.id);
+        return previa?.elegida ? elegirClave(f, previa.elegida, this.#peligrosos, previa.confirmadaAqui) : f;
+      });
       this.#fijar({
         fase: 'resultados',
         filas,
         presentes: { codigo: columnas.codigo >= 0, onu: columnas.onu >= 0, embalaje: columnas.embalaje >= 0 },
         avance: null,
         anuncio: resumenParaLector(filas),
-        filtro: 'todas',
-        busqueda: '',
-        pagina: 0,
+        ...vista,
         fijas: new Set(),
+        versionConfirmaciones,
       });
     } catch (e) {
       if (!vigente()) return;
@@ -226,14 +246,14 @@ export class SesionLista {
 
   /* ---------- Resultados ---------- */
 
-  #actualizarFilas(fn: (f: FilaRevisada) => FilaRevisada): number {
+  #actualizarFilas(fn: (f: FilaRevisada) => FilaRevisada, fijar = true): number {
     const fijas = new Set(this.#estado.fijas);
     let cambios = 0;
     const filas = this.#estado.filas.map((f) => {
       const n = fn(f);
       if (n !== f) {
         cambios++;
-        fijas.add(f.articulo.id);
+        if (fijar) fijas.add(f.articulo.id);
       }
       return n;
     });
@@ -241,27 +261,106 @@ export class SesionLista {
     return cambios;
   }
 
-  /** Usa una clave sugerida en la fila `id` (o regresa a la actual con `null`). */
-  elegir(id: number, clave: string | null) {
+  /* ---------- Confirmaciones ---------- */
+
+  get #confirma(): boolean {
+    return !!this.#api?.confirmar;
+  }
+
+  /** Recuerda lo que había antes de confirmar (solo la primera vez por descripción). */
+  #guardarAnterior(descripcion: string, clave: string | null) {
+    const llave = llaveConfirmacion(descripcion);
+    if (!this.#anteriores.has(llave)) this.#anteriores.set(llave, { descripcion, clave });
+  }
+
+  /**
+   * Guarda las claves elegidas como confirmaciones (descripción → clave) y, al
+   * deshacer, regresa las que había. Si falla, las filas quedan cambiadas pero
+   * sin la marca de confirmadas. Devuelve cuántas se guardaron.
+   */
+  async #confirmar(filas: readonly FilaRevisada[]): Promise<number> {
+    const api = this.#api;
+    if (!api?.confirmar || !filas.length) return 0;
+    const cambios: CambioConfirmacion[] = [];
+    const vistas = new Set<string>();
+    for (const f of [...filas].reverse()) {
+      const llave = llaveConfirmacion(f.articulo.descripcion);
+      if (vistas.has(llave)) continue;
+      vistas.add(llave);
+      if (f.elegida) cambios.push({ descripcion: f.articulo.descripcion, clave: f.elegida });
+      else {
+        // Deshacer: regresa lo de antes, salvo que otra fila con la misma descripción siga cambiada.
+        const anterior = this.#anteriores.get(llave);
+        const otra = this.#estado.filas.some((x) => x.elegida && x.confirmadaAqui && llaveConfirmacion(x.articulo.descripcion) === llave);
+        if (anterior && !otra) {
+          cambios.push(anterior);
+          this.#anteriores.delete(llave);
+        }
+      }
+    }
+    if (!cambios.length) return 0;
+    try {
+      const r = await api.confirmar(cambios.reverse());
+      // La validación ya refleja este cambio: solo otro cambio en medio pide volver a validar.
+      if (this.#estado.versionConfirmaciones === r.versionAntes) this.#fijar({ versionConfirmaciones: r.version });
+      r.anteriores.forEach((clave, i) => {
+        const c = cambios[i];
+        if (c?.clave) this.#guardarAnterior(c.descripcion, clave);
+      });
+      const rechazadas = new Set(r.rechazados.map((x) => llaveConfirmacion(cambios[x.indice]?.descripcion ?? '')));
+      if (rechazadas.size) this.#actualizarFilas((f) => (f.confirmadaAqui && rechazadas.has(llaveConfirmacion(f.articulo.descripcion)) ? elegirClave(f, f.elegida, this.#peligrosos, false) : f), false);
+      return cambios.length - r.rechazados.length;
+    } catch (e) {
+      const ids = new Set(filas.map((f) => f.articulo.id));
+      this.#actualizarFilas((f) => (ids.has(f.articulo.id) && f.confirmadaAqui ? elegirClave(f, f.elegida, this.#peligrosos, false) : f), false);
+      throw e;
+    }
+  }
+
+  /**
+   * Usa una clave sugerida en la fila `id` (o regresa a la actual con `null`).
+   * La clave usada queda confirmada para esa descripción (si la API lo permite).
+   */
+  elegir(id: number, clave: string | null): Promise<number> {
     const i = this.#estado.filas.findIndex((f) => f.articulo.id === id);
     const f = this.#estado.filas[i];
-    if (!f) return;
-    const n = elegirClave(f, clave, this.#peligrosos);
-    if (n === f) return;
+    if (!f) return Promise.resolve(0);
+    const n = elegirClave(f, clave, this.#peligrosos, this.#confirma);
+    if (n === f) return Promise.resolve(0);
     const filas = this.#estado.filas.slice();
     filas[i] = n;
     this.#fijar({ filas, fijas: new Set(this.#estado.fijas).add(id) });
+    return this.#confirmar([n]);
   }
 
-  /** Usa la primera sugerida en todas las filas que la piden con ≥ 70 % de compatibilidad. Devuelve cuántas cambió. */
+  /** Usa la primera sugerida en todas las filas que la piden con ≥ 70 % (o confirmada por ti). Devuelve cuántas cambió; `guardadas` resuelve cuántas confirmó. */
   usarSugeridas(): number {
-    return this.#actualizarFilas((f) => (sugerenciaSegura(f) ? elegirClave(f, f.resultado.top[0]?.code ?? null, this.#peligrosos) : f));
+    const cambiadas: FilaRevisada[] = [];
+    const n = this.#actualizarFilas((f) => {
+      if (!sugerenciaSegura(f)) return f;
+      const c = elegirClave(f, f.resultado.top[0]?.code ?? null, this.#peligrosos, this.#confirma);
+      if (c !== f) cambiadas.push(c);
+      return c;
+    });
+    this.guardadas = this.#confirmar(cambiadas);
+    return n;
   }
 
-  /** Quita todas las claves elegidas. Devuelve cuántas regresó. */
+  /** Quita todas las claves elegidas (y regresa las confirmaciones de antes). Devuelve cuántas regresó. */
   deshacerCambios(): number {
-    return this.#actualizarFilas((f) => (f.elegida ? elegirClave(f, null, this.#peligrosos) : f));
+    const regresadas: FilaRevisada[] = [];
+    const n = this.#actualizarFilas((f) => {
+      if (!f.elegida) return f;
+      const c = elegirClave(f, null, this.#peligrosos);
+      regresadas.push(c);
+      return c;
+    });
+    this.guardadas = this.#confirmar(regresadas);
+    return n;
   }
+
+  /** Resultado de guardar las confirmaciones de la última acción en bloque. */
+  guardadas: Promise<number> = Promise.resolve(0);
 
   fijarFiltro(filtro: Filtro) {
     this.#fijar({ filtro, pagina: 0, fijas: new Set() });
@@ -287,6 +386,7 @@ export class SesionLista {
     this.#control?.abort();
     this.#control = null;
     this.#peligrosos = null;
+    this.#anteriores.clear();
     this.#fijar({ ...INICIAL });
   }
 }

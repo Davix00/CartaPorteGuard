@@ -2,12 +2,14 @@
  * "Por qué esta clave": el puntaje del motor explicado en lenguaje simple.
  *
  * Compatibilidad = Pieza principal (40) + Otros términos (20) + Cobertura (10)
- * + Autotransporte (10) + Diccionario (25) − Penalizaciones, limitada a 1–99.
+ * + Autotransporte (10) + Diccionario (25) [+ Tus confirmaciones (25 la misma
+ * descripción, hasta 20 una parecida)] − Penalizaciones, limitada a 1–99. La
+ * fila de confirmaciones solo aparece cuando sumó puntos.
  * Las reglas de las penalizaciones reproducen las del motor
  * (packages/engine/src/classify/engine.ts); la prueba verifica que su suma
  * coincida con `parts.P` en casos reales.
  */
-import type { Candidato, Componentes, Resultado } from '@ccp/engine';
+import { BONO_EXACTA, BONO_PARECIDA, type Candidato, type Componentes, type ConfirmacionCandidato, type Resultado } from '@ccp/engine';
 
 export type IdComponente = Exclude<keyof Componentes, 'P'>;
 
@@ -53,7 +55,7 @@ export interface ContextoLectura {
   diccionario: boolean;
 }
 
-export const MAXIMOS: Record<IdComponente, number> = { H: 40, T: 20, C: 10, X: 10, D: 25 };
+export const MAXIMOS: Record<IdComponente, number> = { H: 40, T: 20, C: 10, X: 10, D: 25, S: BONO_EXACTA };
 
 const nivelDe = (valor: number, maximo: number): Nivel => (valor >= maximo ? 'completo' : valor > 0 ? 'parcial' : 'nada');
 const comillas = (xs: readonly string[]) => xs.map((x) => `«${x}»`).join(', ');
@@ -97,6 +99,18 @@ function diccionario(D: number, ctx: ContextoLectura): string {
   return `${p} no está en el diccionario de refacciones: la clave salió solo por coincidencia de texto.`;
 }
 
+const pct = (x: number) => `${Math.round(x * 100)} %`;
+
+/** Explicación de la fila "Tus confirmaciones". */
+export function explicarConfirmacion(c: ConfirmacionCandidato): string {
+  if (c.tipo === 'exacta')
+    return c.por === 'texto'
+      ? 'Sí: la confirmaste para esta misma descripción. Por eso va primero.'
+      : `Sí: confirmaste «${c.descripcion}», que dice lo mismo sin contar números, marcas ni medidas. Por eso va primero.`;
+  const reparto = c.proporcion < 1 ? ' Para descripciones parecidas confirmaste también otras claves, así que el bono se reparte.' : '';
+  return `Parecida a una que confirmaste: «${c.descripcion}» (${pct(c.similitud)} de palabras en común).${reparto}`;
+}
+
 /** Motivos de penalización con sus puntos (≤ 0), en el mismo orden que el motor. */
 export function penalizaciones(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts'>): Penalizacion[] {
   const out: Penalizacion[] = [];
@@ -111,17 +125,20 @@ export function penalizaciones(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts
   return out;
 }
 
-function resumen({ H, D }: Componentes, ctx: ContextoLectura, hayPenalizacion: boolean): string {
+function resumen({ H, D }: Componentes, ctx: ContextoLectura, hayPenalizacion: boolean, conf: ConfirmacionCandidato | undefined): string {
+  if (conf?.tipo === 'exacta') return 'La confirmaste tú para esta descripción.';
   let base: string;
   if (H >= 40) base = D >= 25 ? 'Es la pieza que leí y el diccionario la recomienda.' : D > 0 ? 'Es la pieza que leí y el diccionario la tiene como alternativa.' : 'Es la pieza que leí; salió por coincidencia de texto.';
   else if (H > 0) base = D > 0 ? 'El diccionario la propone para esta pieza, pero no como primera opción.' : `Coincide en parte con «${ctx.pieza}».`;
   else base = 'No menciona la pieza que leí; salió por otras palabras.';
+  if (conf?.tipo === 'parecida') base += ' Sube por una confirmación tuya parecida.';
   return hayPenalizacion ? `${base} Tiene penalizaciones.` : base;
 }
 
 /** Desglose completo del puntaje de una candidata. */
-export function desglosar(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts' | 'score'>, ctx: ContextoLectura): Desglose {
+export function desglosar(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts' | 'score' | 'confirmacion'>, ctx: ContextoLectura): Desglose {
   const { H, T, C, X, D, P } = c.parts;
+  const S = c.parts.S ?? 0;
   const fila = (id: IdComponente, nombre: string, valor: number, preguntaTxt: string, explicacion: string): FilaDesglose => ({
     id,
     nombre,
@@ -138,13 +155,17 @@ export function desglosar(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts' | '
     fila('X', 'Autotransporte', X, '¿Es de una familia de refacciones para camión?', autotransporte(X)),
     fila('D', 'Diccionario', D, '¿El diccionario de refacciones recomienda esta clave?', diccionario(D, ctx)),
   ];
+  if (S && c.confirmacion) {
+    const maximo = c.confirmacion.tipo === 'exacta' ? BONO_EXACTA : BONO_PARECIDA;
+    filas.push({ ...fila('S', 'Tus confirmaciones', S, '¿Confirmaste esta clave para esta descripción o una parecida?', explicarConfirmacion(c.confirmacion)), maximo, nivel: nivelDe(S, maximo) });
+  }
   const pen = penalizaciones(c);
-  const suma = H + T + C + X + D + P;
+  const suma = H + T + C + X + D + S + P;
   let nota: string | null = null;
   if (suma > 99 && c.score === 99) nota = `La suma da ${suma}; la compatibilidad se limita a 99 %.`;
   else if (suma < 1 && c.score === 1) nota = `La suma da ${suma}; la compatibilidad mínima es 1 %.`;
   else if (suma !== c.score) nota = `La diferencia de ${Math.abs(suma - c.score)} punto${Math.abs(suma - c.score) === 1 ? '' : 's'} con la suma es por redondeo.`;
-  return { filas, penalizaciones: pen, suma, total: c.score, nota, resumen: resumen(c.parts, ctx, pen.length > 0) };
+  return { filas, penalizaciones: pen, suma, total: c.score, nota, resumen: resumen(c.parts, ctx, pen.length > 0, c.confirmacion) };
 }
 
 /** Contexto de lectura a partir del resultado del motor y funciones de texto legible. */

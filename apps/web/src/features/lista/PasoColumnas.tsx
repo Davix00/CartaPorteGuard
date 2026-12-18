@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Button, Callout, Card, EmptyState, Icon, Table, type Column } from '../../ui/index.ts';
-import { useCatalogo } from '../../worker/index.ts';
+import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
 import { armarArticulos, CAMPOS, contarColumnas, letraColumna, MAX_ARTICULOS, type Articulo, type Campo } from './columnas.ts';
 import { EncabezadoPaso } from './EncabezadoPaso.tsx';
 import { deOrigen } from './estados.ts';
@@ -17,6 +17,7 @@ const FILAS_MUESTRA = 5;
 /** Paso 2: confirmar qué columna es cuál, con vista previa de las primeras filas. */
 export function PasoColumnas({ estado }: { estado: EstadoSesion }) {
   const { api, carga } = useCatalogo();
+  const confirmaciones = useEstadoConfirmaciones();
   const { hojas, hoja: iHoja, encabezado, columnas, origen } = estado;
   const hoja = hojas[iHoja];
   const filas = useMemo(() => hoja?.filas ?? [], [hoja]);
@@ -41,7 +42,7 @@ export function PasoColumnas({ estado }: { estado: EstadoSesion }) {
 
   async function validar() {
     pedirFoco();
-    await sesionLista.validar(api);
+    await sesionLista.validar(api, { versionConfirmaciones: confirmaciones.cargadas ? confirmaciones.version : null });
     pedirFoco();
   }
 

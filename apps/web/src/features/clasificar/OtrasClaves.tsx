@@ -21,7 +21,7 @@ export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClave
       <CardHeader
         className="mb-0 px-5 pt-5 pb-3 sm:px-6 sm:pt-6"
         title={<span id="clasificar-otras-titulo">Otras claves posibles</span>}
-        description="Ordenadas por compatibilidad. Si otra describe mejor tu artículo, úsala."
+        description="Ordenadas por compatibilidad. Si otra describe mejor tu artículo, úsala: queda confirmada en este navegador."
       />
       {claves.length ? (
         <ul className="border-t border-line">
@@ -43,9 +43,14 @@ export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClave
                     <span className="w-[5.5rem] shrink-0 pt-px font-mono font-semibold text-ink">{c.code}</span>
                     <div className="min-w-0">
                       <p className="text-sm leading-snug text-ink">{c.desc}</p>
-                      {c.mp !== '0' || c.code === sugerida ? (
+                      {c.mp !== '0' || c.code === sugerida || c.confirmacion ? (
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {c.code === sugerida ? <Badge tone="info">Sugerida</Badge> : null}
+                          {c.confirmacion?.tipo === 'parecida' ? (
+                            <span title={`Parecida a «${c.confirmacion.descripcion}»`}>
+                              <Badge tone="info">Parecida a una que confirmaste</Badge>
+                            </span>
+                          ) : null}
                           {c.mp !== '0' ? <Badge tone={mp.tono}>{mp.etiqueta}</Badge> : null}
                         </div>
                       ) : null}
@@ -63,7 +68,7 @@ export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClave
                     <span onClick={() => onCopiar(c)}>
                       <CopyButton text={c.code} label={`Copiar clave ${c.code}`} iconOnly toastMessage={`Clave ${c.code} copiada`} />
                     </span>
-                    <Button size="sm" onClick={() => onElegir(c.code)} aria-label={`Usar la clave ${c.code}, ${c.desc}`}>
+                    <Button size="sm" onClick={() => onElegir(c.code)} aria-label={`Usar la clave ${c.code}, ${c.desc}, y confirmarla para esta descripción`}>
                       Usar esta
                     </Button>
                   </div>
