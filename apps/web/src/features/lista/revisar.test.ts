@@ -141,6 +141,30 @@ describe('revisar con confirmaciones', () => {
     expect(revisar(art({ clave: '11111111' }), lote([top], '11111111'), null).observaciones[0]?.texto).toContain('«PIEZA GRANDE»');
   });
 
+  it('confirmada para otra descripción que se lee igual: reglas normales, sin «Confirmada por ti» ni «para esta descripción»', () => {
+    const mismaPieza = (top: Candidato[], clave?: string): ResultadoLote => ({
+      ...lote(top, clave),
+      confirmada: { clave: top[0]?.code ?? '', descripcion: 'PIEZA DELANTERA', por: 'palabras' },
+    });
+    const top = [{ ...cand('11111111', 90), confirmacion: { tipo: 'exacta' as const, descripcion: 'PIEZA DELANTERA', por: 'palabras' as const } }, cand('22222222', 70)];
+    const igual = revisar(art({ descripcion: 'PIEZA TRASERA', clave: '11111111' }), mismaPieza(top, '11111111'), null);
+    expect(igual.estado).toBe('correcta');
+    const otra = revisar(art({ descripcion: 'PIEZA TRASERA', clave: '22222222' }), mismaPieza(top, '22222222'), null);
+    expect(otra.estado).toBe('incorrecta');
+    const textos = [...igual.observaciones, ...otra.observaciones].map((o) => o.texto).join(' ');
+    expect(textos).toContain('va primero porque confirmaste «PIEZA DELANTERA», que se lee como la misma pieza');
+    expect(textos).not.toContain('para esta descripción');
+    // Con baja compatibilidad no se usa en bloque: solo la misma descripción salta el 70 %.
+    const baja = [{ ...top[0]!, score: 61 }];
+    expect(sugerenciaSegura(crearFila(art({ descripcion: 'PIEZA TRASERA' }), mismaPieza(baja), null))).toBe(false);
+    expect(sugerenciaSegura(crearFila(art({}), { ...lote(baja), confirmada: { clave: '11111111', descripcion: 'PIEZA', por: 'texto' } }, null))).toBe(true);
+  });
+
+  it('confirmación ignorada de otra descripción: la nombra en vez de decir «esta descripción»', () => {
+    const r = revisar(art({ clave: '11111111' }), { ...lote([cand('11111111', 95)], '11111111'), confirmadaIgnorada: { clave: '99999999', descripcion: 'PIEZA DELANTERA', por: 'palabras' } }, null);
+    expect(r.observaciones[0]?.texto).toBe('Confirmaste la clave 99999999 para «PIEZA DELANTERA», que se lee como la misma pieza, pero ya no está en el catálogo del SAT: se ignoró.');
+  });
+
   it('elegir con confirmación marca la fila; sin confirmación, como antes', () => {
     const f = crearFila(art({ clave: '22222222' }), lote([cand('11111111', 90), cand('22222222', 70)], '22222222'), null);
     expect(elegirClave(f, '11111111', null, true)).toMatchObject({ confirmadaAqui: true, revision: { estado: 'confirmada' } });

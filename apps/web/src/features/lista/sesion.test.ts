@@ -7,6 +7,7 @@ import { ServicioCatalogo } from '../../worker/servicio.ts';
 import { crearEjemplo, ENCABEZADOS_EJEMPLO, FILAS_EJEMPLO } from './ejemplo.ts';
 import { aTsv, crearExcel, NOMBRE_EXCEL, tablaSalida } from './exportar.ts';
 import { leerLibro } from './leer.ts';
+import { sugerenciaSegura } from './revisar.ts';
 import { contarElegidas, SesionLista, type ApiLista } from './sesion.ts';
 import { contarEstados, filtrarFilas, pagina, paginas, POR_PAGINA } from './vista.ts';
 
@@ -197,6 +198,139 @@ describe('confirmaciones en la lista', () => {
     expect(e).toMatchObject({ versionConfirmaciones: c.version(), filtro: 'confirmada', busqueda: 'filtro' });
     expect(e.filas[1]).toMatchObject({ elegida: '40161504', confirmadaAqui: true, revision: { estado: 'confirmada' } });
     expect(e.filas[0]?.revision.estado).toBe('confirmada'); // AMORTIGUADOR
+  });
+});
+
+describe('filas con la misma descripción', () => {
+  // Datos inventados: la misma descripción tres veces (con otras mayúsculas, acentos o espacios) y una que solo se lee igual.
+  const LISTA = [
+    'Descripción\tClave actual',
+    'FILTRO DE ACEITE\t40161505',
+    'filtro de aceite\t40161504',
+    'Filtro  de Aceite\t',
+    'FILTRO DE ACEITE 4421\t40161505',
+    'AMORTIGUADOR DELANTERO\t25172003',
+  ].join('\n');
+
+  /** API con confirmaciones que cuenta cuántas filas clasifica cada llamada (y puede fallar al refrescar). */
+  function apiContando(fallarDesde = Infinity) {
+    const c = apiConfirmaciones();
+    const llamadas: number[] = [];
+    const api: ApiLista = {
+      ...c.api,
+      async classifyMany(items, opciones) {
+        llamadas.push(items.length);
+        if (llamadas.length > fallarDesde) throw new Error('worker ocupado');
+        return c.api.classifyMany(items, opciones);
+      },
+    };
+    return { ...c, api, llamadas };
+  }
+
+  async function validada(api: ApiLista, version: number) {
+    const s = new SesionLista();
+    s.cargarTexto(LISTA);
+    await s.validar(api, { versionConfirmaciones: version });
+    expect(s.obtener().filas).toHaveLength(5);
+    return s;
+  }
+  const fila = (s: SesionLista, id: number) => s.obtener().filas.find((f) => f.articulo.id === id);
+  const textos = (s: SesionLista, id: number) => fila(s, id)?.revision.observaciones.map((o) => o.texto).join(' ') ?? '';
+
+  it('«Usar» en una fila actualiza al momento las demás con la misma descripción, sin volver a validar', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    const antes = fila(s, 3);
+    expect(fila(s, 1)?.revision.estado).not.toBe('confirmada');
+
+    await s.elegir(0, '40161504');
+    // Solo se clasificaron de nuevo las 3 filas con esa descripción (no la lista entera).
+    expect(c.llamadas).toEqual([5, 3]);
+    expect(fila(s, 0)).toMatchObject({ elegida: '40161504', confirmadaAqui: true, revision: { estado: 'confirmada' } });
+    // Ya traía esa clave: «Confirmada por ti».
+    expect(fila(s, 1)?.revision).toMatchObject({ estado: 'confirmada', etiqueta: 'Confirmada por ti' });
+    expect(fila(s, 1)?.resultado.top[0]).toMatchObject({ code: '40161504', confirmacion: { tipo: 'exacta', por: 'texto' } });
+    // Sin clave: le pide usar la confirmada y entra en «Usar la sugerida».
+    expect(textos(s, 2)).toContain('Confirmaste 40161504');
+    expect(sugerenciaSegura(fila(s, 2)!)).toBe(true);
+    // Otra descripción (con número de parte): no se toca.
+    expect(fila(s, 3)).toBe(antes);
+    // Siguen a la vista aunque cambien de estado, y no aparece «Tus confirmaciones cambiaron».
+    expect([...s.obtener().fijas].sort()).toEqual([0, 1, 2]);
+    expect(s.obtener().versionConfirmaciones).toBe(c.version());
+  });
+
+  it('deshacer regresa también las demás filas iguales', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    const estados = () => [0, 1, 2].map((id) => fila(s, id)?.revision.estado);
+    const inicial = estados();
+    await s.elegir(0, '40161504');
+    await s.elegir(0, null);
+    expect(c.clave('FILTRO DE ACEITE')).toBeNull();
+    expect(estados()).toEqual(inicial);
+    expect(textos(s, 2)).not.toContain('Confirmaste');
+  });
+
+  it('si otra fila igual confirma otra clave, la primera deja de decir «confirmada»', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    await s.elegir(0, '40161504');
+    await s.elegir(2, '40161505');
+    expect(c.clave('filtro de aceite')).toBe('40161505');
+    expect(fila(s, 2)).toMatchObject({ elegida: '40161505', confirmadaAqui: true, revision: { estado: 'confirmada' } });
+    expect(fila(s, 0)).toMatchObject({ elegida: '40161504', confirmadaAqui: false, revision: { estado: 'incorrecta' } });
+    expect(textos(s, 0)).toContain('Confirmaste 40161505');
+    expect(fila(s, 1)?.revision.estado).toBe('incorrecta');
+  });
+
+  it('«Usar la sugerida» en bloque también actualiza las filas iguales', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    s.usarSugeridas();
+    await s.guardadas;
+    const elegida = fila(s, 0)?.elegida;
+    expect(elegida).toBeTruthy();
+    expect(c.clave('FILTRO DE ACEITE')).toBe(elegida);
+    expect(fila(s, 1)?.revision.estado).toBe(fila(s, 1)?.articulo.clave === elegida ? 'confirmada' : 'incorrecta');
+  });
+
+  it('si no se pudieron actualizar las demás, pide volver a validar', async () => {
+    const c = apiContando(1);
+    const s = await validada(c.api, c.version());
+    await expect(s.elegir(0, '40161504')).resolves.toBe(1);
+    expect(c.clave('FILTRO DE ACEITE')).toBe('40161504');
+    expect(s.obtener().versionConfirmaciones).not.toBe(c.version());
+  });
+
+  it('si mientras tanto se validó otra lista, el resultado viejo no se aplica', async () => {
+    const c = apiContando();
+    let soltar = () => {};
+    const detenido = new Promise<void>((r) => (soltar = r));
+    let empezo = () => {};
+    const refrescando = new Promise<void>((r) => (empezo = r));
+    const api: ApiLista = {
+      ...c.api,
+      async classifyMany(items, opciones) {
+        const n = c.llamadas.length;
+        const r = await c.api.classifyMany(items, opciones);
+        if (n === 1) {
+          // El refresco de la primera lista se queda esperando.
+          empezo();
+          await detenido;
+        }
+        return r;
+      },
+    };
+    const s = await validada(api, c.version());
+    const pendiente = s.elegir(0, '40161504');
+    await refrescando;
+    await s.validar(api, { versionConfirmaciones: c.version() });
+    const nuevas = s.obtener().filas;
+    expect(fila(s, 1)?.revision.estado).toBe('confirmada'); // la nueva validación ya ve la confirmación
+    soltar();
+    await pendiente;
+    expect(s.obtener().filas).toBe(nuevas);
   });
 });
 

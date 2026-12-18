@@ -2,10 +2,12 @@
  * Confirmaciones: descripción → clave que la persona confirmó. Se guardan solo
  * en su navegador; el motor las usa como una señal opcional (componente S).
  *
- * - **Misma descripción** (mismo texto sin mayúsculas, acentos ni espacios de
- *   más, o las mismas palabras útiles tras la normalización del motor: sin
- *   números, medidas, marcas ni palabras de relleno) → la clave confirmada va
- *   primero y suma `BONO_EXACTA`.
+ * - **Misma descripción o misma lectura** (mismo texto sin mayúsculas, acentos
+ *   ni espacios de más, o las mismas palabras útiles tras la normalización del
+ *   motor, que descarta números, medidas, marcas, lado, posición, color y
+ *   palabras de relleno) → la clave confirmada va primero y suma `BONO_EXACTA`.
+ *   Solo la primera es la misma descripción; la app presenta la segunda como
+ *   parecida.
  * - **Descripción parecida** (misma pieza principal y al menos
  *   `UMBRAL_PARECIDA` de palabras en común, Jaccard) → la clave sube con un bono
  *   acotado: `BONO_PARECIDA × similitud × proporción`, donde la proporción es la
@@ -61,7 +63,12 @@ export interface ConfirmacionExacta {
   clave: string;
   /** Descripción confirmada (la más reciente con esa clave). */
   descripcion: string;
-  /** texto: el mismo texto · palabras: las mismas palabras útiles (cambian números, marcas o medidas). */
+  /**
+   * texto: la misma descripción (solo cambian mayúsculas, acentos o espacios).
+   * palabras: otra descripción con las mismas palabras útiles para el motor; puede
+   * cambiar algo más que números, marcas o medidas (p. ej. DELANTERO por TRASERO),
+   * así que no debe presentarse como la misma descripción.
+   */
   por: 'texto' | 'palabras';
 }
 

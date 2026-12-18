@@ -3,6 +3,7 @@ import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react'
 import { Badge, Button, Callout, Card, copiarTexto, EmptyState, Icon, Pagination, Table, TextInput, useToast, type Column } from '../../ui/index.ts';
 import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
 import { BotonConfirmaciones, recortar } from '../confirmaciones/index.ts';
+import { ETIQUETA_IDENTICA, presentar } from '../confirmaciones/presentacion.ts';
 import { descargarConXlsx } from './archivo.ts';
 import { EncabezadoPaso } from './EncabezadoPaso.tsx';
 import { deOrigen, ESTADOS, type Estado } from './estados.ts';
@@ -353,11 +354,11 @@ function CeldaSugeridas({ fila, avisar }: CeldaProps) {
                       {mp.etiqueta}
                     </Badge>
                   ) : null}
-                  {c.confirmacion?.tipo === 'exacta' ? (
+                  {presentar(c.confirmacion)?.clase === 'identica' ? (
                     <Badge tone="ok" withIcon={false} className="font-medium">
-                      Confirmada por ti
+                      {ETIQUETA_IDENTICA}
                     </Badge>
-                  ) : c.confirmacion?.tipo === 'parecida' ? (
+                  ) : c.confirmacion ? (
                     <span title={`Parecida a «${c.confirmacion.descripcion}»`}>
                       <Badge tone="info" withIcon={false} className="font-medium">
                         Parecida a «{recortar(c.confirmacion.descripcion, 24)}»

@@ -1,5 +1,6 @@
 import { confianza, mpInfo, type Candidato, type ConfirmacionExacta } from '@ccp/engine';
 import { Badge, Button, Callout, Card, CopyButton } from '../../ui/index.ts';
+import { esIdentica, ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, lineaConfirmacion, presentar } from '../confirmaciones/presentacion.ts';
 import { Medidor } from './Medidor.tsx';
 import { ID_TITULO_RESULTADO } from './textos.ts';
 
@@ -16,7 +17,7 @@ export interface ResultadoPrincipalProps {
   diccionario: boolean;
   /** Correcciones de ortografía legibles: [escrita, corregida]. */
   correcciones: readonly (readonly [string, string])[];
-  /** Confirmaste una clave para esta descripción, pero ya no está en el catálogo (se ignoró). */
+  /** Confirmaste una clave para esta descripción (o una que se lee igual), pero ya no está en el catálogo (se ignoró). */
   confirmadaIgnorada?: ConfirmacionExacta | undefined;
   /** Guardando o quitando una confirmación. */
   guardando: boolean;
@@ -47,17 +48,19 @@ export function ResultadoPrincipal({
   const conf = confianza(c.score);
   const mp = mpInfo(c.mp);
   const elegida = c.code !== sugerida.code;
-  const exacta = c.confirmacion?.tipo === 'exacta' ? c.confirmacion : null;
-  const parecida = c.confirmacion?.tipo === 'parecida' ? c.confirmacion : null;
-  // Lo que confirmaste no compite: sin avisos de empate ni de compatibilidad baja.
-  const empate = !elegida && !exacta && segunda && c.score - segunda.score < 5 ? segunda : null;
+  // «Confirmada por ti» solo si es la misma descripción; si no, se presenta como parecida.
+  const p = presentar(c.confirmacion);
+  const identica = p?.clase === 'identica' ? p : null;
+  const otra = p && p.clase !== 'identica' ? p : null;
+  // Lo que confirmaste para esta descripción no compite: sin avisos de empate ni de compatibilidad baja.
+  const empate = !elegida && !identica && segunda && c.score - segunda.score < 5 ? segunda : null;
 
   return (
     <Card as="section" tone="primary" aria-labelledby={ID_TITULO_RESULTADO}>
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0">
           <h2 id={ID_TITULO_RESULTADO} tabIndex={-1} className="text-sm font-medium text-ink-muted outline-none">
-            {exacta ? 'Clave que confirmaste' : elegida ? 'Clave que elegiste' : 'Clave sugerida'}
+            {identica ? 'Clave que confirmaste' : elegida ? 'Clave que elegiste' : 'Clave sugerida'}
           </h2>
           <p className="mt-1 font-mono text-4xl leading-none font-semibold tracking-wide text-ink sm:text-[2.75rem]">{c.code}</p>
           <p className="mt-2 text-lg leading-snug text-ink">{c.desc}</p>
@@ -70,8 +73,12 @@ export function ResultadoPrincipal({
             <span className="sr-only"> de compatibilidad</span>
           </p>
           <div className="flex flex-wrap gap-1.5 sm:justify-end">
-            {exacta ? <Badge tone="ok">Confirmada por ti</Badge> : null}
-            {parecida ? <Badge tone="info">Parecida a una que confirmaste</Badge> : null}
+            {identica ? <Badge tone="ok">{ETIQUETA_IDENTICA}</Badge> : null}
+            {otra ? (
+              <span title={`Parecida a «${otra.descripcion}»`}>
+                <Badge tone="info">{ETIQUETA_PARECIDA}</Badge>
+              </span>
+            ) : null}
             <Badge tone={conf.tono}>Confianza {conf.nivel.toLowerCase()}</Badge>
             <Badge tone={mp.tono}>{mp.etiqueta}</Badge>
           </div>
@@ -85,21 +92,18 @@ export function ResultadoPrincipal({
         {diccionario ? ' · reconocido en el diccionario de refacciones' : ' · sin regla del diccionario: solo coincidencia de texto'}
       </p>
 
-      {exacta?.por === 'palabras' ? (
-        <p className="mt-1 text-sm text-ink-muted">
-          Confirmaste <strong className="font-semibold text-ink">«{exacta.descripcion}»</strong>: mismas palabras, con otros números, marcas o medidas.
-        </p>
-      ) : null}
+      {otra ? <p className="mt-1 text-sm text-ink-muted">{lineaConfirmacion(otra)}</p> : null}
 
       <div className="mt-4 space-y-2 empty:hidden">
         {confirmadaIgnorada ? (
           <Callout tone="advertencia" title="Tu confirmación ya no aplica">
             <p>
-              Confirmaste la clave <span className="font-mono text-ink">{confirmadaIgnorada.clave}</span> para «{confirmadaIgnorada.descripcion}», pero ya no está en
-              el catálogo del SAT, así que se ignoró. Confirma otra clave o quítala.
+              Confirmaste la clave <span className="font-mono text-ink">{confirmadaIgnorada.clave}</span> para «{confirmadaIgnorada.descripcion}»
+              {esIdentica(confirmadaIgnorada) ? '' : ', que se lee como la misma pieza'}, pero ya no está en el catálogo del SAT, así que se ignoró. Confirma otra
+              clave o quítala.
             </p>
             <Button size="sm" className="mt-2" disabled={guardando} onClick={() => onQuitarConfirmacion(confirmadaIgnorada.descripcion, confirmadaIgnorada.clave)}>
-              Quitar confirmación
+              {esIdentica(confirmadaIgnorada) ? 'Quitar confirmación' : 'Quitar esa confirmación'}
             </Button>
           </Callout>
         ) : null}
@@ -127,7 +131,7 @@ export function ResultadoPrincipal({
             Las dos claves quedaron muy cerca. Revisa ambas en «Otras claves posibles» antes de decidir.
           </Callout>
         ) : null}
-        {c.score < 60 && !exacta ? (
+        {c.score < 60 && !identica ? (
           <Callout tone="advertencia" title="Compatibilidad baja">
             El nombre no deja clara la pieza. Revisa las otras claves o empieza la descripción con el nombre genérico de la pieza.
           </Callout>
@@ -138,8 +142,8 @@ export function ResultadoPrincipal({
         <span onClick={onCopiar}>
           <CopyButton text={c.code} label="Copiar clave" variant="primary" size="md" toastMessage={`Clave ${c.code} copiada`} />
         </span>
-        {exacta ? (
-          <Button variant="ghost" icon="cerrar" loading={guardando} onClick={() => onQuitarConfirmacion(exacta.descripcion, c.code)}>
+        {identica ? (
+          <Button variant="ghost" icon="cerrar" loading={guardando} onClick={() => onQuitarConfirmacion(identica.descripcion, c.code)}>
             Quitar confirmación
           </Button>
         ) : (
@@ -150,9 +154,11 @@ export function ResultadoPrincipal({
         {/* Punto de extensión: botón "Segunda opinión" (ver segunda-opinion.ts). */}
       </div>
       <p id="clasificar-confirmar-ayuda" className="mt-2 text-xs text-ink-muted">
-        {exacta
+        {identica
           ? 'Guardada solo en este navegador: la próxima vez que clasifiques esta descripción, irá primero.'
-          : 'Al confirmarla se guarda solo en este navegador y la próxima vez irá primero.'}
+          : otra
+            ? 'Al confirmarla queda guardada también para esta descripción, solo en este navegador.'
+            : 'Al confirmarla se guarda solo en este navegador y la próxima vez irá primero.'}
       </p>
     </Card>
   );

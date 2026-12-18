@@ -3,13 +3,15 @@
  *
  * Compatibilidad = Pieza principal (40) + Otros términos (20) + Cobertura (10)
  * + Autotransporte (10) + Diccionario (25) [+ Tus confirmaciones (25 la misma
- * descripción, hasta 20 una parecida)] − Penalizaciones, limitada a 1–99. La
- * fila de confirmaciones solo aparece cuando sumó puntos.
+ * descripción o una que se lee como la misma pieza, hasta 20 una parecida)]
+ * − Penalizaciones, limitada a 1–99. La fila de confirmaciones solo aparece
+ * cuando sumó puntos. Cómo se nombra cada caso: confirmaciones/presentacion.ts.
  * Las reglas de las penalizaciones reproducen las del motor
  * (packages/engine/src/classify/engine.ts); la prueba verifica que su suma
  * coincida con `parts.P` en casos reales.
  */
 import { BONO_EXACTA, BONO_PARECIDA, type Candidato, type Componentes, type ConfirmacionCandidato, type Resultado } from '@ccp/engine';
+import { ETIQUETA_PARECIDA, presentar } from '../confirmaciones/presentacion.ts';
 
 export type IdComponente = Exclude<keyof Componentes, 'P'>;
 
@@ -103,12 +105,13 @@ const pct = (x: number) => `${Math.round(x * 100)} %`;
 
 /** Explicación de la fila "Tus confirmaciones". */
 export function explicarConfirmacion(c: ConfirmacionCandidato): string {
-  if (c.tipo === 'exacta')
-    return c.por === 'texto'
-      ? 'Sí: la confirmaste para esta misma descripción. Por eso va primero.'
-      : `Sí: confirmaste «${c.descripcion}», que dice lo mismo sin contar números, marcas ni medidas. Por eso va primero.`;
+  const p = presentar(c);
+  if (p?.clase === 'identica') return 'Sí: la confirmaste para esta misma descripción. Por eso va primero.';
+  if (p?.clase === 'misma-pieza')
+    return `${ETIQUETA_PARECIDA}: «${p.descripcion}». No es la misma descripción, pero se lee como la misma pieza, así que su clave va primero.`;
+  if (c.tipo !== 'parecida') return '';
   const reparto = c.proporcion < 1 ? ' Para descripciones parecidas confirmaste también otras claves, así que el bono se reparte.' : '';
-  return `Parecida a una que confirmaste: «${c.descripcion}» (${pct(c.similitud)} de palabras en común).${reparto}`;
+  return `${ETIQUETA_PARECIDA}: «${c.descripcion}» (${pct(c.similitud)} de palabras en común).${reparto}`;
 }
 
 /** Motivos de penalización con sus puntos (≤ 0), en el mismo orden que el motor. */
@@ -126,12 +129,14 @@ export function penalizaciones(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts
 }
 
 function resumen({ H, D }: Componentes, ctx: ContextoLectura, hayPenalizacion: boolean, conf: ConfirmacionCandidato | undefined): string {
-  if (conf?.tipo === 'exacta') return 'La confirmaste tú para esta descripción.';
+  const p = presentar(conf);
+  if (p?.clase === 'identica') return 'La confirmaste tú para esta descripción.';
   let base: string;
   if (H >= 40) base = D >= 25 ? 'Es la pieza que leí y el diccionario la recomienda.' : D > 0 ? 'Es la pieza que leí y el diccionario la tiene como alternativa.' : 'Es la pieza que leí; salió por coincidencia de texto.';
   else if (H > 0) base = D > 0 ? 'El diccionario la propone para esta pieza, pero no como primera opción.' : `Coincide en parte con «${ctx.pieza}».`;
   else base = 'No menciona la pieza que leí; salió por otras palabras.';
-  if (conf?.tipo === 'parecida') base += ' Sube por una confirmación tuya parecida.';
+  if (p?.clase === 'misma-pieza') base += ' Va primero por una confirmación tuya que se lee como la misma pieza.';
+  else if (p?.clase === 'parecida') base += ' Sube por una confirmación tuya parecida.';
   return hayPenalizacion ? `${base} Tiene penalizaciones.` : base;
 }
 
