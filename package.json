@@ -3,7 +3,7 @@
   "private": true,
   "version": "0.1.0",
   "license": "AGPL-3.0-only",
-  "description": "ClaveCarga: la clave SAT correcta para tu Carta Porte 3.1. Asigna c_ClaveProdServCP y valida XML de Carta Porte, todo en el navegador.",
+  "description": "CartaPorteGuard: clasifica, valida y timbra sin sustos. Asigna c_ClaveProdServCP y valida XML de Carta Porte, todo en el navegador.",
   "type": "module",
   "workspaces": [
     "packages/*",
