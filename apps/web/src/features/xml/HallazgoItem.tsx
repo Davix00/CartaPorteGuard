@@ -6,7 +6,7 @@ import { ETIQUETA_SEVERIDAD, ubicacionLegible } from './reporte.ts';
 const ESTILO: Record<Severidad, { icono: NombreIcono; color: string; borde: string }> = {
   error: { icono: 'error', color: 'text-error', borde: 'border-l-error' },
   advertencia: { icono: 'alerta', color: 'text-warn', borde: 'border-l-warn' },
-  info: { icono: 'info', color: 'text-primary', borde: 'border-l-primary/60' },
+  info: { icono: 'info', color: 'text-info', borde: 'border-l-info/60' },
 };
 
 /** Un hallazgo: qué está mal, dónde y cómo corregirlo. */

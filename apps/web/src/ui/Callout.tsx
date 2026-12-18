@@ -7,7 +7,7 @@ const TONOS: Record<BadgeTone, { caja: string; icono: NombreIcono; color: string
   ok: { caja: 'bg-ok-soft border-ok/30', icono: 'ok', color: 'text-ok' },
   advertencia: { caja: 'bg-warn-soft border-warn/30', icono: 'alerta', color: 'text-warn' },
   error: { caja: 'bg-error-soft border-error/30', icono: 'error', color: 'text-error' },
-  info: { caja: 'bg-primary-soft border-primary/25', icono: 'info', color: 'text-primary' },
+  info: { caja: 'bg-info-soft border-info/25', icono: 'info', color: 'text-info' },
   neutral: { caja: 'bg-surface-2 border-line', icono: 'info', color: 'text-ink-muted' },
 };
 

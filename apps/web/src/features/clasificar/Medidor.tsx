@@ -2,7 +2,7 @@ import type { TonoSemaforo } from '@ccp/engine';
 import { motion } from 'motion/react';
 import { cn, transicionSuave } from '../../ui/index.ts';
 
-const RELLENO: Record<TonoSemaforo, string> = { ok: 'bg-ok', advertencia: 'bg-warn', error: 'bg-error' };
+const RELLENO: Record<TonoSemaforo, string> = { ok: 'bg-ok-fill', advertencia: 'bg-warn-fill', error: 'bg-error' };
 
 const ZONAS = [
   { etiqueta: 'Baja', centro: 30 },

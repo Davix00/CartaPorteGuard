@@ -125,7 +125,7 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
         <Resumen conteo={conteo} total={filas.length} elegidas={elegidas} filtro={filtro} onFiltro={(f) => sesionLista.fijarFiltro(f)} />
       </Card>
 
-      <Card as="section" aria-label="Artículos revisados" padding="sm" className="sm:p-5">
+      <Card as="section" aria-label="Artículos revisados" padding="sm" surface="solid" className="sm:p-5">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <TextInput
             type="search"

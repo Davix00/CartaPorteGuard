@@ -12,7 +12,7 @@ export interface OtrasClavesProps {
   onCopiar(c: Candidato): void;
 }
 
-const BARRA = { ok: 'bg-ok', advertencia: 'bg-warn', error: 'bg-error' } as const;
+const BARRA = { ok: 'bg-ok-fill', advertencia: 'bg-warn-fill', error: 'bg-error' } as const;
 
 /** Otras claves posibles con su compatibilidad; cualquiera se puede volver la principal. */
 export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClavesProps) {

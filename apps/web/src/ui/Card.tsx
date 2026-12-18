@@ -8,17 +8,23 @@ export interface CardProps extends HTMLAttributes<HTMLElement> {
   padding?: 'none' | 'sm' | 'md' | 'lg';
   /** Realza la tarjeta (resultado principal). */
   tone?: 'default' | 'primary';
+  /**
+   * glass (por omisión): vidrio esmerilado. solid: superficie opaca, para tarjetas
+   * con tablas largas (evita recalcular el desenfoque detrás de cientos de filas).
+   */
+  surface?: 'glass' | 'solid';
 }
 
 const RELLENO = { none: '', sm: 'p-4', md: 'p-5 sm:p-6', lg: 'p-6 sm:p-8' } as const;
 
-/** Superficie elevada para agrupar contenido. */
-export function Card({ as: Tag = 'div', padding = 'md', tone = 'default', className, ...rest }: CardProps) {
+/** Superficie elevada (vidrio esmerilado) para agrupar contenido. */
+export function Card({ as: Tag = 'div', padding = 'md', tone = 'default', surface = 'glass', className, ...rest }: CardProps) {
   return (
     <Tag
       className={cn(
-        'rounded-card border bg-surface shadow-card',
-        tone === 'primary' ? 'border-primary/35' : 'border-line',
+        'rounded-card border shadow-card',
+        surface === 'glass' ? 'vidrio' : 'bg-surface',
+        tone === 'primary' ? 'border-primary/35' : surface === 'glass' ? 'border-glass-line' : 'border-line',
         RELLENO[padding],
         className,
       )}
