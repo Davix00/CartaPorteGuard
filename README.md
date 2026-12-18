@@ -89,7 +89,7 @@ confirmaciones.fijar('AMORTIGUADOR DELANTERO', '25172011'); // null borra
 motor.classify('Amortiguador delantero', 8, undefined, confirmaciones).list[0].code; // '25172011'
 ```
 
-- **Misma descripción** (mismo texto sin acentos ni mayúsculas, o las mismas palabras útiles): la clave confirmada va **primero**, con S = 25 (`BONO_EXACTA`) y `confirmacion.tipo = 'exacta'`. Si varias descripciones con las mismas palabras tienen claves distintas, gana la más confirmada (y si empatan, la más reciente).
+- **Misma descripción o misma lectura**: si confirmaste la misma descripción (solo cambian mayúsculas, acentos o espacios; `por: 'texto'`) o una que el motor lee igual (mismas palabras útiles; `por: 'palabras'`), esa clave va **primero**, con S = 25 (`BONO_EXACTA`) y `confirmacion.tipo = 'exacta'`. Si varias descripciones con las mismas palabras tienen claves distintas, gana la más confirmada (y si empatan, la más reciente). La app solo dice «Confirmada por ti» con `por: 'texto'`; la otra se presenta como parecida, porque puede cambiar algo más que números o marcas (p. ej. DELANTERO por TRASERO). Regla en `apps/web/src/features/confirmaciones/presentacion.ts`.
 - **Descripción parecida** (misma pieza principal y ≥ 50 % de palabras en común, `UMBRAL_PARECIDA`): S = 20 × similitud × proporción, hasta 20 (`BONO_PARECIDA`). Es menor que el peso del diccionario (25) a propósito: una parecida sube una clave, pero por sí sola no le gana a la recomendación principal del diccionario con la misma evidencia de texto.
 - Una confirmación cuya clave no está en el catálogo cargado se ignora y se informa en `confirmadaIgnorada`.
 - Sin índice o con el índice vacío, la salida es idéntica byte a byte (lo verifican las pruebas de paridad y `confirmaciones.test.ts`).

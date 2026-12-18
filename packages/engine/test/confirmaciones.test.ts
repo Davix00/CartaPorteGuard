@@ -116,7 +116,7 @@ describe('señal en el motor', () => {
     expect(otra?.parts.S).toBeUndefined();
   });
 
-  it('mismas palabras útiles (cambian números, marcas o medidas): también va primero', () => {
+  it('mismas palabras útiles (otra descripción que el motor lee igual): también va primero', () => {
     const ix = indice(conf('MANGUERA HIDRAULICA 1/2 X 2M GATES', '40142020'));
     const r = motor.classify('Mangueras hidráulicas 3/4', 8, undefined, ix);
     expect(motor.classify('Mangueras hidráulicas 3/4').list[0]?.code).toBe('40142000');

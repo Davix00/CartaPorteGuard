@@ -16,6 +16,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { aparecer, useToast } from '../../ui/index.ts';
 import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
 import { BotonConfirmaciones, PanelConfirmaciones, recortar } from '../confirmaciones/index.ts';
+import { presentar } from '../confirmaciones/presentacion.ts';
 import { Buscador } from './Buscador.tsx';
 import { Desglose } from './Desglose.tsx';
 import { contextoLectura, desglosar } from './desglose.ts';
@@ -215,7 +216,9 @@ export function ClasificarTab() {
     const leer = (raices: readonly string[]) => legible(raices, resultado.texto, r.fixes);
     const ctx = contextoLectura(r, leer);
     const conf = confianza(principal.score);
-    anuncio = (principal.confirmacion?.tipo === 'exacta' ? 'Clave confirmada por ti. ' : '') + resumenParaLector(principal, conf.nivel, otras.length);
+    const deTi = presentar(principal.confirmacion);
+    const prefijo = deTi?.clase === 'identica' ? 'Clave confirmada por ti. ' : deTi ? 'Clave parecida a una que confirmaste. ' : '';
+    anuncio = prefijo + resumenParaLector(principal, conf.nivel, otras.length);
     vista = {
       clave: 'resultado',
       nodo: (

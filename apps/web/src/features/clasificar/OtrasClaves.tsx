@@ -1,6 +1,7 @@
 import { confianza, mpInfo, type Candidato } from '@ccp/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { Badge, Button, Card, CardHeader, CopyButton, cn, transicionSuave } from '../../ui/index.ts';
+import { ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, presentar } from '../confirmaciones/presentacion.ts';
 
 export interface OtrasClavesProps {
   /** Candidatas que no son la principal, en orden del motor. */
@@ -46,10 +47,14 @@ export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClave
                       {c.mp !== '0' || c.code === sugerida || c.confirmacion ? (
                         <div className="mt-1 flex flex-wrap gap-1.5">
                           {c.code === sugerida ? <Badge tone="info">Sugerida</Badge> : null}
-                          {c.confirmacion?.tipo === 'parecida' ? (
-                            <span title={`Parecida a «${c.confirmacion.descripcion}»`}>
-                              <Badge tone="info">Parecida a una que confirmaste</Badge>
-                            </span>
+                          {c.confirmacion ? (
+                            presentar(c.confirmacion)?.clase === 'identica' ? (
+                              <Badge tone="ok">{ETIQUETA_IDENTICA}</Badge>
+                            ) : (
+                              <span title={`Parecida a «${c.confirmacion.descripcion}»`}>
+                                <Badge tone="info">{ETIQUETA_PARECIDA}</Badge>
+                              </span>
+                            )
                           ) : null}
                           {c.mp !== '0' ? <Badge tone={mp.tono}>{mp.etiqueta}</Badge> : null}
                         </div>

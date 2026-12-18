@@ -117,6 +117,20 @@ describe('desglose con tus confirmaciones', () => {
     expect(d.nota).toBeNull();
   });
 
+  it('otra descripción que se lee como la misma pieza: no dice que la confirmaste para esta', () => {
+    const ix = new IndiceConfirmaciones(motor);
+    ix.fijar('AMORTIGUADOR DELANTERO PARA CAMION', '25172011', 1);
+    const { r, d } = desglose('AMORTIGUADOR TRASERO PARA CAMION', ix, '25172011');
+    expect(r.list[0]?.code).toBe('25172011');
+    const s = d.filas.find((f) => f.id === 'S');
+    expect(s).toMatchObject({ valor: 25, maximo: 25 });
+    expect(s?.explicacion).toBe(
+      'Parecida a una que confirmaste: «AMORTIGUADOR DELANTERO PARA CAMION». No es la misma descripción, pero se lee como la misma pieza, así que su clave va primero.',
+    );
+    expect(d.resumen).not.toContain('La confirmaste tú');
+    expect(d.resumen).toContain('se lee como la misma pieza');
+  });
+
   it('sin confirmaciones no aparece la fila', () => {
     const { d } = analizar('AMORTIGUADOR DELANTERO');
     expect(d.filas.map((f) => f.id)).toEqual(['H', 'T', 'C', 'X', 'D']);

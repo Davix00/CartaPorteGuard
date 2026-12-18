@@ -10,7 +10,8 @@ Lo que la persona confirma (descripción → clave) se guarda **solo en su naveg
 
 ## Qué cambia en los resultados
 
-- **Misma descripción** (mismo texto sin acentos ni mayúsculas, o las mismas palabras útiles): la clave confirmada va primero con «Confirmada por ti». En la lista, la fila queda en el estado «Confirmada por ti»; si la clave actual es otra, sale como incorrecta con «Confirmaste K para esta descripción: cámbiala». Material peligroso y claves inexistentes siguen teniendo prioridad.
+- **Misma descripción** (idéntica sin contar mayúsculas, acentos ni espacios): la clave confirmada va primero con «Confirmada por ti». En la lista, la fila queda en el estado «Confirmada por ti»; si la clave actual es otra, sale como incorrecta con «Confirmaste K para esta descripción: cámbiala». Material peligroso y claves inexistentes siguen teniendo prioridad.
+- **Otra descripción que se lee como la misma pieza** (mismas palabras útiles para el motor, p. ej. «AMORTIGUADOR TRASERO PARA CAMION» si confirmaste «AMORTIGUADOR DELANTERO PARA CAMION»): su clave también va primero, pero se presenta como «Parecida a una que confirmaste: «…»», con «Confirmar esta clave» en lugar de «Quitar confirmación». En la lista sigue las reglas normales y solo se explica por qué va primero.
 - **Descripción parecida** (misma pieza y al menos la mitad de las palabras en común): la clave sube hasta 20 puntos y lo explica «Por qué esta clave» («Parecida a una que confirmaste: «…»»).
 - Una confirmación con una clave que ya no está en el catálogo se ignora y se avisa.
 - Sin confirmaciones todo queda igual que antes.
@@ -27,6 +28,7 @@ Detalle de la señal y sus pesos: sección «Confirmaciones (señal S)» del REA
 | `BotonConfirmaciones.tsx`, `panel.ts` | Botón con el total y estado abierto/cerrado del panel (lo montan las pestañas) |
 | `Dialogo.tsx` | `<dialog>` nativo modal (foco atrapado, Escape, clic fuera) |
 | `formato.ts` | Lectura y escritura de CSV/JSON, sin React (pruebas en `formato.test.ts`) |
+| `presentacion.ts` | Regla única de cómo se nombra una confirmación: «Confirmada por ti» solo para la misma descripción (pruebas en `presentacion.test.ts`) |
 | `textos.ts` | Textos compartidos y descarga de archivos |
 
 ## Formatos
