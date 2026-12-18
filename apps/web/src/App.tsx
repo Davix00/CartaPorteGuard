@@ -3,6 +3,7 @@ import type { JSX } from 'react';
 import { CargaCatalogo } from './app/CargaCatalogo.tsx';
 import { EstadoCatalogo } from './app/EstadoCatalogo.tsx';
 import { Logo } from './app/Logo.tsx';
+import { MARCA } from './app/marca.ts';
 import { PESTANAS, usePestanaActiva, type IdPestana } from './app/pestanas.ts';
 import { PiePagina } from './app/PiePagina.tsx';
 import { SelectorTema } from './app/SelectorTema.tsx';
@@ -24,7 +25,9 @@ export function App() {
   const Contenido = CONTENIDO[activa];
 
   return (
-    <div className="flex min-h-dvh flex-col bg-canvas text-ink">
+    <div className="flex min-h-dvh flex-col text-ink">
+      {/* Manchas de color fijas que se ven a través del vidrio (index.css). */}
+      <div className="fondo-manchas" aria-hidden="true" />
       <a
         href="#contenido"
         onClick={(e) => {
@@ -35,15 +38,17 @@ export function App() {
       >
         Saltar al contenido
       </a>
-      <header className="border-b border-line bg-surface">
+      <header className="vidrio-fuerte border-b border-line sm:sticky sm:top-0 sm:z-30">
         <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 pt-4 pb-3 sm:px-6 sm:pt-5">
           <div className="flex min-w-0 items-center gap-3">
             <Logo />
             <div className="min-w-0">
-              <h1 className="text-[0.9375rem] leading-tight font-semibold tracking-tight sm:text-lg">
-                Clasificador <span className="block sm:inline">Carta Porte 3.1</span>
+              <h1 className="text-lg leading-tight font-bold tracking-tight sm:text-xl">
+                {MARCA.partes[0]}
+                <span className="text-primary">{MARCA.partes[1]}</span>
               </h1>
-              <p className="hidden truncate text-sm text-ink-muted sm:block">Clave de producto, material peligroso y validación de XML</p>
+              <p className="truncate text-xs text-ink-muted sm:hidden">{MARCA.subtituloCorto}</p>
+              <p className="hidden truncate text-sm text-ink-muted sm:block">{MARCA.subtitulo}</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2 sm:gap-3">

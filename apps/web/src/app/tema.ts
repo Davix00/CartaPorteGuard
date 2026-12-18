@@ -10,7 +10,7 @@ export type Tema = 'light' | 'dark';
 
 const CLAVE = 'ccp-tema';
 const CONSULTA = '(prefers-color-scheme: dark)';
-const COLOR_BARRA: Record<Tema, string> = { light: '#f3f5f7', dark: '#0e1114' };
+const COLOR_BARRA: Record<Tema, string> = { light: '#f6f7eb', dark: '#000000' };
 
 export function leerPreferencia(): PreferenciaTema {
   try {

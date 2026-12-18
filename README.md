@@ -1,4 +1,6 @@
-# Clasificador Carta Porte 3.1
+# ClaveCarga
+
+**La clave SAT correcta para tu Carta Porte 3.1.**
 
 Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Todo se procesa en el navegador**: los archivos no se suben a ningún servidor.
 
@@ -29,7 +31,7 @@ packages/engine/            Motor de clasificación (TypeScript puro, sin React 
   test/                     Paridad, casos públicos y pruebas unitarias
 apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   public/data/              JSON generados (se versionan)
-  src/app/                  Shell: encabezado, tema, pestañas, carga, pie
+  src/app/                  Shell: encabezado, tema, pestañas, carga, pie; marca.ts (nombre y textos del producto)
   src/ui/                   Sistema de diseño (ver DESIGN.md)
   src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo()
   src/features/clasificar/  Pestaña "Clasificar artículo"
@@ -95,3 +97,11 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 - `packages/engine/test/paridad.test.ts` compara el motor contra la salida del `engine.js` original sobre casos privados que **no** están en el repo (ruta en `CCP_PARIDAD`). Si el archivo no existe, la prueba se omite con un aviso.
 - `packages/engine/test/casos-publicos.json`: 77 descripciones genéricas con el resultado del motor original, verificadas en cada `npm run test`.
 - `packages/engine/scripts/linea-base-original.mjs` regenera esas salidas con el motor original.
+
+## Autor
+
+© 2026 David Galavíz García · [Portafolio](https://davidgalaviz.vercel.app) · [GitHub](https://github.com/Davix00)
+
+## Licencia
+
+Copyright © 2026 David Galavíz García. Distribuido bajo la licencia GNU AGPL-3.0; ver [LICENSE](LICENSE).

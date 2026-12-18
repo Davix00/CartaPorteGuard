@@ -3,13 +3,22 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Clasificador Carta Porte 3.1</title>
-    <meta
-      name="description"
-      content="Asigna la clave c_ClaveProdServCP del complemento Carta Porte 3.1 a un artículo o a una lista completa y valida XML (mercancías y autotransporte). Todo se procesa en tu navegador."
-    />
+    <!-- Los %MARCA_…% salen de src/app/marca.ts (plugin marca-en-html de vite.config.ts). -->
+    <title>%MARCA_TITULO%</title>
+    <meta name="description" content="%MARCA_DESCRIPCION%" />
+    <meta name="application-name" content="%MARCA_NOMBRE%" />
+    <meta name="apple-mobile-web-app-title" content="%MARCA_NOMBRE%" />
+    <meta name="author" content="%MARCA_AUTOR%" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="es_MX" />
+    <meta property="og:site_name" content="%MARCA_NOMBRE%" />
+    <meta property="og:title" content="%MARCA_TITULO%" />
+    <meta property="og:description" content="%MARCA_DESCRIPCION%" />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="%MARCA_TITULO%" />
+    <meta name="twitter:description" content="%MARCA_DESCRIPCION%" />
     <meta name="color-scheme" content="light dark" />
-    <meta name="theme-color" content="#f3f5f7" />
+    <meta name="theme-color" content="#f6f7eb" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <script>
       // Aplica el tema antes de pintar para evitar el parpadeo. Debe coincidir con src/app/tema.ts.
@@ -25,7 +34,7 @@
         r.dataset.theme = t;
         r.style.colorScheme = t;
         var m = document.querySelector('meta[name="theme-color"]');
-        if (m) m.setAttribute('content', oscuro ? '#0e1114' : '#f3f5f7');
+        if (m) m.setAttribute('content', oscuro ? '#000000' : '#f6f7eb');
       })();
     </script>
   </head>
