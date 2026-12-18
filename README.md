@@ -19,6 +19,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run lint` | ESLint |
 | `npm run typecheck` | TypeScript estricto en todos los paquetes |
 | `npm run data -- ruta/CatalogosCartaPorte31.xls` | Regenera los datos desde el Excel del SAT |
+| `npm run og` | Regenera la imagen para compartir (`og.png`) y el `apple-touch-icon.png` con Edge sin ventana (ver abajo) |
 
 ## Estructura
 
@@ -31,6 +32,8 @@ packages/engine/            Motor de clasificación (TypeScript puro, sin React 
   test/                     Paridad, casos públicos y pruebas unitarias
 apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   public/data/              JSON generados (se versionan)
+  public/og.png             Imagen para compartir 1200×627 (og:image); con apple-touch-icon.png, salen de scripts/og
+  scripts/og/               Plantillas HTML + generar.ts de las imágenes para compartir (npm run og)
   src/app/                  Shell: encabezado, tema, pestañas, carga, pie; marca.ts (nombre y textos del producto)
   src/ui/                   Sistema de diseño (ver DESIGN.md)
   src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo() + confirmaciones en IndexedDB
@@ -49,6 +52,18 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
 | Validar XML | `apps/web/src/features/xml/` | `ui/`, `worker/`, `@ccp/engine` |
 
 Cada pestaña exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`) que `App.tsx` ya monta. Si una pestaña necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pestaña van junto a su código como `*.test.ts` (Vitest las encuentra solas).
+
+## Vista previa al compartir
+
+`index.html` trae Open Graph y la tarjeta grande de X con URL absolutas a `MARCA.sitio` (`src/app/marca.ts`): `og:url`, `og:image` (1200×627, PNG), su `alt`, `twitter:card=summary_large_image` y `<link rel="canonical">`. La descripción para compartir es `MARCA.descripcionCorta` (≤ 155 caracteres).
+
+La imagen es una plantilla HTML (`apps/web/scripts/og/og.html`) que toma los tokens y las manchas del tema claro de `src/index.css`, el escudo de `public/favicon.svg` y los textos de `marca.ts`. Para regenerarla tras cambiar la plantilla o la marca:
+
+```sh
+npm run og     # escribe apps/web/public/og.png y apple-touch-icon.png y verifica medidas y peso
+```
+
+Usa Edge (o Chrome) en modo sin ventana; si no está en su ruta habitual, indica el ejecutable en la variable `NAVEGADOR`. Las fuentes son las del sistema, así que genera en Windows 11 para que salga igual que la app. LinkedIn guarda la vista previa en caché: tras publicar una imagen nueva, pide que la vuelva a leer en su [Post Inspector](https://www.linkedin.com/post-inspector/).
 
 ## Datos
 

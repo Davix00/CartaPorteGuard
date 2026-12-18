@@ -9,17 +9,29 @@
     <meta name="application-name" content="%MARCA_NOMBRE%" />
     <meta name="apple-mobile-web-app-title" content="%MARCA_NOMBRE%" />
     <meta name="author" content="%MARCA_AUTOR%" />
+    <link rel="canonical" href="%MARCA_URL%" />
+    <!-- Vista previa al compartir (LinkedIn, X, WhatsApp…): URL absolutas; la imagen sale de scripts/og (npm run og). -->
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="es_MX" />
     <meta property="og:site_name" content="%MARCA_NOMBRE%" />
+    <meta property="og:url" content="%MARCA_URL%" />
     <meta property="og:title" content="%MARCA_TITULO%" />
-    <meta property="og:description" content="%MARCA_DESCRIPCION%" />
-    <meta name="twitter:card" content="summary" />
+    <meta property="og:description" content="%MARCA_DESCRIPCION_CORTA%" />
+    <meta property="og:image" content="%MARCA_IMAGEN%" />
+    <meta property="og:image:secure_url" content="%MARCA_IMAGEN%" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="%MARCA_IMAGEN_ANCHO%" />
+    <meta property="og:image:height" content="%MARCA_IMAGEN_ALTO%" />
+    <meta property="og:image:alt" content="%MARCA_IMAGEN_ALT%" />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="%MARCA_TITULO%" />
-    <meta name="twitter:description" content="%MARCA_DESCRIPCION%" />
+    <meta name="twitter:description" content="%MARCA_DESCRIPCION_CORTA%" />
+    <meta name="twitter:image" content="%MARCA_IMAGEN%" />
+    <meta name="twitter:image:alt" content="%MARCA_IMAGEN_ALT%" />
     <meta name="color-scheme" content="light dark" />
     <meta name="theme-color" content="#f6f7eb" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
     <script>
       // Aplica el tema antes de pintar para evitar el parpadeo. Debe coincidir con src/app/tema.ts.
       (function () {
