@@ -1,5 +1,6 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
 import type { CatalogoApi, ClienteCatalogo, EstadoCarga } from './cliente.ts';
+import type { EstadoConfirmaciones } from './protocol.ts';
 
 export const CatalogoContext = createContext<ClienteCatalogo | null>(null);
 
@@ -27,4 +28,15 @@ export function useCatalogo(): UsoCatalogo {
   if (!cliente) throw new Error('useCatalogo debe usarse dentro de <CatalogoProvider>');
   const carga = useSyncExternalStore(cliente.suscribir, cliente.obtenerEstado);
   return { api: cliente, carga, listo: carga.estado === 'listo', reintentar: () => cliente.reintentar() };
+}
+
+/**
+ * Resumen de las confirmaciones guardadas en este navegador (total, versión,
+ * si se pueden guardar). La versión cambia con cada cambio, también si vino de
+ * otra pestaña: úsala para volver a clasificar.
+ */
+export function useEstadoConfirmaciones(): EstadoConfirmaciones {
+  const cliente = useContext(CatalogoContext);
+  if (!cliente) throw new Error('useEstadoConfirmaciones debe usarse dentro de <CatalogoProvider>');
+  return useSyncExternalStore(cliente.suscribir, cliente.obtenerConfirmaciones);
 }

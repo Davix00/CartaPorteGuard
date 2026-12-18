@@ -1,5 +1,5 @@
 import { AnimatePresence, motion } from 'motion/react';
-import type { FormEvent, KeyboardEvent } from 'react';
+import type { FormEvent, KeyboardEvent, ReactNode } from 'react';
 import { Button, Card, CardHeader, Icon, TextInput, transicionRapida } from '../../ui/index.ts';
 import type { EntradaHistorial } from './historial.ts';
 import { EJEMPLOS, ID_CAMPO } from './textos.ts';
@@ -15,12 +15,14 @@ export interface BuscadorProps {
   ocupado: boolean;
   historial: readonly EntradaHistorial[];
   onBorrarHistorial(): void;
+  /** Controles junto al título (p. ej. «Mis confirmaciones»). */
+  acciones?: ReactNode;
 }
 
 const CHIP = 'border border-line bg-surface font-normal text-ink hover:border-line-strong';
 
 /** Tarjeta de búsqueda: campo grande, ejemplos y búsquedas recientes. */
-export function Buscador({ texto, onTexto, onEnviar, onElegirTexto, onLimpiar, ocupado, historial, onBorrarHistorial }: BuscadorProps) {
+export function Buscador({ texto, onTexto, onEnviar, onElegirTexto, onLimpiar, ocupado, historial, onBorrarHistorial, acciones }: BuscadorProps) {
   const enviar = (e: FormEvent) => {
     e.preventDefault();
     onEnviar();
@@ -37,6 +39,7 @@ export function Buscador({ texto, onTexto, onEnviar, onElegirTexto, onLimpiar, o
       <CardHeader
         title={<span id="clasificar-titulo">Clasificar artículo</span>}
         description="Escribe el nombre del artículo como lo tienes en tu sistema. Marcas, números de parte y medidas se ignoran solos."
+        actions={acciones}
       />
       <form onSubmit={enviar} role="search" aria-label="Clasificar artículo" className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="relative min-w-0 flex-1">

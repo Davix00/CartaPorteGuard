@@ -1,6 +1,8 @@
 import { confianza, mpInfo } from '@ccp/engine';
-import { useDeferredValue, useMemo, useRef, useState } from 'react';
-import { Badge, Button, Card, copiarTexto, EmptyState, Icon, Pagination, Table, TextInput, useToast, type Column } from '../../ui/index.ts';
+import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { Badge, Button, Callout, Card, copiarTexto, EmptyState, Icon, Pagination, Table, TextInput, useToast, type Column } from '../../ui/index.ts';
+import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
+import { BotonConfirmaciones, recortar } from '../confirmaciones/index.ts';
 import { descargarConXlsx } from './archivo.ts';
 import { EncabezadoPaso } from './EncabezadoPaso.tsx';
 import { deOrigen, ESTADOS, type Estado } from './estados.ts';
@@ -16,10 +18,18 @@ import { contarEstados, filtrarFilas, pagina, paginas, POR_PAGINA } from './vist
 const num = (n: number) => n.toLocaleString('es-MX');
 /** Estados en los que "Usar" la primera sugerida es la acción recomendada. */
 const SUGERIR: ReadonlySet<Estado> = new Set(['incorrecta', 'inexistente', 'sin-clave', 'dudosa']);
+const NO_GUARDADA = 'La clave se usó, pero no se pudo guardar como confirmación.';
+
+/** Usa una clave en una fila; si no se pudo guardar la confirmación, lo avisa. */
+function usarClave(id: number, clave: string | null, avisar: (mensaje: string) => void) {
+  sesionLista.elegir(id, clave).catch(() => avisar(NO_GUARDADA));
+}
 
 /** Paso 4: resumen, filtros, búsqueda, tabla paginada y descargas. */
 export function Resultados({ estado }: { estado: EstadoSesion }) {
   const { notify } = useToast();
+  const { api } = useCatalogo();
+  const confirmaciones = useEstadoConfirmaciones();
   const { filas, filtro, presentes, origen } = estado;
   const busqueda = useDeferredValue(estado.busqueda);
   const [descargando, setDescargando] = useState(false);
@@ -28,6 +38,10 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
   const conteo = useMemo(() => contarEstados(filas), [filas]);
   const elegidas = useMemo(() => contarElegidas(filas), [filas]);
   const sugeribles = useMemo(() => filas.filter(sugerenciaSegura).length, [filas]);
+  const confirmadas = conteo.confirmada ?? 0;
+  // Otra pestaña, «Clasificar artículo» o una importación cambiaron las confirmaciones después de validar.
+  const desactualizada = confirmaciones.cargadas && estado.versionConfirmaciones !== null && confirmaciones.version !== estado.versionConfirmaciones;
+  const avisar = useCallback((message: string) => notify({ message, tone: 'error' }), [notify]);
   const visibles = useMemo(() => filtrarFilas(filas, filtro, busqueda, estado.fijas), [filas, filtro, busqueda, estado.fijas]);
   const total = paginas(visibles.length);
   const actual = Math.min(estado.pagina, total - 1);
@@ -57,6 +71,20 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
     } finally {
       setDescargando(false);
     }
+  }
+
+  /** Guarda en bloque y avisa cuántas quedaron confirmadas (o si falló). */
+  function despuesDeGuardar(mensaje: string, conConfirmar: boolean) {
+    if (!conConfirmar) return notify({ message: mensaje, tone: 'ok' });
+    sesionLista.guardadas.then(
+      (n) => notify({ message: n ? `${mensaje} ${n === 1 ? 'Quedó confirmada' : `Quedaron ${num(n)} confirmadas`} para esas descripciones.` : mensaje, tone: 'ok' }),
+      () => notify({ message: `${mensaje} No se pudieron guardar las confirmaciones.`, tone: 'error' }),
+    );
+  }
+
+  function volverAValidar() {
+    pedirFoco();
+    void sesionLista.validar(api, { versionConfirmaciones: confirmaciones.version, conservar: true });
   }
 
   function irAPagina(p: number) {
@@ -89,10 +117,10 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
         ),
       },
       { id: 'estado', header: 'Estado y observaciones', mobileLabel: '', className: 'md:w-[31%]', cell: (f) => <CeldaEstado fila={f} /> },
-      { id: 'actual', header: 'Clave actual', className: 'md:w-[16%]', cell: (f) => <CeldaActual fila={f} /> },
-      { id: 'sugeridas', header: 'Claves sugeridas', mobileLabel: '', className: 'md:w-[28%]', cell: (f) => <CeldaSugeridas fila={f} /> },
+      { id: 'actual', header: 'Clave actual', className: 'md:w-[16%]', cell: (f) => <CeldaActual fila={f} avisar={avisar} /> },
+      { id: 'sugeridas', header: 'Claves sugeridas', mobileLabel: '', className: 'md:w-[28%]', cell: (f) => <CeldaSugeridas fila={f} avisar={avisar} /> },
     ],
-    [],
+    [avisar],
   );
 
   const desde = visibles.length ? actual * POR_PAGINA + 1 : 0;
@@ -107,6 +135,7 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
           descripcion={`${num(filas.length)} ${filas.length === 1 ? 'artículo' : 'artículos'} ${deOrigen(origen)}`}
           acciones={
             <>
+              <BotonConfirmaciones />
               <Button variant="ghost" size="sm" icon="izquierda" onClick={() => {
                   pedirFoco();
                   sesionLista.volverAColumnas();
@@ -123,6 +152,14 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
           }
         />
         <Resumen conteo={conteo} total={filas.length} elegidas={elegidas} filtro={filtro} onFiltro={(f) => sesionLista.fijarFiltro(f)} />
+        {desactualizada ? (
+          <Callout tone="info" title="Tus confirmaciones cambiaron" className="mt-4">
+            <p>Vuelve a validar para usarlas en esta lista. Se conservan las claves que ya cambiaste.</p>
+            <Button size="sm" icon="check" onClick={volverAValidar} className="mt-2">
+              Volver a validar
+            </Button>
+          </Callout>
+        ) : null}
       </Card>
 
       <Card as="section" aria-label="Artículos revisados" padding="sm" surface="solid" className="sm:p-5">
@@ -150,8 +187,9 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
           <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-control bg-surface-2/70 px-3 py-2 text-sm">
             <span className="text-ink-muted">
               {sugeribles
-                ? `${num(sugeribles)} ${sugeribles === 1 ? 'fila tiene' : 'filas tienen'} una sugerida con 70 % o más.`
+                ? `${num(sugeribles)} ${sugeribles === 1 ? 'fila tiene' : 'filas tienen'} una sugerida con 70 % o más${confirmadas ? ' o confirmada por ti' : ''}.`
                 : 'Las claves que cambies salen en la columna «Clave corregida» del Excel.'}
+              {' Las que uses quedan confirmadas para esa descripción.'}
             </span>
             {sugeribles ? (
               <Button
@@ -159,7 +197,7 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
                 icon="check"
                 onClick={() => {
                   const n = sesionLista.usarSugeridas();
-                  notify({ message: `Usaste la sugerida en ${num(n)} ${n === 1 ? 'fila' : 'filas'}. Puedes deshacerlo.`, tone: 'ok' });
+                  despuesDeGuardar(`Usaste la sugerida en ${num(n)} ${n === 1 ? 'fila' : 'filas'}. Puedes deshacerlo.`, true);
                 }}
               >
                 Usar la sugerida en {num(sugeribles)}
@@ -172,6 +210,7 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
                 onClick={() => {
                   const n = sesionLista.deshacerCambios();
                   notify({ message: `Regresaste ${num(n)} ${n === 1 ? 'clave' : 'claves'} a la original.`, tone: 'info' });
+                  sesionLista.guardadas.catch(() => avisar('No se pudieron regresar las confirmaciones de antes.'));
                 }}
               >
                 Deshacer {num(elegidas)} {elegidas === 1 ? 'cambio' : 'cambios'}
@@ -246,15 +285,20 @@ function CeldaEstado({ fila }: { fila: FilaRevisada }) {
   );
 }
 
-function CeldaActual({ fila }: { fila: FilaRevisada }) {
+interface CeldaProps {
+  fila: FilaRevisada;
+  avisar: (mensaje: string) => void;
+}
+
+function CeldaActual({ fila, avisar }: CeldaProps) {
   const { articulo: a, elegida, resultado } = fila;
   if (elegida)
     return (
       <div className="min-w-0">
         <p className="flex flex-wrap items-center gap-1.5">
           <span className="font-mono font-semibold">{elegida}</span>
-          <Badge tone="info" withIcon={false}>
-            Corregida
+          <Badge tone={fila.confirmadaAqui ? 'ok' : 'info'} withIcon={false}>
+            {fila.confirmadaAqui ? 'Corregida y confirmada' : 'Corregida'}
           </Badge>
         </p>
         <p className="mt-1 text-xs text-ink-muted">
@@ -262,7 +306,7 @@ function CeldaActual({ fila }: { fila: FilaRevisada }) {
         </p>
         <button
           type="button"
-          onClick={() => sesionLista.elegir(a.id, null)}
+          onClick={() => usarClave(a.id, null, avisar)}
           aria-label={`Deshacer el cambio de clave en «${a.descripcion}»`}
           className="mt-1 -ml-1 inline-flex min-h-8 items-center gap-1 rounded-sm px-1 text-xs font-medium text-primary underline-offset-2 hover:underline"
         >
@@ -286,7 +330,7 @@ function CeldaActual({ fila }: { fila: FilaRevisada }) {
   );
 }
 
-function CeldaSugeridas({ fila }: { fila: FilaRevisada }) {
+function CeldaSugeridas({ fila, avisar }: CeldaProps) {
   const { articulo: a, resultado, revision } = fila;
   const enUso = claveFinal(fila);
   if (!resultado.top.length) return <span className="text-sm text-ink-muted">Sin coincidencias: usa «Clasificar artículo».</span>;
@@ -309,6 +353,17 @@ function CeldaSugeridas({ fila }: { fila: FilaRevisada }) {
                       {mp.etiqueta}
                     </Badge>
                   ) : null}
+                  {c.confirmacion?.tipo === 'exacta' ? (
+                    <Badge tone="ok" withIcon={false} className="font-medium">
+                      Confirmada por ti
+                    </Badge>
+                  ) : c.confirmacion?.tipo === 'parecida' ? (
+                    <span title={`Parecida a «${c.confirmacion.descripcion}»`}>
+                      <Badge tone="info" withIcon={false} className="font-medium">
+                        Parecida a «{recortar(c.confirmacion.descripcion, 24)}»
+                      </Badge>
+                    </span>
+                  ) : null}
                 </p>
                 <p className="line-clamp-2 text-xs break-words text-ink-muted md:line-clamp-1" title={c.desc}>
                   {c.desc}
@@ -324,8 +379,8 @@ function CeldaSugeridas({ fila }: { fila: FilaRevisada }) {
                   size="sm"
                   variant={recomendada ? 'primary' : 'secondary'}
                   className="shrink-0"
-                  onClick={() => sesionLista.elegir(a.id, c.code)}
-                  aria-label={`Usar la clave ${c.code} en «${a.descripcion}»`}
+                  onClick={() => usarClave(a.id, c.code, avisar)}
+                  aria-label={`Usar la clave ${c.code} en «${a.descripcion}» y confirmarla`}
                 >
                   Usar
                 </Button>

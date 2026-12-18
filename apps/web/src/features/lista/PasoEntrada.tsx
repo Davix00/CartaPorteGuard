@@ -3,6 +3,7 @@ import { useState, type ClipboardEvent, type FormEvent } from 'react';
 import { Badge, Button, Callout, Card, Dropzone, Spinner, TextArea, aparecer, escalonar, useToast } from '../../ui/index.ts';
 import { descargarConXlsx, leerArchivo } from './archivo.ts';
 import { crearEjemplo, hojaEjemplo, NOMBRE_EJEMPLO } from './ejemplo.ts';
+import { BotonConfirmaciones, usePanelConfirmaciones } from '../confirmaciones/index.ts';
 import { EncabezadoPaso } from './EncabezadoPaso.tsx';
 import { ESTADOS, ORDEN_ESTADOS } from './estados.ts';
 import { pedirFoco } from './foco.ts';
@@ -16,6 +17,8 @@ export function PasoEntrada({ estado }: { estado: EstadoSesion }) {
   const { notify } = useToast();
   const [descargando, setDescargando] = useState(false);
   const leyendo = estado.fase === 'leyendo';
+  // Con "Mis confirmaciones" abierto, lo que se pegue es para importar, no para esta lista.
+  const panelAbierto = usePanelConfirmaciones();
 
   async function recibirArchivos(archivos: File[]) {
     const archivo = archivos[0];
@@ -73,6 +76,7 @@ export function PasoEntrada({ estado }: { estado: EstadoSesion }) {
           id="lista-entrada"
           titulo="Validar lista de artículos"
           descripcion="Revisa cientos o miles de artículos a la vez: te decimos cuáles tienen la clave mal y cuál conviene usar. Todo se procesa en tu navegador; tu archivo no se sube a ningún lado."
+          acciones={<BotonConfirmaciones />}
         />
         <div className="grid gap-4 lg:grid-cols-2">
           <Dropzone
@@ -81,7 +85,7 @@ export function PasoEntrada({ estado }: { estado: EstadoSesion }) {
             hint="Formatos: .xlsx, .xls, .csv · también puedes pegar celdas con Ctrl+V"
             onFiles={(f) => void recibirArchivos(f)}
             onText={cargarTexto}
-            pasteScope="document"
+            pasteScope={panelAbierto ? 'self' : 'document'}
             disabled={leyendo}
           />
           <form onSubmit={continuar} className="flex flex-col gap-3">

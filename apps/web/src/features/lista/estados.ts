@@ -1,6 +1,6 @@
 /** Estados del semáforo de "Validar lista": texto, tono y orden. */
 
-export type Estado = 'incorrecta' | 'inexistente' | 'peligroso' | 'dudosa' | 'sin-clave' | 'servicio' | 'correcta';
+export type Estado = 'incorrecta' | 'inexistente' | 'peligroso' | 'dudosa' | 'sin-clave' | 'servicio' | 'correcta' | 'confirmada';
 
 export type TonoEstado = 'ok' | 'advertencia' | 'error' | 'info' | 'neutral';
 
@@ -30,10 +30,17 @@ export const ESTADOS: Record<Estado, InfoEstado> = {
   'sin-clave': { etiqueta: 'Sin clave', plural: 'Sin clave', ayuda: 'No trae clave: elige una sugerida', tono: 'info', frase: ['sin clave', 'sin clave'] },
   servicio: { etiqueta: 'Servicio', plural: 'Servicios', ayuda: 'No se transporta; no lleva Carta Porte', tono: 'neutral', frase: ['servicio', 'servicios'] },
   correcta: { etiqueta: 'Clave correcta', plural: 'Correctas', ayuda: 'Coincide con la sugerida o es compatible', tono: 'ok', frase: ['correcta', 'correctas'] },
+  confirmada: {
+    etiqueta: 'Confirmada por ti',
+    plural: 'Confirmadas por ti',
+    ayuda: 'Es la clave que confirmaste para esa descripción',
+    tono: 'ok',
+    frase: ['confirmada por ti', 'confirmadas por ti'],
+  },
 };
 
 /** Orden de gravedad (resumen, filtros y descarga). */
-export const ORDEN_ESTADOS: readonly Estado[] = ['incorrecta', 'inexistente', 'peligroso', 'dudosa', 'sin-clave', 'servicio', 'correcta'];
+export const ORDEN_ESTADOS: readonly Estado[] = ['incorrecta', 'inexistente', 'peligroso', 'dudosa', 'sin-clave', 'servicio', 'correcta', 'confirmada'];
 
 /** Estados que piden corregir algo. */
 export const POR_CORREGIR: ReadonlySet<Estado> = new Set(['incorrecta', 'inexistente', 'peligroso']);

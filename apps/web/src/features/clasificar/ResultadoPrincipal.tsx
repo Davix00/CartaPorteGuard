@@ -1,4 +1,4 @@
-import { confianza, mpInfo, type Candidato } from '@ccp/engine';
+import { confianza, mpInfo, type Candidato, type ConfirmacionExacta } from '@ccp/engine';
 import { Badge, Button, Callout, Card, CopyButton } from '../../ui/index.ts';
 import { Medidor } from './Medidor.tsx';
 import { ID_TITULO_RESULTADO } from './textos.ts';
@@ -16,36 +16,62 @@ export interface ResultadoPrincipalProps {
   diccionario: boolean;
   /** Correcciones de ortografía legibles: [escrita, corregida]. */
   correcciones: readonly (readonly [string, string])[];
+  /** Confirmaste una clave para esta descripción, pero ya no está en el catálogo (se ignoró). */
+  confirmadaIgnorada?: ConfirmacionExacta | undefined;
+  /** Guardando o quitando una confirmación. */
+  guardando: boolean;
   onVolverSugerida(): void;
   /** Se llamó a "Copiar clave" (para guardarla en las búsquedas recientes). */
   onCopiar(): void;
+  /** «Confirmar esta clave»: guardarla para esta descripción en este navegador. */
+  onConfirmar(): void;
+  /** Quitar la confirmación guardada para `descripcion`. */
+  onQuitarConfirmacion(descripcion: string, clave: string): void;
 }
 
 /** Tarjeta del resultado: clave, descripción SAT, compatibilidad y cómo se leyó el artículo. */
-export function ResultadoPrincipal({ candidato: c, sugerida, segunda, pieza, diccionario, correcciones, onVolverSugerida, onCopiar }: ResultadoPrincipalProps) {
+export function ResultadoPrincipal({
+  candidato: c,
+  sugerida,
+  segunda,
+  pieza,
+  diccionario,
+  correcciones,
+  confirmadaIgnorada,
+  guardando,
+  onVolverSugerida,
+  onCopiar,
+  onConfirmar,
+  onQuitarConfirmacion,
+}: ResultadoPrincipalProps) {
   const conf = confianza(c.score);
   const mp = mpInfo(c.mp);
   const elegida = c.code !== sugerida.code;
-  const empate = !elegida && segunda && c.score - segunda.score < 5 ? segunda : null;
+  const exacta = c.confirmacion?.tipo === 'exacta' ? c.confirmacion : null;
+  const parecida = c.confirmacion?.tipo === 'parecida' ? c.confirmacion : null;
+  // Lo que confirmaste no compite: sin avisos de empate ni de compatibilidad baja.
+  const empate = !elegida && !exacta && segunda && c.score - segunda.score < 5 ? segunda : null;
 
   return (
     <Card as="section" tone="primary" aria-labelledby={ID_TITULO_RESULTADO}>
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0">
           <h2 id={ID_TITULO_RESULTADO} tabIndex={-1} className="text-sm font-medium text-ink-muted outline-none">
-            {elegida ? 'Clave que elegiste' : 'Clave sugerida'}
+            {exacta ? 'Clave que confirmaste' : elegida ? 'Clave que elegiste' : 'Clave sugerida'}
           </h2>
           <p className="mt-1 font-mono text-4xl leading-none font-semibold tracking-wide text-ink sm:text-[2.75rem]">{c.code}</p>
           <p className="mt-2 text-lg leading-snug text-ink">{c.desc}</p>
           {c.sim ? <p className="mt-1 line-clamp-2 text-sm text-ink-muted" title={c.sim}>También: {c.sim}</p> : null}
         </div>
-        <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 sm:flex-col sm:items-end sm:text-right">
+        <div className="flex flex-row flex-wrap items-center gap-x-4 gap-y-2 sm:max-w-72 sm:flex-col sm:items-end sm:text-right">
           <p className="leading-none">
             <span className="text-4xl font-semibold tracking-tight text-ink tabular-nums sm:text-[2.75rem]">{c.score}</span>
             <span className="ml-1 text-xl font-medium text-ink-muted">%</span>
             <span className="sr-only"> de compatibilidad</span>
           </p>
           <div className="flex flex-wrap gap-1.5 sm:justify-end">
+            {exacta ? <Badge tone="ok">Confirmada por ti</Badge> : null}
+            {parecida ? <Badge tone="info">Parecida a una que confirmaste</Badge> : null}
             <Badge tone={conf.tono}>Confianza {conf.nivel.toLowerCase()}</Badge>
             <Badge tone={mp.tono}>{mp.etiqueta}</Badge>
           </div>
@@ -59,7 +85,24 @@ export function ResultadoPrincipal({ candidato: c, sugerida, segunda, pieza, dic
         {diccionario ? ' · reconocido en el diccionario de refacciones' : ' · sin regla del diccionario: solo coincidencia de texto'}
       </p>
 
+      {exacta?.por === 'palabras' ? (
+        <p className="mt-1 text-sm text-ink-muted">
+          Confirmaste <strong className="font-semibold text-ink">«{exacta.descripcion}»</strong>: mismas palabras, con otros números, marcas o medidas.
+        </p>
+      ) : null}
+
       <div className="mt-4 space-y-2 empty:hidden">
+        {confirmadaIgnorada ? (
+          <Callout tone="advertencia" title="Tu confirmación ya no aplica">
+            <p>
+              Confirmaste la clave <span className="font-mono text-ink">{confirmadaIgnorada.clave}</span> para «{confirmadaIgnorada.descripcion}», pero ya no está en
+              el catálogo del SAT, así que se ignoró. Confirma otra clave o quítala.
+            </p>
+            <Button size="sm" className="mt-2" disabled={guardando} onClick={() => onQuitarConfirmacion(confirmadaIgnorada.descripcion, confirmadaIgnorada.clave)}>
+              Quitar confirmación
+            </Button>
+          </Callout>
+        ) : null}
         {correcciones.length ? (
           <Callout tone="info" title={correcciones.length === 1 ? 'Corregí la ortografía' : 'Corregí la ortografía de algunas palabras'}>
             {correcciones.map(([a, b], i) => (
@@ -84,17 +127,33 @@ export function ResultadoPrincipal({ candidato: c, sugerida, segunda, pieza, dic
             Las dos claves quedaron muy cerca. Revisa ambas en «Otras claves posibles» antes de decidir.
           </Callout>
         ) : null}
-        {c.score < 60 ? (
+        {c.score < 60 && !exacta ? (
           <Callout tone="advertencia" title="Compatibilidad baja">
             El nombre no deja clara la pieza. Revisa las otras claves o empieza la descripción con el nombre genérico de la pieza.
           </Callout>
         ) : null}
       </div>
 
-      <div className="mt-5 flex flex-wrap gap-2" onClick={onCopiar}>
-        <CopyButton text={c.code} label="Copiar clave" variant="primary" size="md" toastMessage={`Clave ${c.code} copiada`} />
+      <div className="mt-5 flex flex-wrap items-center gap-2">
+        <span onClick={onCopiar}>
+          <CopyButton text={c.code} label="Copiar clave" variant="primary" size="md" toastMessage={`Clave ${c.code} copiada`} />
+        </span>
+        {exacta ? (
+          <Button variant="ghost" icon="cerrar" loading={guardando} onClick={() => onQuitarConfirmacion(exacta.descripcion, c.code)}>
+            Quitar confirmación
+          </Button>
+        ) : (
+          <Button icon="check" loading={guardando} onClick={onConfirmar} aria-describedby="clasificar-confirmar-ayuda">
+            Confirmar esta clave
+          </Button>
+        )}
         {/* Punto de extensión: botón "Segunda opinión" (ver segunda-opinion.ts). */}
       </div>
+      <p id="clasificar-confirmar-ayuda" className="mt-2 text-xs text-ink-muted">
+        {exacta
+          ? 'Guardada solo en este navegador: la próxima vez que clasifiques esta descripción, irá primero.'
+          : 'Al confirmarla se guarda solo en este navegador y la próxima vez irá primero.'}
+      </p>
     </Card>
   );
 }

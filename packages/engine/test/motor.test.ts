@@ -39,6 +39,15 @@ describe('ortografía', () => {
     expect(r.fixes).toEqual([]);
   });
 
+  it('la corrección recordada da el mismo resultado que la primera vez', () => {
+    const motor = cargarClasificador();
+    const primera = motor.classify('MANGERA DE AIRE 1/2', 20);
+    expect(primera.fixes).toEqual([['mangera', 'manguera']]);
+    expect(JSON.stringify(motor.classify('MANGERA DE AIRE 1/2', 20))).toBe(JSON.stringify(primera));
+    expect(motor.classify('MANGERA HIDRAULICA').fixes).toEqual([['mangera', 'manguera']]);
+    expect(motor.classify('OVEROL DE MEZCLILLA').fixes).toEqual(motor.classify('OVEROL DE MEZCLILLA').fixes);
+  });
+
   it('respeta las palabras protegidas (KNOWN)', () => {
     const r = cargarClasificador().classify('GATA HIDRAULICA 20 TON');
     expect(r.fixes).toEqual([]);

@@ -6,6 +6,7 @@
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { aparecer } from '../../ui/index.ts';
+import { PanelConfirmaciones } from '../confirmaciones/index.ts';
 import { PasoColumnas } from './PasoColumnas.tsx';
 import { PasoEntrada } from './PasoEntrada.tsx';
 import { PasoValidando } from './PasoValidando.tsx';
@@ -32,6 +33,7 @@ export function ListaTab() {
           )}
         </motion.div>
       </AnimatePresence>
+      <PanelConfirmaciones />
     </div>
   );
 }

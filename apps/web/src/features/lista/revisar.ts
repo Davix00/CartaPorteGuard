@@ -4,6 +4,11 @@
  * actual < 65 % de compatibilidad; cambiar si la sugerida tiene ≥ 70 % y saca
  * ≥ 8 puntos a la actual (o la actual no está entre las 3 primeras);
  * confianza baja < 60 %.
+ *
+ * Confirmaciones: si confirmaste una clave para la misma descripción, esa es la
+ * sugerida sin importar su %: si la fila ya la trae queda «Confirmada por ti»;
+ * si trae otra, «Clave incorrecta». Una confirmación con una clave que ya no
+ * está en el catálogo se ignora y se avisa; una parecida solo se explica.
  */
 import { fold, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
 import type { ResultadoLote } from '../../worker/protocol.ts';
@@ -67,15 +72,17 @@ function datosClave(r: ResultadoLote, clave: string): { enCatalogo: Clave | null
  * Revisa un artículo. `clave` permite evaluar otra clave (una sugerida que el
  * usuario eligió); por omisión, la clave actual del artículo.
  */
-export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPeligrosos | null, clave = a.clave): Revision {
+export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPeligrosos | null, clave = a.clave, confirmadaAqui: string | null = null): Revision {
   const top = r.top[0] ?? null;
   const texto = fold(a.descripcion);
+  // Clave confirmada para esta descripción: la que se acaba de confirmar en la lista o la que ya estaba confirmada al validar.
+  const confirmada = confirmadaAqui ?? (r.confirmada && top?.code === r.confirmada.clave ? r.confirmada.clave : null);
   const { enCatalogo: cur, candidato } = clave ? datosClave(r, clave) : { enCatalogo: null, candidato: null };
   const compat = clave ? (candidato?.score ?? 0) : null;
   const obs: Observacion[] = [];
   const salida = (estado: Estado, etiqueta = ESTADOS[estado].etiqueta): Revision => ({ estado, etiqueta, clave, enCatalogo: cur, compat, observaciones: obs });
 
-  if (SERVICIO.test(texto)) {
+  if (SERVICIO.test(texto) && !confirmada) {
     obs.push({ tono: 'info', texto: 'Parece un servicio: no se transporta, así que no lleva clave de Carta Porte.' });
     return salida('servicio');
   }
@@ -133,24 +140,35 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
     errorMp = true;
   }
 
-  // Clave actual contra la sugerida.
+  // Clave actual contra la sugerida (o contra la que confirmaste).
   const pos = clave ? r.top.findIndex((x) => x.code === clave) : -1;
-  const baja = !!(clave && cur && top && top.code !== clave && (compat ?? 0) < UMBRAL_COMPATIBLE);
-  const cambiar = !!(
-    clave &&
-    top &&
-    top.code !== clave &&
-    top.score >= UMBRAL_CAMBIO &&
-    (pos < 0 || top.score - (r.top[pos] as Candidato).score >= DIFERENCIA_CAMBIO)
-  );
-  const confianzaBaja = !top || top.score < UMBRAL_CONFIANZA;
+  const esConfirmada = !!confirmada && clave === confirmada;
+  const baja = !confirmada && !!(clave && cur && top && top.code !== clave && (compat ?? 0) < UMBRAL_COMPATIBLE);
+  const cambiar = confirmada
+    ? !!clave && !esConfirmada
+    : !!(clave && top && top.code !== clave && top.score >= UMBRAL_CAMBIO && (pos < 0 || top.score - (r.top[pos] as Candidato).score >= DIFERENCIA_CAMBIO));
+  const confianzaBaja = !confirmada && (!top || top.score < UMBRAL_CONFIANZA);
+
+  if (r.confirmadaIgnorada && !confirmadaAqui)
+    obs.push({
+      tono: 'advertencia',
+      texto: `Confirmaste la clave ${r.confirmadaIgnorada.clave} para esta descripción, pero ya no está en el catálogo del SAT: se ignoró.`,
+    });
+  if (confirmada) {
+    const desc = r.top.find((x) => x.code === confirmada)?.desc ?? cur?.desc ?? '';
+    const k = `${confirmada}${desc ? ` · ${desc}` : ''}`;
+    if (esConfirmada) obs.push({ tono: 'ok', texto: confirmadaAqui ? `Quedó confirmada para esta descripción: la próxima vez irá primero.` : 'Es la clave que confirmaste para esta descripción.' });
+    else if (clave) obs.push({ tono: 'error', texto: `Confirmaste ${k} para esta descripción: cámbiala.` });
+    else obs.push({ tono: 'info', texto: `Confirmaste ${k} para esta descripción: úsala.` });
+  } else if (top?.confirmacion?.tipo === 'parecida')
+    obs.push({ tono: 'info', texto: `La sugerida ${top.code} sube porque se parece a una que confirmaste: «${recortar(top.confirmacion.descripcion, 60)}».` });
 
   if (baja)
     obs.push({
       tono: 'advertencia',
       texto: compat ? `La clave actual solo tiene ${pct(compat)} de compatibilidad con la descripción.` : 'La clave actual no tiene relación con la descripción (0 %).',
     });
-  if (cambiar && top) obs.push({ tono: 'error', texto: `Conviene cambiarla por ${top.code} · ${top.desc} (${pct(top.score)}).` });
+  if (cambiar && top && !confirmada) obs.push({ tono: 'error', texto: `Conviene cambiarla por ${top.code} · ${top.desc} (${pct(top.score)}).` });
   if (confianzaBaja)
     obs.push({
       tono: 'advertencia',
@@ -159,11 +177,11 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
         : 'No encontramos claves parecidas: revisa la descripción o usa «Clasificar artículo».',
     });
   if (!clave && top && !confianzaBaja) {
-    obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
+    if (!confirmada) obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
     if (top.mp === '1') obs.push({ tono: 'advertencia', texto: 'La clave sugerida es material peligroso: necesitarás la clave ONU y el embalaje.' });
     else if (top.mp === '0,1') obs.push({ tono: 'info', texto: 'Con la clave sugerida declara MaterialPeligroso="No" (o "Sí" con clave ONU y embalaje).' });
   }
-  if (clave && cur && !cambiar && !baja && !confianzaBaja) {
+  if (clave && cur && !cambiar && !baja && !confianzaBaja && !esConfirmada) {
     if (pos === 0) obs.push({ tono: 'ok', texto: `Es la clave sugerida (${pct(compat ?? 0)} de compatibilidad).` });
     else {
       obs.push({ tono: 'ok', texto: `La clave actual es compatible (${pct(compat ?? 0)}).` });
@@ -175,6 +193,7 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   if (inexistente) return salida('inexistente');
   if (cambiar) return salida('incorrecta');
   if (faltaMp || errorMp) return salida('peligroso', faltaMp ? 'Falta material peligroso' : 'Material peligroso con error');
+  if (esConfirmada) return salida('confirmada');
   if (clave && (baja || confianzaBaja)) return salida('dudosa');
   if (!clave) return salida('sin-clave');
   return salida('correcta');
@@ -186,6 +205,8 @@ export interface FilaRevisada {
   resultado: ResultadoLote;
   /** Clave sugerida que el usuario eligió en lugar de la actual. */
   elegida: string | null;
+  /** La clave elegida también quedó confirmada para esta descripción. */
+  confirmadaAqui: boolean;
   revision: Revision;
   /** Texto plegado para la búsqueda. */
   busqueda: string;
@@ -196,32 +217,36 @@ function textoBusqueda(a: Articulo, r: ResultadoLote, elegida: string | null): s
 }
 
 export function crearFila(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPeligrosos | null): FilaRevisada {
-  return { articulo: a, resultado: r, elegida: null, revision: revisar(a, r, peligrosos), busqueda: textoBusqueda(a, r, null) };
+  return { articulo: a, resultado: r, elegida: null, confirmadaAqui: false, revision: revisar(a, r, peligrosos), busqueda: textoBusqueda(a, r, null) };
 }
 
-/** Aplica (o quita, con `null`) una clave sugerida y vuelve a revisar la fila con ella. */
-export function elegirClave(f: FilaRevisada, clave: string | null, peligrosos: CatalogoPeligrosos | null): FilaRevisada {
+/**
+ * Aplica (o quita, con `null`) una clave sugerida y vuelve a revisar la fila con
+ * ella. `confirmada`: la clave también quedó confirmada para esta descripción.
+ */
+export function elegirClave(f: FilaRevisada, clave: string | null, peligrosos: CatalogoPeligrosos | null, confirmada = false): FilaRevisada {
   const elegida = clave && clave !== f.articulo.clave ? clave : null;
-  if (elegida === f.elegida) return f;
-  const revision = revisar(f.articulo, f.resultado, peligrosos, elegida ?? f.articulo.clave);
+  const confirmadaAqui = !!elegida && confirmada;
+  if (elegida === f.elegida && confirmadaAqui === f.confirmadaAqui) return f;
+  const revision = revisar(f.articulo, f.resultado, peligrosos, elegida ?? f.articulo.clave, confirmadaAqui ? elegida : null);
   if (elegida)
     revision.observaciones.unshift({
       tono: 'info',
       texto: f.articulo.clave ? `Cambiaste la clave ${f.articulo.clave} por ${elegida}.` : `Agregaste la clave ${elegida}.`,
     });
-  return { ...f, elegida, revision, busqueda: textoBusqueda(f.articulo, f.resultado, elegida) };
+  return { ...f, elegida, confirmadaAqui, revision, busqueda: textoBusqueda(f.articulo, f.resultado, elegida) };
 }
 
 /** Clave que debe quedar en el archivo: la elegida o la actual. */
 export const claveFinal = (f: FilaRevisada): string => f.elegida ?? f.articulo.clave;
 
-/** ¿Tiene sentido ofrecer "Usar sugerida" en bloque? (sugerida con ≥ 70 % y la fila pide clave). */
+/** ¿Tiene sentido ofrecer "Usar sugerida" en bloque? (sugerida con ≥ 70 % o confirmada por ti, y la fila pide clave). */
 export function sugerenciaSegura(f: FilaRevisada): boolean {
   const top = f.resultado.top[0];
   return (
     !f.elegida &&
     !!top &&
-    top.score >= UMBRAL_CAMBIO &&
+    (top.score >= UMBRAL_CAMBIO || f.resultado.confirmada?.clave === top.code) &&
     top.code !== f.articulo.clave &&
     (f.revision.estado === 'incorrecta' || f.revision.estado === 'inexistente' || f.revision.estado === 'sin-clave')
   );

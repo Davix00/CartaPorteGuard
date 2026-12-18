@@ -107,6 +107,50 @@ describe('revisar (umbrales del original)', () => {
   });
 });
 
+describe('revisar con confirmaciones', () => {
+  const confirmado = (top: Candidato[], clave?: string): ResultadoLote => ({ ...lote(top, clave), confirmada: { clave: top[0]?.code ?? '', descripcion: 'PIEZA', por: 'texto' } });
+
+  it('la clave actual es la confirmada → «Confirmada por ti» aunque la confianza sea baja', () => {
+    const r = revisar(art({ clave: '11111111' }), confirmado([cand('11111111', 40), cand('22222222', 38)], '11111111'), null);
+    expect(r).toMatchObject({ estado: 'confirmada', etiqueta: 'Confirmada por ti' });
+    expect(r.observaciones.map((o) => o.texto)).toEqual(['Es la clave que confirmaste para esta descripción.']);
+  });
+
+  it('otra clave → incorrecta aunque la diferencia sea chica; sin clave → úsala', () => {
+    const r = revisar(art({ clave: '22222222' }), confirmado([cand('11111111', 61), cand('22222222', 60)], '22222222'), null);
+    expect(r.estado).toBe('incorrecta');
+    expect(r.observaciones[0]).toMatchObject({ tono: 'error', texto: 'Confirmaste 11111111 · Desc 11111111 para esta descripción: cámbiala.' });
+    const sin = revisar(art({}), confirmado([cand('11111111', 61)]), null);
+    expect(sin.estado).toBe('sin-clave');
+    expect(sin.observaciones[0]?.texto).toContain(': úsala.');
+    expect(sugerenciaSegura(crearFila(art({}), confirmado([cand('11111111', 61)]), null))).toBe(true);
+  });
+
+  it('el material peligroso pesa más que la confirmación; un servicio confirmado no se marca como servicio', () => {
+    const r = revisar(art({ clave: '11111111' }), confirmado([cand('11111111', 90, '1')], '11111111'), peligrosos);
+    expect(r.estado).toBe('peligroso');
+    expect(revisar(art({ descripcion: 'SERVICIO DE INSTALACION', clave: '11111111' }), confirmado([cand('11111111', 90)], '11111111'), null).estado).toBe('confirmada');
+  });
+
+  it('confirmación ignorada (la clave ya no existe) → advertencia; parecida → nota', () => {
+    const ignorada = revisar(art({ clave: '11111111' }), { ...lote([cand('11111111', 95)], '11111111'), confirmadaIgnorada: { clave: '99999999', descripcion: 'PIEZA', por: 'texto' } }, null);
+    expect(ignorada.estado).toBe('correcta');
+    expect(ignorada.observaciones[0]).toMatchObject({ tono: 'advertencia' });
+    expect(ignorada.observaciones[0]?.texto).toContain('99999999');
+    const top = { ...cand('11111111', 95), confirmacion: { tipo: 'parecida' as const, descripcion: 'PIEZA GRANDE', similitud: 0.5, proporcion: 1 } };
+    expect(revisar(art({ clave: '11111111' }), lote([top], '11111111'), null).observaciones[0]?.texto).toContain('«PIEZA GRANDE»');
+  });
+
+  it('elegir con confirmación marca la fila; sin confirmación, como antes', () => {
+    const f = crearFila(art({ clave: '22222222' }), lote([cand('11111111', 90), cand('22222222', 70)], '22222222'), null);
+    expect(elegirClave(f, '11111111', null, true)).toMatchObject({ confirmadaAqui: true, revision: { estado: 'confirmada' } });
+    expect(elegirClave(f, '11111111', null)).toMatchObject({ confirmadaAqui: false, revision: { estado: 'correcta' } });
+    const g = elegirClave(f, '11111111', null, true);
+    expect(elegirClave(g, '11111111', null, true)).toBe(g);
+    expect(elegirClave(g, null, null)).toMatchObject({ elegida: null, confirmadaAqui: false, revision: { estado: 'incorrecta' } });
+  });
+});
+
 describe('elegirClave', () => {
   const a = art({ clave: '22222222' });
   const r = lote([cand('11111111', 90), cand('22222222', 70)], '22222222');
