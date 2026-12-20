@@ -5,6 +5,7 @@
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
+import { mensajeExcel } from '../../app/sheetjs.ts';
 import { Button, Card, CardHeader, CopyButton, EmptyState, escalonar, useToast } from '../../ui/index.ts';
 import { EJEMPLOS, cargarEjemplo } from './ejemplos.ts';
 import { EntradaXml } from './EntradaXml.tsx';
@@ -48,8 +49,8 @@ export function XmlTab() {
     try {
       await descargarExcel(listos);
       notify({ message: 'Excel descargado', tone: 'ok' });
-    } catch {
-      notify({ message: 'No se pudo generar el Excel.', tone: 'error' });
+    } catch (e) {
+      notify({ message: mensajeExcel(e, 'No se pudo generar el Excel.'), tone: 'error' });
     } finally {
       setExportando(false);
     }

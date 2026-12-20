@@ -1,5 +1,6 @@
 import { confianza, mpInfo } from '@ccp/engine';
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from 'react';
+import { mensajeExcel } from '../../app/sheetjs.ts';
 import { Badge, Button, Callout, Card, copiarTexto, EmptyState, Icon, Pagination, Table, TextInput, useToast, type Column } from '../../ui/index.ts';
 import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
 import { BotonConfirmaciones, recortar } from '../confirmaciones/index.ts';
@@ -67,8 +68,8 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
     try {
       await descargarConXlsx(NOMBRE_EXCEL, (XLSX) => crearExcel(XLSX, tablaSalida(visibles, presentes)));
       notify({ message: `Descargaste ${NOMBRE_EXCEL}`, tone: 'ok' });
-    } catch {
-      notify({ message: 'No se pudo generar el Excel. Inténtalo de nuevo.', tone: 'error' });
+    } catch (e) {
+      notify({ message: mensajeExcel(e, 'No se pudo generar el Excel. Inténtalo de nuevo.'), tone: 'error' });
     } finally {
       setDescargando(false);
     }

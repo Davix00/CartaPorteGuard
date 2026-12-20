@@ -1,5 +1,6 @@
 import { motion } from 'motion/react';
 import { useState, type ClipboardEvent, type FormEvent } from 'react';
+import { mensajeExcel } from '../../app/sheetjs.ts';
 import { Badge, Button, Callout, Card, Dropzone, Spinner, TextArea, aparecer, escalonar, useToast } from '../../ui/index.ts';
 import { descargarConXlsx, leerArchivo } from './archivo.ts';
 import { crearEjemplo, hojaEjemplo, NOMBRE_EJEMPLO } from './ejemplo.ts';
@@ -28,8 +29,9 @@ export function PasoEntrada({ estado }: { estado: EstadoSesion }) {
       const hojas = await leerArchivo(archivo);
       pedirFoco();
       sesionLista.cargarHojas(hojas, { tipo: 'archivo', nombre: archivo.name });
-    } catch {
-      sesionLista.errorLectura(`No pudimos leer «${archivo.name}». Ábrelo en Excel, guárdalo como .xlsx o .csv e inténtalo de nuevo.`);
+    } catch (e) {
+      // Sin red, el problema no es el archivo: decirlo así.
+      sesionLista.errorLectura(mensajeExcel(e, `No pudimos leer «${archivo.name}». Ábrelo en Excel, guárdalo como .xlsx o .csv e inténtalo de nuevo.`));
     }
   }
 
@@ -57,8 +59,8 @@ export function PasoEntrada({ estado }: { estado: EstadoSesion }) {
     try {
       await descargarConXlsx(NOMBRE_EJEMPLO, crearEjemplo);
       notify({ message: `Descargaste ${NOMBRE_EJEMPLO}`, tone: 'ok' });
-    } catch {
-      notify({ message: 'No se pudo generar el ejemplo. Inténtalo de nuevo.', tone: 'error' });
+    } catch (e) {
+      notify({ message: mensajeExcel(e, 'No se pudo generar el ejemplo. Inténtalo de nuevo.'), tone: 'error' });
     } finally {
       setDescargando(false);
     }

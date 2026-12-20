@@ -34,7 +34,7 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   public/data/              JSON generados (se versionan)
   public/og.png             Imagen para compartir 1200×627 (og:image); con apple-touch-icon.png, salen de scripts/og
   scripts/og/               Plantillas HTML + generar.ts de las imágenes para compartir (npm run og)
-  src/app/                  Shell: encabezado, tema, pestañas, carga, pie; marca.ts (nombre y textos del producto)
+  src/app/                  Shell: encabezado, tema, pestañas, carga, pie; marca.ts (nombre y textos del producto); sheetjs.ts (Excel bajo demanda)
   src/ui/                   Sistema de diseño (ver DESIGN.md)
   src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo() + confirmaciones en IndexedDB
   src/features/clasificar/  Pestaña "Clasificar artículo"

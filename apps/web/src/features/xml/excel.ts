@@ -1,4 +1,5 @@
-/** Descarga del reporte de "Validar XML" en Excel (SheetJS, cargado solo al usarlo). */
+/** Descarga del reporte de "Validar XML" en Excel (SheetJS, cargado solo al usarlo; ver app/sheetjs.ts). */
+import { cargarSheetJS } from '../../app/sheetjs.ts';
 import { COLUMNAS_ARCHIVOS, COLUMNAS_HALLAZGOS, filasArchivos, filasHallazgos, type ReporteArchivo } from './reporte.ts';
 
 export const NOMBRE_EXCEL = 'validacion-xml-carta-porte.xlsx';
@@ -8,7 +9,7 @@ const ANCHOS_ARCHIVOS = [28, 40, 9, 12, 11, 14, 14, 32, 40, 40, 40, 40, 60];
 
 /** Arma el libro (hojas "Archivos" y "Hallazgos") y lo descarga. */
 export async function descargarExcel(archivos: readonly ReporteArchivo[], nombre = NOMBRE_EXCEL): Promise<void> {
-  const XLSX = await import('xlsx');
+  const XLSX = await cargarSheetJS();
   const libro = XLSX.utils.book_new();
   const hojaArchivos = XLSX.utils.aoa_to_sheet([[...COLUMNAS_ARCHIVOS], ...filasArchivos(archivos)]);
   hojaArchivos['!cols'] = ANCHOS_ARCHIVOS.map((wch) => ({ wch }));

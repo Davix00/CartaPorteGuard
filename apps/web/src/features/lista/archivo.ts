@@ -1,17 +1,16 @@
 /**
  * Archivos en el navegador: leer lo que sube el usuario y descargar lo que se
- * genera. SheetJS se carga solo cuando hace falta (import dinámico).
+ * genera. SheetJS se descarga solo cuando hace falta (ver app/sheetjs.ts); si
+ * no se puede descargar, lanza `ErrorCargaExcel`.
  */
-import type * as XLSXTipos from 'xlsx';
+import { cargarSheetJS, type SheetJS } from '../../app/sheetjs.ts';
 import { decodificar, hojaDeTexto, leerLibro, type Hoja } from './leer.ts';
-
-const cargarXlsx = (): Promise<typeof XLSXTipos> => import('xlsx');
 
 /** Lee un .xlsx/.xls (todas las hojas con datos) o un .csv/.txt/.tsv. */
 export async function leerArchivo(archivo: File): Promise<Hoja[]> {
   const datos = new Uint8Array(await archivo.arrayBuffer());
   if (/\.xlsx?$/i.test(archivo.name)) {
-    const XLSX = await cargarXlsx();
+    const XLSX = await cargarSheetJS();
     // Deja pintar el estado "Leyendo…" antes del trabajo pesado.
     await new Promise((r) => setTimeout(r, 0));
     return leerLibro(XLSX, datos);
@@ -20,8 +19,8 @@ export async function leerArchivo(archivo: File): Promise<Hoja[]> {
 }
 
 /** Genera un archivo con SheetJS (cargado bajo demanda) y lo descarga. */
-export async function descargarConXlsx(nombre: string, crear: (XLSX: typeof XLSXTipos) => ArrayBuffer): Promise<void> {
-  const XLSX = await cargarXlsx();
+export async function descargarConXlsx(nombre: string, crear: (XLSX: SheetJS) => ArrayBuffer): Promise<void> {
+  const XLSX = await cargarSheetJS();
   descargar(nombre, new Blob([crear(XLSX)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
 }
 
