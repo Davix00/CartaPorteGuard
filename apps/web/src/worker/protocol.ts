@@ -53,6 +53,8 @@ export interface OpcionesLote {
 export interface ResultadoLote {
   /** Pieza principal leída (`head` unido con espacios). */
   leido: string;
+  /** Palabras útiles leídas (ya corregidas). Con `leido`, la lectura con la que el motor busca confirmaciones parecidas. */
+  palabras: string[];
   /** `true` si la reconoció el diccionario experto. */
   diccionario: boolean;
   /** Correcciones de ortografía aplicadas. */

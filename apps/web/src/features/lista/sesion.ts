@@ -5,6 +5,7 @@
  */
 import { llaveConfirmacion, type DatosPeligrosos } from '@ccp/engine';
 import type { CambioConfirmacion, EntradaLote, OpcionesLote, ResultadoConfirmar, ResultadoLote } from '../../worker/protocol.ts';
+import { filasAfectadas } from './afectadas.ts';
 import { armarArticulos, detectarColumnas, SIN_COLUMNAS, tieneDatosHoja, type Campo, type MapaColumnas } from './columnas.ts';
 import { contarEnFrase, ORDEN_ESTADOS, POR_CORREGIR, type Estado } from './estados.ts';
 import type { ColumnasPresentes } from './exportar.ts';
@@ -276,9 +277,9 @@ export class SesionLista {
 
   /**
    * Guarda las claves elegidas como confirmaciones (descripción → clave) y, al
-   * deshacer, regresa las que había. Después actualiza todas las filas con esas
-   * descripciones (ver `#refrescar`). Si falla, las filas quedan cambiadas pero
-   * sin la marca de confirmadas. Devuelve cuántas se guardaron.
+   * deshacer, regresa las que había. Después actualiza las filas con esas
+   * descripciones y las parecidas (ver `#refrescar`). Si falla, las filas quedan
+   * cambiadas pero sin la marca de confirmadas. Devuelve cuántas se guardaron.
    */
   async #confirmar(filas: readonly FilaRevisada[]): Promise<number> {
     const api = this.#api;
@@ -327,16 +328,18 @@ export class SesionLista {
   }
 
   /**
-   * Vuelve a clasificar (como al validar) todas las filas con esas descripciones,
-   * para que las demás filas iguales reflejen la confirmación en el momento sin
-   * volver a validar: quedan «Confirmada por ti» si ya traen esa clave, o piden
-   * cambiarla si traen otra. A cada fila se le respeta la clave que eligió (y
-   * queda marcada como confirmada solo si es la confirmada ahora). Si mientras
-   * tanto se validó otra lista, el resultado se descarta.
+   * Vuelve a clasificar (como al validar) las filas con esas descripciones y las
+   * que el motor considera parecidas (`filasAfectadas`), para que reflejen la
+   * confirmación en el momento sin volver a validar toda la lista. Las filas
+   * iguales quedan «Confirmada por ti» si ya traen esa clave, o piden cambiarla
+   * si traen otra; en las parecidas la clave sube (o va primero si se leen
+   * igual) y se explica como parecida, nunca como «Confirmada por ti». A cada fila se
+   * le respeta la clave que eligió (y queda marcada como confirmada solo si es
+   * la confirmada para su misma descripción). Si mientras tanto se validó otra
+   * lista, el resultado se descarta.
    */
   async #refrescar(api: ApiLista, llaves: ReadonlySet<string>): Promise<void> {
-    if (!llaves.size) return;
-    const filas = this.#estado.filas.filter((f) => llaves.has(llaveConfirmacion(f.articulo.descripcion)));
+    const filas = filasAfectadas(this.#estado.filas, llaves);
     if (!filas.length) return;
     const resultados = await api.classifyMany(
       filas.map((f) => ({ descripcion: f.articulo.descripcion, clave: f.articulo.clave })),

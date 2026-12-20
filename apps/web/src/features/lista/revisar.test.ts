@@ -21,6 +21,7 @@ function lote(top: Candidato[], clave?: string, actual?: Candidato | null, exist
   const c = actual !== undefined ? actual : (top[pos] ?? null);
   return {
     leido: 'pieza',
+    palabras: ['pieza'],
     diccionario: false,
     correcciones: [],
     top,

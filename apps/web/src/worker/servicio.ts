@@ -90,6 +90,7 @@ export class ServicioCatalogo {
     const posicion = clave ? r.list.findIndex((x) => x.code === clave) : -1;
     const salida: ResultadoLote = {
       leido: r.head.join(' '),
+      palabras: r.tokens,
       diccionario: r.dict,
       correcciones: r.fixes,
       top: r.list.slice(0, top),

@@ -7,6 +7,7 @@ import { ServicioCatalogo } from '../../worker/servicio.ts';
 import { crearEjemplo, ENCABEZADOS_EJEMPLO, FILAS_EJEMPLO } from './ejemplo.ts';
 import { aTsv, crearExcel, NOMBRE_EXCEL, tablaSalida } from './exportar.ts';
 import { leerLibro } from './leer.ts';
+import { ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, lineaConfirmacion, presentar } from '../confirmaciones/presentacion.ts';
 import { sugerenciaSegura } from './revisar.ts';
 import { contarElegidas, SesionLista, type ApiLista } from './sesion.ts';
 import { contarEstados, filtrarFilas, pagina, paginas, POR_PAGINA } from './vista.ts';
@@ -201,6 +202,21 @@ describe('confirmaciones en la lista', () => {
   });
 });
 
+/** API con confirmaciones que cuenta cuántas filas clasifica cada llamada (y puede fallar al refrescar). */
+function apiContando(fallarDesde = Infinity) {
+  const c = apiConfirmaciones();
+  const llamadas: number[] = [];
+  const api: ApiLista = {
+    ...c.api,
+    async classifyMany(items, opciones) {
+      llamadas.push(items.length);
+      if (llamadas.length > fallarDesde) throw new Error('worker ocupado');
+      return c.api.classifyMany(items, opciones);
+    },
+  };
+  return { ...c, api, llamadas };
+}
+
 describe('filas con la misma descripción', () => {
   // Datos inventados: la misma descripción tres veces (con otras mayúsculas, acentos o espacios) y una que solo se lee igual.
   const LISTA = [
@@ -211,21 +227,6 @@ describe('filas con la misma descripción', () => {
     'FILTRO DE ACEITE 4421\t40161505',
     'AMORTIGUADOR DELANTERO\t25172003',
   ].join('\n');
-
-  /** API con confirmaciones que cuenta cuántas filas clasifica cada llamada (y puede fallar al refrescar). */
-  function apiContando(fallarDesde = Infinity) {
-    const c = apiConfirmaciones();
-    const llamadas: number[] = [];
-    const api: ApiLista = {
-      ...c.api,
-      async classifyMany(items, opciones) {
-        llamadas.push(items.length);
-        if (llamadas.length > fallarDesde) throw new Error('worker ocupado');
-        return c.api.classifyMany(items, opciones);
-      },
-    };
-    return { ...c, api, llamadas };
-  }
 
   async function validada(api: ApiLista, version: number) {
     const s = new SesionLista();
@@ -240,12 +241,12 @@ describe('filas con la misma descripción', () => {
   it('«Usar» en una fila actualiza al momento las demás con la misma descripción, sin volver a validar', async () => {
     const c = apiContando();
     const s = await validada(c.api, c.version());
-    const antes = fila(s, 3);
+    const antes = fila(s, 4);
     expect(fila(s, 1)?.revision.estado).not.toBe('confirmada');
 
     await s.elegir(0, '40161504');
-    // Solo se clasificaron de nuevo las 3 filas con esa descripción (no la lista entera).
-    expect(c.llamadas).toEqual([5, 3]);
+    // Solo se clasificaron de nuevo las 3 filas con esa descripción y la que se lee igual (no la lista entera).
+    expect(c.llamadas).toEqual([5, 4]);
     expect(fila(s, 0)).toMatchObject({ elegida: '40161504', confirmadaAqui: true, revision: { estado: 'confirmada' } });
     // Ya traía esa clave: «Confirmada por ti».
     expect(fila(s, 1)?.revision).toMatchObject({ estado: 'confirmada', etiqueta: 'Confirmada por ti' });
@@ -253,17 +254,21 @@ describe('filas con la misma descripción', () => {
     // Sin clave: le pide usar la confirmada y entra en «Usar la sugerida».
     expect(textos(s, 2)).toContain('Confirmaste 40161504');
     expect(sugerenciaSegura(fila(s, 2)!)).toBe(true);
-    // Otra descripción (con número de parte): no se toca.
-    expect(fila(s, 3)).toBe(antes);
+    // Otra descripción que el motor lee igual (con número de parte): la confirmada va primero, pero como parecida, no «Confirmada por ti».
+    expect(fila(s, 3)?.resultado.top[0]).toMatchObject({ code: '40161504', confirmacion: { tipo: 'exacta', por: 'palabras' } });
+    expect(fila(s, 3)?.revision.estado).not.toBe('confirmada');
+    expect(textos(s, 3)).toContain('confirmaste «FILTRO DE ACEITE», que se lee como la misma pieza');
+    // Otra pieza: no se toca.
+    expect(fila(s, 4)).toBe(antes);
     // Siguen a la vista aunque cambien de estado, y no aparece «Tus confirmaciones cambiaron».
-    expect([...s.obtener().fijas].sort()).toEqual([0, 1, 2]);
+    expect([...s.obtener().fijas].sort()).toEqual([0, 1, 2, 3]);
     expect(s.obtener().versionConfirmaciones).toBe(c.version());
   });
 
   it('deshacer regresa también las demás filas iguales', async () => {
     const c = apiContando();
     const s = await validada(c.api, c.version());
-    const estados = () => [0, 1, 2].map((id) => fila(s, id)?.revision.estado);
+    const estados = () => [0, 1, 2, 3].map((id) => fila(s, id)?.revision.estado);
     const inicial = estados();
     await s.elegir(0, '40161504');
     await s.elegir(0, null);
@@ -331,6 +336,110 @@ describe('filas con la misma descripción', () => {
     soltar();
     await pendiente;
     expect(s.obtener().filas).toBe(nuevas);
+  });
+});
+
+describe('filas parecidas', () => {
+  // Datos inventados. Al confirmar 25172011 para AMORTIGUADOR DE CABINA (fila 0):
+  const LISTA = [
+    'Descripción\tClave actual',
+    'AMORTIGUADOR DE CABINA\t25172003',
+    'AMORTIGUADOR DE CABINA REFORZADO\t25172011', // parecida (2 de 3 palabras): la clave sube
+    'AMORTIGUADOR DE CABINA 1234\t', // se lee igual: la clave va primero, presentada como parecida
+    'AMORTIGUADOR DE SUSPENSION NEUMATICA\t25172003', // misma pieza, poco en común (1 de 4): no cambia
+    'SOPORTE DE AMORTIGUADOR DE CABINA\t25172000', // otra pieza principal: no cambia
+    'FILTRO DE ACEITE\t40161504',
+  ].join('\n');
+
+  async function validada(api: ApiLista, version: number) {
+    const s = new SesionLista();
+    s.cargarTexto(LISTA);
+    await s.validar(api, { versionConfirmaciones: version });
+    expect(s.obtener().filas).toHaveLength(6);
+    return s;
+  }
+  const fila = (s: SesionLista, id: number) => s.obtener().filas.find((f) => f.articulo.id === id);
+  const textos = (s: SesionLista, id: number) => fila(s, id)?.revision.observaciones.map((o) => o.texto).join(' ') ?? '';
+
+  it('«Usar» actualiza al momento solo las filas parecidas, como «Parecida a una que confirmaste»', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    expect(fila(s, 1)?.revision.estado).toBe('incorrecta');
+    const sinCambio = [3, 4, 5].map((id) => fila(s, id));
+
+    await s.elegir(0, '25172011');
+    // Solo se clasificaron de nuevo la fila confirmada y sus 2 parecidas.
+    expect(c.llamadas).toEqual([6, 3]);
+    expect(fila(s, 0)).toMatchObject({ elegida: '25172011', confirmadaAqui: true, revision: { estado: 'confirmada', etiqueta: ETIQUETA_IDENTICA } });
+
+    // Parecida: su clave actual ahora es la sugerida y se explica por qué, sin decir «Confirmada por ti».
+    const parecida = fila(s, 1);
+    expect(parecida?.resultado.top[0]).toMatchObject({ code: '25172011', confirmacion: { tipo: 'parecida', descripcion: 'AMORTIGUADOR DE CABINA' } });
+    expect(presentar(parecida?.resultado.top[0]?.confirmacion)?.clase).toBe('parecida');
+    expect(parecida?.revision.estado).toBe('correcta');
+    expect(parecida?.revision.etiqueta).not.toBe(ETIQUETA_IDENTICA);
+    expect(textos(s, 1)).toContain('se parece a una que confirmaste: «AMORTIGUADOR DE CABINA»');
+    expect(lineaConfirmacion(presentar(parecida?.resultado.top[0]?.confirmacion)!)).toContain(ETIQUETA_PARECIDA);
+
+    // Se lee igual: la confirmada va primero, también como parecida.
+    expect(fila(s, 2)?.resultado.top[0]).toMatchObject({ code: '25172011', confirmacion: { tipo: 'exacta', por: 'palabras' } });
+    expect(presentar(fila(s, 2)?.resultado.top[0]?.confirmacion)?.clase).toBe('misma-pieza');
+    expect(fila(s, 2)?.revision.estado).not.toBe('confirmada');
+
+    // Las demás no se tocan (mismo objeto).
+    [3, 4, 5].forEach((id, i) => expect(fila(s, id)).toBe(sinCambio[i]));
+    expect([...s.obtener().fijas].sort()).toEqual([0, 1, 2]);
+    expect(s.obtener().versionConfirmaciones).toBe(c.version());
+  });
+
+  it('da lo mismo que volver a validar toda la lista', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    await s.elegir(0, '25172011');
+    const otra = await validada(c.api, c.version());
+    for (const id of [1, 2, 3, 4, 5]) {
+      expect(fila(s, id)?.resultado).toEqual(fila(otra, id)?.resultado);
+      expect(fila(s, id)?.revision).toEqual(fila(otra, id)?.revision);
+    }
+  });
+
+  it('deshacer regresa también las parecidas', async () => {
+    const c = apiContando();
+    const s = await validada(c.api, c.version());
+    const inicial = [1, 2].map((id) => fila(s, id)?.revision);
+    await s.elegir(0, '25172011');
+    await s.elegir(0, null);
+    expect(c.clave('AMORTIGUADOR DE CABINA')).toBeNull();
+    expect(c.llamadas).toEqual([6, 3, 3]);
+    expect([1, 2].map((id) => fila(s, id)?.revision)).toEqual(inicial);
+  });
+
+  it('con 2,000 filas solo vuelve a clasificar las afectadas', async () => {
+    const piezas = ['AMORTIGUADOR DE CABINA', 'FILTRO DE ACEITE', 'BALATA DE FRENO', 'MANGUERA HIDRAULICA', 'BOMBA DE AGUA', 'SENSOR DE TEMPERATURA', 'BANDA DE DISTRIBUCION', 'FARO DELANTERO', 'TORNILLO DE RUEDA', 'BATERIA'];
+    const extras = ['REFORZADO', 'INDUSTRIAL', 'GALVANIZADO', 'CROMADO', 'DOBLE', 'SENCILLO', 'COMPLETO', 'ECONOMICO', 'PREMIUM', 'ORIGINAL'];
+    const filas = Array.from({ length: 2000 }, (_, i) => {
+      const pieza = piezas[i % piezas.length] as string;
+      const extra = i % 3 === 0 ? '' : ` ${extras[Math.floor(i / piezas.length) % extras.length]}`;
+      return `${pieza}${extra} ${1000 + i}\t`;
+    });
+    const c = apiContando();
+    const s = new SesionLista();
+    s.cargarTexto(['Descripción\tClave actual', ...filas].join('\n'));
+    await s.validar(c.api, { versionConfirmaciones: c.version() });
+    const lista = s.obtener().filas;
+    expect(lista).toHaveLength(2000);
+    // Las afectadas: todas las de esa pieza (se leen igual o con 2 de 3 palabras en común).
+    const esperadas = lista.filter((f) => f.articulo.descripcion.startsWith('AMORTIGUADOR DE CABINA')).length;
+    expect(esperadas).toBe(200);
+
+    const t0 = performance.now();
+    await s.elegir(0, '25172011');
+    const ms = performance.now() - t0;
+    expect(c.llamadas).toEqual([2000, esperadas]);
+    const cambiadas = s.obtener().filas.filter((f, i) => f !== lista[i]);
+    expect(cambiadas).toHaveLength(esperadas);
+    expect(cambiadas.every((f) => f.resultado.top[0]?.code === '25172011' && f.resultado.top[0].confirmacion)).toBe(true);
+    console.info(`[parecidas] 2,000 filas: confirmar y actualizar ${esperadas} afectadas tomó ${Math.round(ms)} ms`);
   });
 });
 
