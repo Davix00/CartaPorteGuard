@@ -49,6 +49,8 @@ export const ABBR: ReadonlyMap<string, string> = new Map(
     winche: 'winche',
     chamber: 'camara',
     switch: 'switch',
+    // La corrección ortográfica no la alcanza: una transposición cuenta como 2 errores.
+    aciete: 'aceite',
   }),
 );
 

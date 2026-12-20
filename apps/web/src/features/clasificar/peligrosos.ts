@@ -21,12 +21,13 @@ export function filtrarEmbalajes(lista: readonly (readonly [string, string])[], 
 export const esExplosivo = (clase: string): boolean => /^1(\.|$)/.test(clase.trim());
 
 /**
- * Palabras del artículo para sugerir materiales sin que la persona escriba
- * nada (p. ej. "aerosol" en "PINTURA EN AEROSOL"). Solo palabras de 4+ letras,
- * sin repetir, máximo 3.
+ * Términos para sugerir materiales sin que la persona escriba nada: primero las
+ * claves ONU que el motor sugiere para la clave (p. ej. 1202 para diésel) y
+ * luego palabras del artículo (p. ej. "aerosol" en "PINTURA EN AEROSOL"). Solo
+ * palabras de 4+ letras, sin repetir, máximo 3 términos.
  */
-export function terminosParaSugerir(tokens: readonly string[]): string[] {
-  return [...new Set(tokens.filter((t) => t.length >= 4))].slice(0, 3);
+export function terminosParaSugerir(tokens: readonly string[], onu: readonly string[] = []): string[] {
+  return [...new Set([...onu, ...tokens.filter((t) => t.length >= 4)])].slice(0, 3);
 }
 
 /** Une resultados de varias búsquedas sin repetir claves, hasta `limite`. */

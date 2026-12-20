@@ -222,7 +222,7 @@ describe('lista de ejemplo con el catálogo real', () => {
       'PINTURA EN AEROSOL NEGRO': 'correcta',
       KEROSENE: 'peligroso',
       'BATERIA 12V': 'correcta',
-      'AEROSOL LUBRICANTE': 'dudosa',
+      'AEROSOL LIMPIADOR DE CONTACTOS': 'dudosa',
       'GUANTES DE CARNAZA': 'correcta',
       'SERVICIO DE INSTALACION': 'servicio',
       'FARO DELANTERO': 'correcta',

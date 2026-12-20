@@ -58,8 +58,8 @@ describe('desglosar', () => {
   });
 
   it('sin diccionario: lo dice en lenguaje simple', () => {
-    const { d } = analizar('GASOLINA');
-    expect(d.filas[4]?.explicacion).toBe('«gasolina» no está en el diccionario de refacciones: la clave salió solo por coincidencia de texto.');
+    const { d } = analizar('CARBURADOR');
+    expect(d.filas[4]?.explicacion).toBe('«carburador» no está en el diccionario de refacciones: la clave salió solo por coincidencia de texto.');
   });
 
   it('las penalizaciones explicadas suman exactamente P en casos reales (sin "otros ajustes")', () => {

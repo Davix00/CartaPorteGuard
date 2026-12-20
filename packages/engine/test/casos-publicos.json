@@ -1,5 +1,5 @@
 {
-  "nota": "Descripciones genéricas redactadas para el repo público (refacciones de autotransporte, EPP y consumibles; sin números de parte reales). El resultado esperado se obtuvo con el engine.js original del clasificador. Regenerar solo si el cambio de comportamiento es intencional.",
+  "nota": "Descripciones genéricas redactadas para el repo público (refacciones de autotransporte, EPP y consumibles; sin números de parte reales). El resultado esperado se obtuvo con el engine.js original del clasificador, salvo ACEITE PARA MOTOR 15W40 CUBETA 19 L, que se actualizó a propósito al agregar las reglas de aceites (15121501 Aceite motor). Regenerar solo si el cambio de comportamiento es intencional.",
   "casos": [
     {"descripcion":"COMPRESOR PWR PRO PARA KENWORTH T680","leido":"compresor","correcciones":[],"top3":[{"clave":"25172709","compat":95,"mp":"0"},{"clave":"40151601","compat":89,"mp":"0"},{"clave":"40151600","compat":86,"mp":"0"}]},
     {"descripcion":"MORTIGUADOR DELANTERO","leido":"amortiguador","correcciones":[["mortiguador","amortiguador"]],"top3":[{"clave":"25172003","compat":99,"mp":"0"},{"clave":"25172011","compat":93,"mp":"0"},{"clave":"25172000","compat":74,"mp":"0"}]},
@@ -44,7 +44,7 @@
     {"descripcion":"SENSOR DE VELOCIDAD ABS","leido":"sensor","correcciones":[],"top3":[{"clave":"41111921","compat":95,"mp":"0"},{"clave":"41111900","compat":63,"mp":"0"},{"clave":"41111940","compat":48,"mp":"0"}]},
     {"descripcion":"TURBOCARGADOR MOTOR DIESEL","leido":"turbocargador","correcciones":[],"top3":[{"clave":"26101720","compat":89,"mp":"0"},{"clave":"40151615","compat":35,"mp":"0"}]},
     {"descripcion":"INYECTOR DIESEL","leido":"inyector","correcciones":[],"top3":[{"clave":"26101740","compat":84,"mp":"0"},{"clave":"26101778","compat":55,"mp":"0"},{"clave":"41115715","compat":48,"mp":"0"}]},
-    {"descripcion":"ACEITE PARA MOTOR 15W40 CUBETA 19 L","leido":"aceite","correcciones":[],"top3":[{"clave":"15121500","compat":76,"mp":"0"},{"clave":"15121520","compat":66,"mp":"0"},{"clave":"15121501","compat":53,"mp":"0"}]},
+    {"descripcion":"ACEITE PARA MOTOR 15W40 CUBETA 19 L","leido":"aceite","correcciones":[],"top3":[{"clave":"15121501","compat":94,"mp":"0"},{"clave":"15121500","compat":63,"mp":"0"},{"clave":"15121520","compat":61,"mp":"0"}]},
     {"descripcion":"ANTICONGELANTE REFRIGERANTE GALON","leido":"anticongelante","correcciones":[],"top3":[{"clave":"15121807","compat":89,"mp":"0"},{"clave":"26101763","compat":43,"mp":"0"},{"clave":"25191713","compat":35,"mp":"0"}]},
     {"descripcion":"GRASA MULTIUSOS CARTUCHO","leido":"grasa","correcciones":[],"top3":[{"clave":"15121902","compat":89,"mp":"0"},{"clave":"15121900","compat":45,"mp":"0"},{"clave":"15121901","compat":43,"mp":"0"}]},
     {"descripcion":"PINTURA EN AEROSOL NEGRO","leido":"pintura","correcciones":[],"top3":[{"clave":"31211507","compat":95,"mp":"0,1"},{"clave":"31211500","compat":66,"mp":"0,1"},{"clave":"31211913","compat":49,"mp":"0"}]},

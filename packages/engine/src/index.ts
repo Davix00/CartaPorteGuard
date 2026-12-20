@@ -11,5 +11,6 @@ export { KNOWN, lev } from './classify/spelling.ts';
 export { atributosXml, confianza, mpInfo } from './classify/material-peligroso.ts';
 export type { InfoMaterialPeligroso, TonoSemaforo } from './classify/material-peligroso.ts';
 export { DICCIONARIO } from './data/diccionario.ts';
+export { ONU_SUGERIDA, onuSugeridas } from './data/onu.ts';
 export type * from './types.ts';
 export * from './xml/index.ts';

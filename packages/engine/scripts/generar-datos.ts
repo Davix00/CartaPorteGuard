@@ -22,6 +22,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as XLSX from 'xlsx';
 import { DICCIONARIO } from '../src/data/diccionario.ts';
+import { ONU_SUGERIDA } from '../src/data/onu.ts';
 import type {
   ClaveDescripcion,
   ConfigAutotransporte,
@@ -136,6 +137,16 @@ for (const e of DICCIONARIO) {
 if (invalidas.length) fallar(`El diccionario tiene claves que no existen en c_ClaveProdServCP:\n  ${invalidas.join('\n  ')}`);
 if (noVigentes.length) console.warn(`⚠ Claves del diccionario que ya no están vigentes:\n  ${noVigentes.join('\n  ')}`);
 if (conMp.length) console.log(`ℹ Reglas del diccionario que sugieren claves con material peligroso ≠ 0: ${conMp.join(', ')}`);
+
+/* ---------- Claves ONU sugeridas: deben existir en c_ClaveProdServCP y c_MaterialPeligroso ---------- */
+const clavesOnu = new Set(peligrosos.mp.map(([c]) => c));
+const onuInvalidas: string[] = [];
+for (const [clave, onu] of ONU_SUGERIDA) {
+  if (!vigentesCp.has(clave)) onuInvalidas.push(`${clave}: no es una clave vigente de c_ClaveProdServCP`);
+  else if (mpPorClave.get(clave) === '0') onuInvalidas.push(`${clave}: c_ClaveProdServCP no la marca como material peligroso`);
+  for (const c of onu) if (!clavesOnu.has(c)) onuInvalidas.push(`${clave} → ${c}: no existe en c_MaterialPeligroso`);
+}
+if (onuInvalidas.length) fallar(`Claves ONU sugeridas inválidas (src/data/onu.ts):\n  ${onuInvalidas.join('\n  ')}`);
 
 /* ---------- Autotransporte ---------- */
 const simple = (nombre: string): ClaveDescripcion[] => {

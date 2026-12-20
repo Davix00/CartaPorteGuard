@@ -1,5 +1,6 @@
 /**
- * Diccionario experto de refacciones de autotransporte (camión, remolque) y EPP.
+ * Diccionario experto de refacciones de autotransporte (camión, remolque), EPP,
+ * combustibles y lubricantes.
  *
  * Fuente versionada: `npm run data` valida que todas las claves existan en
  * c_ClaveProdServCP y escribe `apps/web/public/data/diccionario.json`.
@@ -12,10 +13,31 @@
  * - `n`: regex que anula la entrada (p. ej. "taza de bambú" no es taza de balero).
  * - `eq`: sin regla que precise el tipo, las claves por defecto valen igual (p. ej. "FILTRO" a secas).
  *
- * El orden de las entradas y de sus propiedades importa: se conserva tal cual
- * para que el JSON generado sea idéntico al del clasificador original.
+ * El orden de las entradas y de sus propiedades importa: las entradas del
+ * clasificador original conservan su orden; las nuevas van al final.
  */
 import type { EntradaDiccionario } from '../types.ts';
+
+/**
+ * Palabras que pueden ir antes de un combustible sin cambiar qué es el
+ * artículo: envase, cantidad o compra ("TAMBOR DE 200 L DE DIESEL", "PIPA DE
+ * GAS LP"). Los números y las palabras de 1 a 3 letras (de, en, l, lt, kg…)
+ * siempre se permiten.
+ */
+const ANTES_DEL_COMBUSTIBLE = [
+  'tambor(?:es)?', 'tambos?', 'pipas?', 'cubetas?', 'garrafas?', 'garraf(?:on|ones)', 'bidon(?:es)?', 'porron(?:es)?',
+  'cilindros?', 'barril(?:es)?', 'contenedor(?:es)?', 'envases?', 'totes?', 'litros?', 'galon(?:es)?',
+  'carga', 'recarga', 'suministro', 'compra', 'venta', 'consumo', 'combustible', 'para', 'tipo',
+].join('|');
+
+/**
+ * Regex `n` de los combustibles: anula la entrada si antes del combustible hay
+ * otra palabra, porque entonces el artículo es una refacción o un equipo
+ * ("MOTOR DIESEL", "REGULADOR PARA GAS LP", "MEDIDOR DE GASOLINA"). Avanza un
+ * carácter o una palabra completa a la vez, sin cuantificadores anidados.
+ */
+const soloAlInicio = (combustible: string): string =>
+  `^(?!(?:[^a-z]|[a-z]{1,3}(?![a-z])|(?:${ANTES_DEL_COMBUSTIBLE})(?![a-z]))*(?:${combustible}))`;
 
 export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['amortiguador'], d: ['25172003', '25172011', '25172000'] },
@@ -55,7 +77,8 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['soporte'], r: [['balero|cojinete|chumacera|cardan|flecha', '31171511'], ['escape|mofle', '25173700'], ['espejo', '25172604'], ['cabina|suspension|muelle|tirante', '25172000']], d: ['25172000', '25171900'] },
   { k: ['suspension', 'susp'], d: ['25172002', '25172000'] },
   { k: ['cincho', 'cintillo'], d: ['31152102'] },
-  { k: ['tambor', 'tamb'], d: ['25171714', '25171707'] },
+  // Con litros o con un combustible es un envase ("TAMBOR DE 200 L DE DIESEL"), no un tambor de freno.
+  { k: ['tambor', 'tamb'], n: '\\b\\d+\\s*(?:l|lt|lts|litros?|gal|galon|galones)\\b|\\blitros?\\b|aceite|diesel|gasolina|turbosina|combustible|lubricante|anticongelante|grasa|aditivo', d: ['25171714', '25171707'] },
   { k: ['tanque'], r: [['expansion|anticongelante|refrigerante', '24111807'], ['combustible|diesel|gasolina', '25172406'], ['aire', '24111802']], d: ['24111800'] },
   { k: ['tapa'], r: [['eje|maza|balero|rodamiento', '31171524'], ['radiador', '25174003']], d: ['31171524'] },
   { k: ['tapon'], r: [['diesel|combustible|tanque|gasolina|aceite', '25172408']], d: ['25172408'] },
@@ -65,7 +88,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['valvula'], r: [['llanta|neumatic', '25171905'], ['nivel', '25172002'], ['freno|relevo|relay|rele|descarga|protec|presion|aire|control|pedal|liberacion|purga|bendix|wabco|haldex|sealco|abs|modulad|tracto|remolque|escape|qr|tp|sr|r12|r14|e6|pp|doble check|check', '25171700'], ['seguridad', '40141604']], d: ['40141600', '40141651', '25171700'] },
   { k: ['muelle', 'hoja muelle'], d: ['25172002', '31161902'] },
   { k: ['radiador'], d: ['25174002'] },
-  { k: ['bomba'], r: [['agua', '40151510'], ['aceite', '40151524'], ['combustible|diesel|inyeccion', '40151532'], ['direccion', '25174204'], ['hidraul', '40151533']], d: ['40151500'] },
+  { k: ['bomba'], r: [['agua', '40151510'], ['aceite', '40151524'], ['combustible|diesel|gasolina|inyeccion', '40151532'], ['direccion', '25174204'], ['hidraul', '40151533']], d: ['40151500'] },
   { k: ['alternador'], d: ['26101302'] },
   { k: ['marcha', 'motor arranque'], d: ['25173902', '26101301'] },
   { k: ['banda', 'correa'], r: [['freno', '25171725']], d: ['26111801', '26101721'] },
@@ -82,7 +105,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['bateria', 'acumulador'], d: ['26111703', '26111707'] },
   { k: ['anticongelante'], d: ['15121807'] },
   { k: ['grasa'], d: ['15121902'] },
-  { k: ['aceite'], d: ['15121500', '15121520'] },
+  { k: ['aceite'], r: [['hidr[au]', '15121504'], ['transmision|\\batf\\b', '15121508'], ['diferencial|engrane|engranaje|\\b(?:75|80|85)w', '15121503'], ['motor|multigrado|monogrado|\\b(?:0|5|10|15|20|25)w', '15121501']], d: ['15121500', '15121520'] },
   { k: ['liquido freno', 'aceite freno'], d: ['15121509'] },
   { k: ['pintura'], r: [['aerosol|spray', '31211507']], d: ['31211500'] },
   { k: ['silicon', 'silicona', 'sellador', 'sellante'], r: [['rosca', '31201612']], d: ['31133710', '31201600'] },
@@ -125,4 +148,20 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['gomita', 'hule'], d: ['25174900', '25174901'] },
   { k: ['rodillo'], r: [['zapata|freno|leva', '25171700']], d: ['25171700'] },
   { k: ['sensor'], r: [['velocidad|abs', '41111921'], ['presion', '41111927'], ['oxigeno', '41111924']], d: ['41111900'] },
+  // --- Combustibles, lubricantes y fluidos ---
+  // Un combustible solo cuenta si va al inicio o tras su envase (ver soloAlInicio): "FILTRO DE DIESEL" sigue siendo filtro.
+  { k: ['diesel', 'gasoleo'], n: `${soloAlInicio('diesel|gasoleo')}|exhaust|urea|adblue|\\barla\\b|\\bdef\\b`, r: [['marin|maritim', '15101509'], ['fuera de carretera|off.?road', '15101513']], d: ['15101505', '15101513'] },
+  { k: ['gasolina'], n: soloAlInicio('gasolina'), r: [['premium|\\b9[1-9]\\b', '15101515'], ['magna|regular|\\b8[0-9]\\b', '15101514']], d: ['15101514', '15101515'] },
+  // "GAS" a secas solo con L.P./licuado: en "GAS L.P." la L y la P se descartan (una letra) y solo queda «gas». "GAS NATURAL LICUADO" es otra clave.
+  { k: ['gas lp', 'gas licuado', 'glp', 'gas'], n: `${soloAlInicio('gas|glp')}|natural|\\bgnl\\b|^(?!.*(?:\\bl\\.?\\s*p\\b|licuad|\\bglp\\b))`, d: ['15111510', '15111501', '15111505'] },
+  { k: ['propano'], n: soloAlInicio('propano'), d: ['15111501', '15111510'] },
+  { k: ['butano'], n: soloAlInicio('butano'), d: ['15111505', '15111510'] },
+  { k: ['turbosina', 'combustible aviacion', 'combustible avion'], n: soloAlInicio('turbosina|combustible'), d: ['15101504'] },
+  { k: ['jet'], n: `${soloAlInicio('jet')}|^(?!.*\\bjet\\W*(?:a\\W?1|fuel)\\b)`, d: ['15101504'] },
+  { k: ['keroseno', 'queroseno', 'kerosene', 'kerosina', 'querosina', 'petroleo diafano'], n: soloAlInicio('kero|quero|petroleo'), d: ['15101502'] },
+  { k: ['combustoleo'], n: soloAlInicio('combustoleo'), d: ['15101702', '15101700'] },
+  { k: ['aditivo'], n: '^(?!.*(?:diesel|gasolina|combustible|carburante|octan|cetan))', d: ['15111700'] },
+  { k: ['lubricante'], r: [['grafito', '15121513'], ['spray|aerosol', '15121514'], ['hidr[au]', '15121504'], ['motor|\\b(?:0|5|10|15|20|25)w', '15121501']], d: ['15121520', '15121500'] },
+  // Aceite comestible: no es lubricante (gana a "aceite" por ser una frase más larga).
+  { k: ['aceite cocina', 'aceite comestible', 'aceite vegetal', 'aceite oliva', 'aceite girasol', 'aceite canola', 'aceite maiz', 'aceite soya'], n: 'hidr[au]|motor|lubric', d: ['50151513', '50151500'] },
 ];

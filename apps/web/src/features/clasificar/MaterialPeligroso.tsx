@@ -1,4 +1,4 @@
-import { mpInfo } from '@ccp/engine';
+import { mpInfo, onuSugeridas } from '@ccp/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { Badge, Callout, Card, CardHeader, CopyButton, SegmentedControl, aparecer } from '../../ui/index.ts';
@@ -79,7 +79,7 @@ export function MaterialPeligroso({ clave, mp, seleccion, onCambiar, tokens }: M
       <AnimatePresence initial={false}>
         {pideDatos ? (
           <motion.div key="datos" variants={aparecer} initial="oculto" animate="visible" exit="salida">
-            <DatosPeligroso seleccion={seleccion} onCambiar={onCambiar} tokens={tokens} />
+            <DatosPeligroso clave={clave} seleccion={seleccion} onCambiar={onCambiar} tokens={tokens} />
           </motion.div>
         ) : null}
       </AnimatePresence>
@@ -107,10 +107,10 @@ function Codigo({ children }: { children: string }) {
   return <code className="rounded bg-surface-2 px-1 py-px font-mono text-[0.8125rem] break-words">{children}</code>;
 }
 
-function DatosPeligroso({ seleccion, onCambiar, tokens }: Pick<MaterialPeligrosoProps, 'seleccion' | 'onCambiar' | 'tokens'>) {
+function DatosPeligroso({ clave, seleccion, onCambiar, tokens }: Pick<MaterialPeligrosoProps, 'clave' | 'seleccion' | 'onCambiar' | 'tokens'>) {
   const [textoMaterial, setTextoMaterial] = useState('');
   const [textoEmbalaje, setTextoEmbalaje] = useState('');
-  const terminos = terminosParaSugerir(tokens);
+  const terminos = terminosParaSugerir(tokens, onuSugeridas(clave));
   const materiales = useBuscarMateriales(textoMaterial, terminos);
   const embalajes = useEmbalajes(textoEmbalaje);
   const explosivo = seleccion.material && esExplosivo(seleccion.material.clase) ? seleccion.material : null;

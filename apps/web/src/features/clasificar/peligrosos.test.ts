@@ -1,4 +1,4 @@
-import type { DatosPeligrosos } from '@ccp/engine';
+import { onuSugeridas, type DatosPeligrosos } from '@ccp/engine';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { esExplosivo, filtrarEmbalajes, terminosParaSugerir, unirSinRepetir } from './peligrosos.ts';
@@ -33,6 +33,14 @@ describe('esExplosivo', () => {
 describe('sugerencias de material peligroso', () => {
   it('toma palabras útiles del artículo, sin repetir, máximo 3', () => {
     expect(terminosParaSugerir(['pintura', 'aerosol', 'pintura', 'gas', 'lata', 'spray'])).toEqual(['pintura', 'aerosol', 'lata']);
+  });
+
+  it('pone primero las claves ONU que sugiere el motor y que existen en c_MaterialPeligroso', () => {
+    const onu = onuSugeridas('15101505');
+    expect(terminosParaSugerir(['diesel', 'tambor'], onu)).toEqual(['1202', 'diesel', 'tambor']);
+    expect(terminosParaSugerir(['propano'], onuSugeridas('15111501'))).toEqual(['1978', '1075', 'propano']);
+    expect(terminosParaSugerir(['aceite', 'motor'], onuSugeridas('15121501'))).toEqual(['aceite', 'motor']);
+    expect(datos.mp.find(([c]) => c === onu[0])?.[2]).toBe('3');
   });
 
   it('une búsquedas sin repetir claves', () => {
