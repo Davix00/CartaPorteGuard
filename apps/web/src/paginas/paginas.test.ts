@@ -56,6 +56,34 @@ describe('claves de las páginas', () => {
     expect(filas).toBeGreaterThan(300);
   });
 
+  it('los productos con nombre propio llevan a la clave que los nombra en el catálogo', () => {
+    // [página, nombre tal como está en la descripción o en las palabras similares, clave]
+    const NOMBRES: [keyof typeof CONTENIDO, string, string][] = [
+      ['carne-pescado-y-lacteos', 'Leche fresca', '50131706'],
+      ['carne-pescado-y-lacteos', 'Yogurt', '50131701'],
+      ['productos-quimicos', 'Ácido muriático', '47131831'],
+      ['productos-quimicos', 'Agua oxigenada', '51102709'],
+      ['productos-de-limpieza', 'Escobas', '47131604'],
+      ['cemento', 'Tablaroca', '30161503'],
+      ['varilla-y-acero', 'Alambre recocido', '30264400'],
+      ['madera', 'Aserrín', '11121701'],
+      ['tarimas-y-empaques', 'Película de polietileno', '24141517'],
+      ['plasticos', 'Tubo pvc para uso comercial', '40171517'],
+      ['pinturas-y-solventes', 'Barniz', '31211707'],
+      ['refacciones', 'Pastillas de freno de disco', '25171713'],
+      ['alimentos-y-abarrotes', 'Azúcar refinada', '50161510'],
+      ['alimentos-y-abarrotes', 'Harina', '50221002'],
+      ['frutas-y-verduras', 'Tomatillo', '50405104'],
+      ['muebles', 'Closet', '30161806'],
+      ['electronicos', 'Bocina para computadora', '43211607'],
+    ];
+    for (const [slug, nombre, clave] of NOMBRES) {
+      const [, descripcion, similares] = porClave.get(clave)!;
+      expect([descripcion, ...similares.split(',')].map((s) => s.trim()), clave).toContain(nombre);
+      expect(JSON.stringify(CONTENIDO[slug]), `${slug}: ${nombre}`).toContain(clave);
+    }
+  });
+
   it('ninguna se repite dentro de una página y no quedan llaves sin sustituir', () => {
     for (const [slug, c] of Object.entries(CONTENIDO)) {
       const claves = c.grupos.flatMap((g) => g.claves);

@@ -42,13 +42,13 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'El cemento en polvo o en saco es {30111601}. El mortero, la cal, el concreto premezclado y las piezas ya hechas, como el block, tienen cada uno su clave.',
     grupos: [
       { titulo: 'Cemento, cal y mezclas', claves: ['30111601', '30111504', '30111505', '30111604', '30111607', '30111701'] },
-      { titulo: 'Block, tabique y piezas', claves: ['30131502', '30131603', '30131607', '30131703', '30103619', '30161509'] },
+      { titulo: 'Block, tabique y piezas', claves: ['30131502', '30131603', '30131607', '30131703', '30103619', '30161509', '30161503'] },
       { titulo: 'Arena y yeso', claves: ['11111700', '11111701', '11111601'] },
     ],
     confusiones: [
       { titulo: 'Cemento o concreto', texto: 'Si transportas el polvo, es {30111601}. Si es la mezcla ya preparada que va en la olla, es {30111505}. El catálogo incluye «Cemento premezclado» como palabra similar de esta última, así que fíjate en qué producto sale de la planta.' },
       { titulo: 'Block, tabicón o tabique', texto: 'El block de concreto va en {30131502}. «Tabicón» y «tabique» son palabras similares de {30131603}, que es de concreto. Si la pieza es de barro, revisa {30131607}.' },
-      { titulo: 'Yeso en piedra, en polvo o en tabla', texto: '{11111601} es el mineral; {30111701} es el yeso fino para enlucir, y {30161509} es el panel ya fabricado.' },
+      { titulo: 'Yeso en piedra, en polvo o en tabla', texto: '{11111601} es el mineral; {30111701} es el yeso fino para enlucir, y {30161509} es el panel ya fabricado. «Tablaroca» es palabra similar de otra clave, {30161503}: si así se llama tu producto, esa lo nombra mejor.' },
     ],
     ejemplos: ['CONCRETO PREMEZCLADO', 'BLOQUES DE CONCRETO', 'LADRILLO DE ARCILLA'],
     relacionadas: ['varilla-y-acero', 'madera', 'tarimas-y-empaques'],
@@ -60,10 +60,11 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'En el acero la clave depende de la forma de la pieza y del tipo de acero. La varilla de acero es {30102404}; la lámina, la viga, el ángulo y el perfil tienen claves aparte.',
     grupos: [
       { titulo: 'Varilla y refuerzo', claves: ['30102404', '30102403', '30102405', '30103623', '30111903'] },
-      { titulo: 'Perfiles y placas', claves: ['30101504', '30101704', '30102304', '30102004', '30102005', '30102205'] },
+      { titulo: 'Perfiles y placas', claves: ['30101504', '30101704', '30102304', '30102004', '30102005', '30102204', '30102205'] },
       { titulo: 'Barra, lámina y alambre por proceso', claves: ['30263605', '30264001', '30264013', '30264009', '30264304', '31152202'] },
     ],
     confusiones: [
+      { titulo: 'Alambre recocido', texto: 'Es palabra similar de dos claves: {31152202} y {30264400}. La segunda reúne varios productos, entre ellos el alambrón. Compara las dos y usa siempre la misma.' },
       { titulo: 'Varilla o barra de refuerzo', texto: 'El catálogo tiene {30102404} y también {30103623}. La primera describe el producto por su forma y material; la segunda, por su uso como refuerzo, e incluye la malla. No existe una clave que diga «varilla corrugada».' },
       { titulo: 'Varilla de acero o varilla roscada', texto: '{31161618} está entre los tornillos y elementos de sujeción, no entre los materiales de construcción.' },
       { titulo: 'Lámina genérica o por serie SAE', texto: 'Si solo sabes que es lámina de acero, {30102004} la describe. Las claves que empiezan con 302640 piden conocer la serie SAE, si se enrolló en caliente o en frío y si es galvanizada: úsalas cuando el certificado o la factura del proveedor lo digan.' },
@@ -80,9 +81,10 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
       { titulo: 'Madera como materia prima', claves: ['11121616', '11121617', '11121604', '11121610', '11121603', '11122006'] },
       { titulo: 'Tableros', claves: ['11122001', '11122002', '11122003', '11122004'] },
       { titulo: 'Piezas para construcción', claves: ['30103605', '30103601', '30103604', '30102904'] },
-      { titulo: 'Subproductos', claves: ['11121702', '11121707', '11121708'] },
+      { titulo: 'Subproductos', claves: ['11121701', '11121702', '11121707', '11121708'] },
     ],
     confusiones: [
+      { titulo: 'Aserrín o viruta', texto: '{11121701} y {11121707} son claves distintas, aunque la primera también trae «viruta de madera» como palabra similar. Si llevas viruta, la segunda la nombra de forma directa.' },
       { titulo: 'Triplay, aglomerado y MDF', texto: 'El catálogo usa nombres poco comunes en México: el triplay es {11122001}, el tablero aglomerado es {11122002} y la fibra de densidad media (MDF) aparece como palabra similar de {11122003}.' },
       { titulo: 'Madera de pino o tablones', texto: '{11121616} dice qué madera es; {30103605} dice qué pieza es. Si vendes tablones ya cortados, la segunda describe mejor lo que va en el camión.' },
       { titulo: 'Viruta o desperdicio', texto: '{11121707} es un subproducto y su valor de material peligroso es {mp:11121707}. {11141606} es desperdicio y su valor es {mp:11141606}, así que ahí sí tienes que declarar Sí o No.' },
@@ -97,13 +99,13 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'En el catálogo la tarima se llama «pallet»: la de madera es {24112701} y la de plástico es {24112702}. Usa estas claves cuando el empaque es la mercancía que trasladas.',
     grupos: [
       { titulo: 'Tarimas', claves: ['24112701', '24112702', '24112700'] },
-      { titulo: 'Cajas y bolsas', claves: ['24121503', '24121502', '24112501', '24112902', '24111503', '24141501'] },
+      { titulo: 'Cajas y bolsas', claves: ['24121503', '24112404', '24121502', '24112501', '24112902', '24111503', '24141501', '24141517'] },
       { titulo: 'Tambos, cubetas y contenedores', claves: ['24112108', '24112109', '24112110', '24112204', '24112205', '24112801'] },
     ],
     confusiones: [
       { titulo: 'Tarima específica o estiba genérica', texto: '{24112701} y {24112702} tienen valor {mp:24112701} en material peligroso. La clave genérica {24112700} tiene {mp:24112700}: si la usas, el XML debe llevar el atributo MaterialPeligroso.' },
-      { titulo: 'Caja de cartón', texto: '{24121503} describe la caja por su uso; {24112501} describe el cartón acanalado ranurado. Si trasladas hojas de cartón y no cajas, revisa la página de papel y cartón.' },
-      { titulo: 'Película para emplayar', texto: 'Está como {24141501}, dentro de los materiales de empaque, y no con las láminas de plástico.' },
+      { titulo: 'Caja de cartón', texto: '{24121503} describe la caja por su uso; {24112501} describe el cartón acanalado ranurado. {24112404}, sin más detalle, está entre los cofres y baúles de almacenaje y tiene valor {mp:24112404}, así que obliga a declarar material peligroso. Si trasladas hojas de cartón y no cajas, revisa la página de papel y cartón.' },
+      { titulo: 'Película para emplayar', texto: 'La elástica está como {24141501}. «Película de polietileno» es palabra similar de {24141517}, también de empaque y con valor {mp:24141517}. En las materias primas hay otra, {13111201}, con valor {mp:13111201}.' },
     ],
     regla: {
       titulo: '¿Las tarimas vacías que regresan llevan Carta Porte?',
@@ -120,13 +122,14 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'Primero decide si llevas materia prima o un producto terminado. El polipropileno a granel es {13102022}; una botella ya hecha es {24122002}.',
     grupos: [
       { titulo: 'Materia prima', claves: ['13102018', '13102017', '13102022', '13102020', '13102030', '13102026', '13111059'] },
-      { titulo: 'Productos de plástico', claves: ['24111503', '24122002', '30102015', '40183002', '24112902', '24121807'] },
+      { titulo: 'Productos de plástico', claves: ['24111503', '24122002', '30102015', '40183002', '40171517', '40171617', '24112902', '24121807'] },
       { titulo: 'Desperdicio', claves: ['11141602'] },
     ],
     confusiones: [
+      { titulo: 'Lámina de plástico', texto: 'Hay dos claves con la misma descripción: {30102015} y {30265802}. Las dos tienen valor {mp:30102015}. Elige una y úsala siempre.' },
       { titulo: 'Alta y baja densidad', texto: 'Lee la descripción completa y no solo la sigla: el catálogo escribe {13102018} y {13102017}, con las siglas HDPE y LDPE cruzadas respecto del nombre en español.' },
-      { titulo: 'Polímero o resina', texto: 'Los termoplásticos con nombre propio, como {13102022}, tienen valor {mp:13102022} en material peligroso. La clave general {13111059} tiene {mp:13111059} y obliga a declarar Sí o No.' },
-      { titulo: 'Tubo de PVC', texto: '{40183002} es la tubería. {13102030} es el polímero con el que se fabrica.' },
+      { titulo: 'Polímero o resina', texto: 'El mismo plástico puede estar dos veces. {13102022} tiene valor {mp:13102022} en material peligroso, pero {13111019} tiene {mp:13111019} y obliga a declarar Sí o No. Lo mismo pasa con el PVC: {13102030} tiene {mp:13102030} y {13111025} tiene {mp:13111025}. Si tu factura dice «resina», revisa las dos.' },
+      { titulo: 'Tubo de PVC', texto: 'Hay tres claves para el tubo: {40171517}, {40171617} y {40183002}. Las dos primeras separan el uso. {13102030} es el polímero con el que se fabrica.' },
     ],
     ejemplos: ['POLIPROPILENO', 'BOTELLA DE PLÁSTICO', 'TUBERÍA DE PLÁSTICO PVC'],
     relacionadas: ['tarimas-y-empaques', 'productos-quimicos', 'chatarra-y-reciclables'],
@@ -156,10 +159,11 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'El thinner está en el catálogo como palabra similar de {31211803}, y la pintura en aerosol es {31211507}. Todas las claves de pintura de esta página piden declarar si el producto es material peligroso.',
     grupos: [
       { titulo: 'Pinturas', claves: ['31211502', '31211506', '31211508', '31211501', '31211505', '31211507', '31211518'] },
-      { titulo: 'Thinner, removedores y barnices', claves: ['31211803', '31211801', '31211703', '31211705', '12191501', '12191601'] },
-      { titulo: 'Adhesivos', claves: ['31201616', '31201623', '31201632'] },
+      { titulo: 'Thinner, removedores y barnices', claves: ['31211803', '31211801', '31211703', '31211707', '31211705', '12191501', '12191601'] },
+      { titulo: 'Adhesivos', claves: ['31201610', '31201616', '31201623', '31201632'] },
     ],
     confusiones: [
+      { titulo: 'Barniz o laca', texto: '«Barniz» es palabra similar de {31211707}, la clave general. {31211705} y {31211703} son para los productos a base de laca.' },
       { titulo: 'Pintura de agua, látex o acrílica', texto: 'Son tres claves: {31211502}, {31211506} y {31211508}. La etiqueta o la ficha técnica dice la base; si solo dice «pintura» y no puedes averiguarlo, la clave general es {31211500}.' },
       { titulo: 'Thinner o solvente', texto: '{31211803} es el diluyente para pinturas y barnices. Si trasladas un solvente que no es para pintura, revisa {12191501}, {12191502} y {12191601}.' },
       { titulo: 'Pinturas para dibujo', texto: '{60121001} pertenece a los materiales de arte y escolares y su valor es {mp:60121001}. No la uses para pintura de muros o de esmalte.' },
@@ -174,15 +178,18 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     h1: 'Clave SAT de productos químicos para Carta Porte',
     intro: 'Pocos químicos tienen clave con su nombre comercial. Unos sí, como {12352316} (la sosa cáustica); la mayoría se ubica por familia, por ejemplo {12352301} para los ácidos inorgánicos.',
     grupos: [
-      { titulo: 'Ácidos y bases', claves: ['12352301', '12352106', '12352316', '12352320', '12352319', '12352305'] },
+      { titulo: 'Ácidos y bases', claves: ['12352301', '47131831', '12352106', '12352316', '12352320', '12352319', '12352305'] },
       { titulo: 'Alcoholes, peróxidos y sales', claves: ['12352104', '12352115', '12352304', '12352120', '12352314'] },
       { titulo: 'Gases', claves: ['12141901', '12142103', '12141903', '12141904', '12142004', '12142109'] },
       { titulo: 'Otros', claves: ['12161902', '12163800', '12161600'] },
     ],
     confusiones: [
+      { titulo: 'Ácido sulfúrico o «hidro sulfúrico»', texto: '{12142107} tiene «Ácido hidro sulfúrico» y «Gas de alcantarilla» como palabras similares. Está entre los gases: no la confundas con el ácido sulfúrico líquido.' },
+      { titulo: 'Hidróxido de calcio o cal apagada', texto: 'También son el mismo producto, con dos claves y dos valores: {12352319} tiene {mp:12352319} y {30111604}, entre los materiales de construcción, tiene {mp:30111604}. Usa la que corresponda a cómo se vende tu producto.' },
+      { titulo: 'Ácido clorhídrico o muriático', texto: 'Son el mismo producto y tiene clave propia: {47131831}, con valor {mp:47131831}. Está entre los productos de limpieza, no entre los químicos, y el catálogo no lo menciona como «clorhídrico».' },
       { titulo: 'Cloro gas o cloro para limpieza', texto: '{12141901} es el elemento y su valor de material peligroso es {mp:12141901}. El cloro doméstico (hipoclorito de sodio) aparece como palabra similar de {47131807}, con valor {mp:47131807}.' },
-      { titulo: 'Ácido orgánico o inorgánico', texto: 'El sulfúrico, el clorhídrico y el nítrico son inorgánicos: {12352301}. El acético y el cítrico son orgánicos: {12352106}.' },
-      { titulo: 'Peróxido orgánico o inorgánico', texto: '{12352120} tiene valor {mp:12352120}, siempre peligroso. {12352304} tiene {mp:12352304}, y ahí decides según el producto. El agua oxigenada es un peróxido inorgánico.' },
+      { titulo: 'Ácido orgánico o inorgánico', texto: 'El sulfúrico y el nítrico no tienen clave con su nombre y son inorgánicos: {12352301}. El acético y el cítrico son orgánicos: {12352106}. El acético tiene además una clave como antiséptico, {51102706}.' },
+      { titulo: 'Peróxido orgánico o inorgánico', texto: '{12352120} tiene valor {mp:12352120}, siempre peligroso. {12352304} tiene {mp:12352304}, y ahí decides según el producto. El peróxido de hidrógeno es inorgánico, pero «agua oxigenada» es palabra similar de {51102709}, el antiséptico, con valor {mp:51102709}.' },
     ],
     notaPeligroso: 'El número ONU y el tipo de embalaje vienen en la hoja de datos de seguridad que entrega el fabricante. Pídela antes de emitir el CFDI.',
     regla: {
@@ -200,15 +207,16 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'El detergente para ropa es {47131811}, el lavatrastes es {47131810} y el cloro es {47131807}. El catálogo los nombra por su uso, no por la marca ni la presentación.',
     grupos: [
       { titulo: 'Limpiadores y desinfectantes', claves: ['47131811', '47131810', '47131807', '47131801', '47131803', '47131805', '47131821', '47131816'] },
-      { titulo: 'Utensilios', claves: ['47131501', '47131502', '47131601'] },
+      { titulo: 'Utensilios', claves: ['47131604', '47131618', '47131501', '47131502', '47131601'] },
       { titulo: 'Higiene personal', claves: ['53131608', '53131628', '53131626', '14111704'] },
     ],
     confusiones: [
+      { titulo: 'Ácido muriático y limpiadores con 0,1', texto: 'El ácido muriático tiene clave propia, {47131831}, con valor {mp:47131831}. También piden declarar los limpiadores de vidrios, {=47131824}, y los de baños, {=47131829}.' },
       { titulo: 'Detergente de ropa, de trastes o industrial', texto: '{47131811} y {47131810} son los de uso común. {12161902} es la materia prima química, no el producto terminado.' },
       { titulo: 'Desinfectante de superficies, de manos o médico', texto: 'Para casa u oficina es {47131803}; el gel antibacterial es {53131626}, y el de hospital es {42281604}.' },
       { titulo: 'Limpiadores químicos', texto: '{12163800} suena parecido, pero su valor de material peligroso es {mp:12163800}, mientras que {47131805} tiene {mp:47131805}. Revisa cuál describe tu producto antes de elegir.' },
     ],
-    notaPeligroso: 'Que el catálogo ponga 0 a estos limpiadores no cambia lo que diga la hoja de seguridad. El SAT señala que clasificar la sustancia es responsabilidad de quien la carga o la envía.',
+    notaPeligroso: 'Que el catálogo ponga 0 a los limpiadores de la tabla no cambia lo que diga la hoja de seguridad. El SAT señala que clasificar la sustancia es responsabilidad de quien la carga o la envía.',
     ejemplos: ['LIMPIADOR DE PISOS', 'CLORO BLANQUEADOR', 'DESINFECTANTES PARA USO DOMÉSTICO'],
     relacionadas: ['productos-quimicos', 'papel-y-carton', 'alimentos-y-abarrotes'],
   },
@@ -223,6 +231,7 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
       { titulo: 'Aceites, grasas y fluidos', claves: ['15121501', '15121508', '15121504', '15121509', '15121520', '15121902', '15121807'] },
     ],
     confusiones: [
+      { titulo: 'Anticongelante o refrigerante', texto: '{15121807} tiene valor {mp:15121807} en material peligroso. {25174004}, entre las autopartes, tiene {mp:25174004}. Lee qué dice la etiqueta, porque cambia lo que debe llevar el XML.' },
       { titulo: 'Gasolina regular o premium', texto: 'El límite es de 91 octanos: menos es {15101514}; 91 o más es {15101515}.' },
       { titulo: 'Gas LP o gas natural', texto: 'El gas LP es {15111510}, con valor {mp:15111510}. El gas natural es {15111512}, con valor {mp:15111512}, y ahí el atributo se declara según el producto.' },
       { titulo: 'Diésel o combustóleo', texto: '{15101505} tiene valor {mp:15101505}. El combustóleo aparece junto a los aceites combustibles residuales, {15101702}, con valor {mp:15101702}.' },
@@ -240,16 +249,17 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     titulo: 'Clave SAT de refacciones y autopartes para Carta Porte',
     descripcion: 'Claves c_ClaveProdServCP para amortiguadores, balatas, filtros, embragues, faros, espejos y otras refacciones de auto y camión.',
     h1: 'Clave SAT de refacciones y autopartes para Carta Porte',
-    intro: 'No hay una sola clave para «refacciones»: cada pieza tiene la suya. Los amortiguadores de camión son {25172003} y las balatas de disco están en {25171708}.',
+    intro: 'No hay una sola clave para «refacciones»: cada pieza tiene la suya. Los amortiguadores de camión son {25172003} y «balatas» es palabra similar de {25171708}.',
     grupos: [
-      { titulo: 'Frenos y suspensión', claves: ['25171708', '25171707', '25171712', '25172003', '25172004', '25172009'] },
+      { titulo: 'Frenos y suspensión', claves: ['25171708', '25171713', '25171707', '25171712', '25172003', '25172004', '25172009'] },
       { titulo: 'Motor y transmisión', claves: ['26111901', '26101732', '26101302', '25174002', '25173817'] },
       { titulo: 'Filtros', claves: ['40161504', '40161505', '40161513'] },
       { titulo: 'Carrocería y luces', claves: ['25172907', '25172908', '25172604', '25172301'] },
     ],
     confusiones: [
-      { titulo: 'Pieza para camión o para automóvil', texto: 'Varias claves separan el vehículo: {25172003} y {25172004} son distintas. Revisa para qué unidad es la pieza.' },
-      { titulo: 'Filtros', texto: 'Los de motor no están con las autopartes, sino con los filtros en general: {40161504}, {40161505} y {40161513}. Es fácil intercambiarlas porque solo cambian los últimos dígitos.' },
+      { titulo: 'Balatas o pastillas', texto: '«Balatas» es palabra similar de {25171708}. «Pastillas de freno de disco» lo es de {25171713}, que describe mejor la pieza suelta. Para freno de tambor están las zapatas, {25171712}.' },
+      { titulo: 'Pieza para camión o para automóvil', texto: 'Varias claves separan el vehículo: {25172003} y {25172004} son distintas. Si no sabes para qué unidad es, «amortiguadores» también es palabra similar de {25172011}.' },
+      { titulo: 'Filtros', texto: 'Los de motor no están con las autopartes, sino con los filtros en general: {40161504}, {40161505} y {40161513}. Es fácil intercambiarlas porque solo cambian los últimos dígitos. «Filtros de aceite» aparece también como palabra similar de {26101726}, que es otra pieza.' },
       { titulo: 'Clave de grupo o clave de pieza', texto: '«Refacciones automotrices o autopartes» es palabra similar de muchas claves terminadas en 00, como {25171700} y {25172000}. Si conoces la pieza, busca su clave específica dentro del grupo.' },
     ],
     notaPeligroso: 'La mayoría de las piezas tiene 0, pero hay excepciones que se pasan por alto: los radiadores ({=25174002}) tienen {mp:25174002} y las baterías para vehículos ({=26111703}) tienen {mp:26111703}.',
@@ -263,11 +273,11 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'Las llantas de camión son {25172503} y las de auto o camioneta son {25172504}. Los rines van aparte.',
     grupos: [
       { titulo: 'Llantas', claves: ['25172503', '25172504', '25172512', '25172505', '25202205'] },
-      { titulo: 'Neumáticos', claves: ['25172509', '25172502', '25172506'] },
+      { titulo: 'Neumáticos y cámaras', claves: ['25172500', '25172509', '25172502', '25172506'] },
       { titulo: 'Rines y accesorios', claves: ['25171903', '25171901', '25171905', '25172511'] },
     ],
     confusiones: [
-      { titulo: 'Llanta o neumático', texto: 'El catálogo separa {25172503} de {25172509}: la segunda habla del neumático «para llantas». Si vendes la llanta completa para camión, la primera la nombra de forma directa.' },
+      { titulo: 'Llanta o neumático', texto: 'El catálogo separa {25172503} de {25172509}: la segunda habla del neumático «para llantas». Si vendes la llanta completa para camión, la primera la nombra de forma directa. Las cámaras solo se mencionan en la clave de grupo, {25172500}.' },
       { titulo: 'Camión o camioneta', texto: 'Las camionetas están junto con los automóviles en {25172504}. La clave de camión dice «camiones pesados».' },
       { titulo: 'Rin o llanta', texto: '{25171903} y {25171901} son los rines. Si trasladas la rueda armada, decide según el producto que facturas.' },
     ],
@@ -297,16 +307,17 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     titulo: 'Clave SAT de alimentos y abarrotes para Carta Porte',
     descripcion: 'Claves c_ClaveProdServCP para azúcar, aceite, harina, pasta, galletas, frijol, café, salsas, botanas y otros abarrotes.',
     h1: 'Clave SAT de alimentos y abarrotes para Carta Porte',
-    intro: 'Un camión de abarrotes lleva muchas claves, una por tipo de producto. El azúcar es {50161509}, el aceite comestible es {50151513} y la pasta es {50192901}.',
+    intro: 'Un camión de abarrotes lleva muchas claves, una por tipo de producto. El azúcar morena es {50161509}, el aceite comestible es {50151513} y la pasta es {50192901}.',
     grupos: [
-      { titulo: 'Básicos', claves: ['50161509', '50151513', '50221303', '50221101', '50401800', '50171551', '50192901'] },
+      { titulo: 'Básicos', claves: ['50161509', '50161510', '50151513', '50221002', '50221303', '50221101', '50401800', '50171551', '50192901'] },
       { titulo: 'Panadería, dulces y botanas', claves: ['50181905', '50181903', '50181901', '50161511', '50192109'] },
       { titulo: 'Café, salsas y sopas', claves: ['50201706', '50201709', '50171830', '50191500'] },
       { titulo: 'Enlatados', claves: ['50121538', '50467007'] },
     ],
     confusiones: [
+      { titulo: 'Harina', texto: '{50221002} es la clave general. La fécula de maíz (maicena) es palabra similar de {50221303}. Ninguna dice «harina de trigo».' },
       { titulo: 'Atún enlatado', texto: 'El catálogo lo ofrece como palabra similar de {50121538}, con valor {mp:50121538} en material peligroso, y también existe {50467007}, con valor {mp:50467007}, en el mismo grupo que los kimchis enlatados. Compara las dos antes de elegir y, si usas la primera, declara el atributo.' },
-      { titulo: 'Azúcar o confitería', texto: '{50161509} es el azúcar como ingrediente. {50161814} es para productos de confitería.' },
+      { titulo: 'Azúcar o confitería', texto: 'La moscabada o morena es palabra similar de {50161509}. La refinada lo es de {50161510}, aunque la descripción hable de endulzantes artificiales. {50161814} es para productos de confitería.' },
       { titulo: 'Aceite comestible o lubricante', texto: 'El de cocina empieza con 5015. Los que empiezan con 1512, como {15121501}, son lubricantes.' },
     ],
     ejemplos: ['GALLETAS DE DULCE', 'ACEITE VEGETAL COMESTIBLE', 'SAL DE MESA'],
@@ -319,10 +330,10 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     intro: 'El catálogo tiene miles de claves de frutas y verduras, muchas por variedad. Si no conoces la variedad, cada producto tiene una clave general: {50401700}, {50406500} (jitomate) o {50304100}, por ejemplo.',
     grupos: [
       { titulo: 'Frutas', claves: ['50401700', '50304100', '50304200', '50301700', '50304500', '50305000', '50301500', '50305100', '50305600', '50306700', '50304600'] },
-      { titulo: 'Verduras', claves: ['50406500', '50405300', '50405700', '50405600', '50405625', '50402500', '50404600', '50403900', '50402000', '50403800', '50403200', '50407000'] },
+      { titulo: 'Verduras', claves: ['50406500', '50405104', '50405300', '50405700', '50405600', '50405625', '50402500', '50404600', '50403900', '50402000', '50403800', '50403200', '50407000'] },
     ],
     confusiones: [
-      { titulo: 'Jitomate y tomate verde', texto: 'El catálogo dice «tomate» y pone «jitomate» como palabra similar en {50406500}. El tomate verde aparece como palabra similar de {50406511}.' },
+      { titulo: 'Jitomate y tomate verde', texto: 'El catálogo dice «tomate» y pone «jitomate» como palabra similar en {50406500}. Para el tomate verde de cáscara, el de las salsas, hay clave propia: {50405104}. {50406511} está dentro del grupo del jitomate, aunque su palabra similar sea «tomate verde».' },
       { titulo: 'Limón o lima', texto: '{50304100} y {50304200} son grupos distintos. Revisa las variedades de cada uno si tu producto no es claro.' },
       { titulo: 'Plátano o plátano macho', texto: 'El plátano común está en {50301700}, que lo tiene como palabra similar. {50307025} se refiere al plátano macho.' },
       { titulo: 'Fresco, orgánico, seco, congelado o enlatado', texto: 'Cada presentación cambia los dígitos. Las fresas frescas son {50306700}, las orgánicas {50316700} y las congeladas {50346700}.' },
@@ -339,11 +350,11 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     grupos: [
       { titulo: 'Carne y aves', claves: ['50111513', '50111516', '50111514', '50111515', '50111520', '50112005', '50112009'] },
       { titulo: 'Pescado y mariscos', claves: ['50121539', '50121537', '50121538', '50121611', '50121612'] },
-      { titulo: 'Lácteos y huevo', claves: ['50131701', '50131702', '50131704', '50131801', '50131802', '50131612'] },
+      { titulo: 'Lácteos y huevo', claves: ['50131706', '50131701', '50131702', '50131704', '50131801', '50131802', '50131612'] },
     ],
     confusiones: [
       { titulo: 'Mínimamente procesada o procesada', texto: '{50111513} y {50112004} se parecen, pero la segunda es carne procesada. Después revisa si lleva aditivos, porque eso cambia de nuevo la clave.' },
-      { titulo: 'Leche fresca, de anaquel o en polvo', texto: 'El catálogo usa «de estante» para lo que no necesita refrigeración: {50131702}. La fresca va en {50131701} y la de polvo en {50131704}.' },
+      { titulo: 'Leche fresca, de anaquel o en polvo', texto: 'La leche fresca está en una clave con un nombre raro: {50131706}. Aunque la descripción diga «Lactosa», sus palabras similares son leche fresca, leche de vaca y leche cruda. {50131701} es para crema, yogurt y suero de mantequilla. La condensada, la evaporada y la saborizada están en {50131702}, y la de polvo en {50131704}.' },
       { titulo: 'Pollo vivo o en canal', texto: 'El pollo vivo es {10101601}, en el segmento de animales, no en el de alimentos.' },
     ],
     notaPeligroso: 'Aunque parezca raro, las claves de pescado de esta tabla tienen el valor {mp:50121539}. Si el producto no es peligroso, el atributo va con No, pero tiene que ir. Los mariscos tienen {mp:50121611} y no lo llevan.',
@@ -397,6 +408,8 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
       { titulo: 'Oficina', claves: ['56101703', '56101702', '56112104', '56112103', '56112102'] },
     ],
     confusiones: [
+      { titulo: 'Vitrina o alacena', texto: 'Las dos son palabras similares de {56101530}, pero la vitrina tiene además clave propia: {56101705}.' },
+      { titulo: 'Clóset o ropero', texto: '«Clóset» y «roperos» son palabras similares de {56101509}, entre los muebles. También existe {30161806}, en el grupo de ebanistería de los materiales de construcción.' },
       { titulo: 'Muebles en general', texto: '{56101500} es la clave general. Úsala cuando ninguna específica describa el mueble; para un colchón o una cama hay claves más precisas.' },
       { titulo: 'Colchón, colchón inflable o funda', texto: '{56101508} es el colchón para dormir, {49121507} es el de aire para acampar y {52121504} es la funda.' },
       { titulo: 'Mesa de comedor o mueble de comedor', texto: '{56101543} es la mesa. {56101538} incluye el bufete y el mueble auxiliar.' },
@@ -449,9 +462,10 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     grupos: [
       { titulo: 'Cómputo', claves: ['43211507', '43211508', '43211503', '43211509', '43211501', '43211902', '43212105', '43212110'] },
       { titulo: 'Telefonía', claves: ['43191501', '43191504', '43191511', '43191600'] },
-      { titulo: 'Audio y video', claves: ['52161505', '52161512', '52161514', '52161525'] },
+      { titulo: 'Audio y video', claves: ['52161505', '52161512', '43211607', '52161514', '52161525'] },
     ],
     confusiones: [
+      { titulo: 'Bocina o bocina de computadora', texto: '«Bocina para computadora» es palabra similar de {43211607}. Para las demás está {52161512}.' },
       { titulo: 'Laptop: dos claves posibles', texto: '«Laptop» es palabra similar de {43211508}, y también existe {43211503}. Las dos tienen valor {mp:43211508} en material peligroso. Elige una y úsala siempre para el mismo artículo.' },
       { titulo: 'Televisor o monitor', texto: 'El televisor está en aparatos para el hogar, {52161505}; el monitor de computadora es {43211902}.' },
       { titulo: 'Equipo o batería suelta', texto: 'Si trasladas baterías de repuesto por separado, son {26111711} u otra clave de baterías, con valor {mp:26111711}.' },
@@ -491,12 +505,12 @@ export const CONTENIDO: Record<SlugCarga, Carga> = {
     grupos: [
       { titulo: 'Fertilizantes', claves: ['10171601', '10171602', '10171603', '10171605', '10171608', '10171600'] },
       { titulo: 'Abonos orgánicos', claves: ['10171501', '10171504', '10171506', '10171505'] },
-      { titulo: 'Plaguicidas', claves: ['10171700', '10171702', '10191509', '10191506'] },
+      { titulo: 'Plaguicidas', claves: ['10171700', '10171701', '10171702', '10191509', '10191506'] },
       { titulo: 'Semillas', claves: ['10151600', '10151500', '10151700'] },
     ],
     confusiones: [
       { titulo: 'Urea', texto: 'Buscar «urea» lleva a claves de plástico, como {13101904}, y de resina, como {13111027}. Como fertilizante, la urea aporta nitrógeno: revisa {10171601}.' },
-      { titulo: 'Orgánico o químico', texto: 'El humus, {10171506}, tiene valor {mp:10171506}. Los químicos, como {10171601}, tienen {mp:10171601}. El abono genérico, {10171504}, también tiene {mp:10171504}.' },
+      { titulo: 'Orgánico o químico', texto: 'El humus, {10171506}, tiene valor {mp:10171506}. Los químicos, como {10171601}, tienen {mp:10171601}. El abono genérico, {10171504}, también tiene {mp:10171504}. «Abono orgánico para tierra» es palabra similar de {11131603}, con valor {mp:11131603}; el estiércol y el guano son {10171501}.' },
       { titulo: 'Herbicida, fungicida o insecticida', texto: 'Los dos primeros empiezan con 101717; el insecticida, {10191509}, está con los repelentes de plagas.' },
     ],
     regla: {
