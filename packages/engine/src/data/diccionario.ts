@@ -102,6 +102,9 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['banda', 'correa'], n: 'elastic|transportadora|de lija|mascota|perro|reloj', r: [['freno', '25171725']], d: ['26111801', '26101721'] },
   { k: ['termostato'], d: ['41112209'] },
   { k: ['clutch', 'embrague'], r: [['kit', '26112004'], ['disco|plato', '26112003']], d: ['26111901', '26112000'] },
+  // La medida dice de qué es: «205/55 R16» es de auto; «11R22.5» y «R17.5», de camión.
+  { k: ['llanta', 'neumatico'], n: '^(?!.*\\bmoto(?:s|cicleta|neta)?\\b)', d: ['25172512'] },
+  { k: ['llanta', 'neumatico'], n: '^(?!.*(?:\\bautos?\\b|automovil|sedan|camioneta|pick ?up|\\bsuv\\b|\\br ?1[2-8]\\b(?!\\.5)))', d: ['25172504', '25172502'] },
   { k: ['llanta', 'neumatico'], d: ['25172503', '25172509'] },
   { k: ['rin'], d: ['25171903'] },
   { k: ['eje'], r: [['^tapa|tapa (de |para )?eje', '31171524']], d: ['25173802', '25173800'] },

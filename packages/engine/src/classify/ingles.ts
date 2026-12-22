@@ -25,7 +25,7 @@ soap:jabon shampoo:champu detergent:detergente bleach:blanqueador towel:toalla t
 paper:papel cardboard:carton label:etiqueta tape:cinta glue:adhesivo adhesive:adhesivo book:libro notebook:cuaderno pencil:lapiz pen:boligrafo ink:tinta toner:toner
 medicine:medicamento syringe:jeringa syringes:jeringas gauze:gasa bandage:venda mask:mascarilla wheelchair:silla thermometer:termometro ointment:unguento vaccine:vacuna
 fertilizer:fertilizante pesticide:pesticida herbicide:herbicida resin:resina rubber:caucho acid:acido solvent:solvente seed:semilla seeds:semillas
-computer:computador laptop:computador printer:impresora keyboard:teclado monitor:monitor phone:telefono television:televisor refrigerator:refrigerador freezer:congelador oven:horno stove:estufa fan:ventilador heater:calentador microwave:microondas
+computer:computador laptop:laptop printer:impresora keyboard:teclado monitor:monitor phone:telefono television:televisor refrigerator:refrigerador freezer:congelador oven:horno stove:estufa fan:ventilador heater:calentador microwave:microondas
 food:alimento foods:alimentos snack:botana snacks:botanas chips:papas_fritas nuts:nueces almond:almendra almonds:almendras peanut:cacahuate peanuts:cacahuates honey:miel vinegar:vinagre noodles:fideos pasta:pasta oats:avena yogurt:yogurt cream:crema ham:jamon bacon:tocino sausage:salchicha turkey:pavo lamb:cordero salmon:salmon tuna:atun tilapia:tilapia lobster:langosta crab:cangrejo squid:calamar
 lime:limon limes:limones lemons:limones mangoes:mangos mangos:mangos watermelon:sandia melon:melon papaya:papaya peach:durazno peaches:duraznos pear:pera pears:peras oranges:naranjas bananas:platanos cucumber:pepino cucumbers:pepinos pepper:pimiento peppers:pimientos broccoli:brocoli cabbage:repollo spinach:espinaca celery:apio cilantro:cilantro squash:calabaza carrots:zanahorias mushrooms:champinones vegetables:verduras fruit:fruta flower:flor flowers:flores roses:rosas
 soda:refresco drink:bebida drinks:bebidas beverage:bebida beverages:bebidas liquor:licor spirits:licor whiskey:whisky
@@ -100,7 +100,7 @@ const leerGlosario = (s: string) => new Map(s.trim().split(/\s+/).map((p) => p.s
 const NOMBRE = leerGlosario(NOMBRES);
 const ADJETIVO = leerGlosario(ADJETIVOS);
 /** Se escriben igual en los dos idiomas: no prueban que el texto esté en inglés. */
-const IGUALES: ReadonlySet<string> = new Set('cables mangos tilapia salmon papaya melon alfalfa urea argon alcohol thinner router tablet laptops yogurt pasta cilantro shorts perfume sensor cable diesel sofa mango chocolate cereal monitor toner motor natural dental kraft bond latex base metal gas total'.split(' '));
+const IGUALES: ReadonlySet<string> = new Set('cables mangos tilapia salmon papaya melon alfalfa urea argon alcohol thinner router tablet laptop laptops yogurt pasta cilantro shorts perfume sensor cable diesel sofa mango chocolate cereal monitor toner motor natural dental kraft bond latex base metal gas total'.split(' '));
 const CORTE = /\b(?:for|with|of|from|and|in|w)\b/;
 
 /**

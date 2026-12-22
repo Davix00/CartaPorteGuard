@@ -62,6 +62,13 @@ const CASOS: [texto: string, claves: string][] = [
   ['soldadura 6013 1/8', '23271810'],
   ['tabla roca 1/2', '30161503 30161509'],
   ['raid mata moscas', '10191509'],
+  ['llanta 205/55 r16', '25172504'],
+  ['llanta 11r22.5', '25172503'],
+  ['llanta 235/75r17.5', '25172503'],
+  ['caja de carton', '24121503'],
+  ['chile jalapeño', '50405625'],
+  ['chiles jalapeños lata 220 g', '50171901'],
+  ['estiercol de vaca', '10171501'],
   ['fabuloso lavanda 5 l', '47131805 47131801'],
   ['polipasto de cadena 1 ton', '24101600'],
 ];
