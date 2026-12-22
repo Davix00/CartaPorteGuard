@@ -153,7 +153,7 @@ const escudo = readFileSync(join(PUBLICO, 'favicon.svg'), 'utf8').trim();
 const [nombreA, nombreB] = MARCA.partes;
 // «sin sustos» en coral, si el lema lo trae.
 const lema = escaparHtml(MARCA.subtitulo).replace(/(sin sustos)$/, '<em>$1</em>');
-const valores = { TOKENS: tokens, MANCHAS: manchas, ESCUDO: escudo, NOMBRE_A: escaparHtml(nombreA), NOMBRE_B: escaparHtml(nombreB), LEMA: lema };
+const valores = { TOKENS: tokens, MANCHAS: manchas, ESCUDO: escudo, NOMBRE_A: escaparHtml(nombreA), NOMBRE_B: escaparHtml(nombreB), LEMA: lema, COMPAT: String(MARCA.imagenEjemplo.compat) };
 
 const tmp = mkdtempSync(join(tmpdir(), 'ccp-og-'));
 try {

@@ -27,8 +27,10 @@ export const MARCA = {
   verificacionGoogle: '_LIeCeKvyPTaMlVvHADgMcNh6lSfPHNj9-Zp_NeSltI',
   /** Imagen para compartir: public/og.png (se genera con `npm run og`, ver scripts/og/generar.ts). */
   imagen: { ruta: '/og.png', ancho: 1200, alto: 627 },
+  /** Lo que muestra la imagen: debe ser lo que da el motor (lo revisa compartir.test.ts). */
+  imagenEjemplo: { texto: 'AMORTIGUADOR DELANTERO', clave: '25172003', compat: 93 },
   imagenAlt:
-    'CartaPorteGuard: clave sugerida 25172003, Amortiguadores para camiones, con 99 % de compatibilidad. Clasifica, valida y timbra sin sustos.',
+    'CartaPorteGuard: clave sugerida 25172003, Amortiguadores para camiones, con 93 % de compatibilidad. Clasifica, valida y timbra sin sustos.',
   autor: 'David Galavíz García',
   anio: 2026,
   portafolio: 'https://www.davidgalaviz.com',

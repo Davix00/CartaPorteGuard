@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { Clasificador, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
 import { describe, expect, it } from 'vitest';
 import { MARCA, MARCADORES_HTML } from './marca.ts';
 
@@ -48,6 +49,14 @@ describe('vista previa al compartir (index.html)', () => {
 });
 
 describe('imágenes de public/ (npm run og)', () => {
+  it('el ejemplo de la imagen es lo que da el motor (si falla: corrige marca.ts y corre npm run og)', () => {
+    const datos = <T>(archivo: string) => JSON.parse(readFileSync(new URL(`../../public/data/${archivo}`, import.meta.url), 'utf8')) as T;
+    const { texto, clave, compat } = MARCA.imagenEjemplo;
+    const primera = new Clasificador(datos<FilaCatalogo[]>('catalogo.json'), datos<EntradaDiccionario[]>('diccionario.json')).classify(texto, 8).list[0];
+    expect([primera?.code, primera?.score]).toEqual([clave, compat]);
+    expect(MARCA.imagenAlt).toContain(`${clave}, ${primera?.desc}, con ${compat} %`);
+  });
+
   it('og.png mide lo que declara index.html y pesa menos de 1 MB', () => {
     const og = medidasPng('og.png');
     expect([og.ancho, og.alto]).toEqual([MARCA.imagen.ancho, MARCA.imagen.alto]);
