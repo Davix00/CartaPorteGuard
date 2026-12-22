@@ -117,7 +117,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['shelac', 'shellac', 'barniz', 'laca'], d: ['31211707', '31211705'] },
   { k: ['libreta', 'cuaderno', 'block'], n: '\\bblocks?\\b.*(?:concreto|cemento|hueco|macizo|construccion|motor)', d: ['14111514'] },
   { k: ['nota adhesiva', 'post it'], d: ['14111530'] },
-  { k: ['papel'], n: 'aluminio|lija|tapiz', r: [['bond|fotocopia|impresora', '14111507'], ['kraft|estraza', '14121600']], d: ['14111500'] },
+  { k: ['papel'], n: 'aluminio|lija|tapiz', r: [['bond|fotocopia|impresora', '14111507'], ['kraft', '60121124'], ['estraza', '14121600']], d: ['14111500'] },
   // --- Seguridad industrial / EPP ---
   { k: ['linea vida', 'salvavida'], r: [['autoretract|autorretract|retractil|auto retract', '46182305']], d: ['46182302', '46182305', '46182314'] },
   { k: ['acollador'], r: [['autoretract|autorretract|retractil', '46182305']], d: ['46182302'] },
@@ -129,7 +129,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['lente seguridad', 'lente protector', 'lente sol', 'gafa', 'goggle', 'anteojo', 'monogoggle'], r: [['\\bsol\\b|polariz', '42142905'], ['natacion|nadar|buceo', '49141606'], ['graduad|para leer|lectura', '42142901']], d: ['46181802', '46181804'] },
   { k: ['careta'], r: [['soldar|soldadura|soldador|electronica', '46181703']], d: ['46181702'] },
   { k: ['tapon auditivo', 'tapon oido', 'orejera', 'protector auditivo', 'tapaoido'], r: [['orejera|tapaoido|diadema', '46181902']], d: ['46181901', '46181902'] },
-  { k: ['respirador', 'mascarilla', 'cubreboca', 'mascara gas'], n: ' ml|gr\\b|colageno|facial|hidrat|arcilla|crema|tela|algodon|nino', r: [['cartucho|filtro', '46182005']], d: ['46182002', '46182001'] },
+  { k: ['respirador', 'mascarilla', 'cubreboca', 'mascara gas'], n: ' ml|gr\\b|colageno|facial|hidrat|arcilla|crema|tela|algodon|nino', r: [['tricapa|3 capas|quirurg|termosellado|plisad', '42131606'], ['cartucho|filtro', '46182005']], d: ['46182002', '46182001'] },
   { k: ['cartucho respirador', 'filtro respirador'], d: ['46182005'] },
   { k: ['chaleco'], r: [['salvavida', '46161604']], d: ['46181507'] },
   { k: ['bota'], d: ['46181604', '46181611'] },

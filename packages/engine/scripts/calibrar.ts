@@ -4,15 +4,15 @@
  *   CCP_BANCO="a.csv,b.csv" node packages/engine/scripts/calibrar.ts
  *
  * Usa solo la parte de ajuste (ver banco.ts) y omite las claves esperadas
- * discutibles, para no enseñarle que una clave más precisa es un error. Cada
- * categoría pesa lo mismo. Imprime los coeficientes para pegarlos a mano.
+ * discutibles, para no enseñarle que una clave más precisa es un error. El
+ * texto real (test/texto-real.csv) siempre entra y pesa la mitad. Imprime los coeficientes para pegarlos a mano.
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { senales, type Puntuada } from '../src/classify/calibracion.ts';
-import { Clasificador, type Candidato, type EntradaDiccionario, type FilaCatalogo } from '../src/index.ts';
-import { dudosa, leerCsv, parteDe } from './banco.ts';
+import { Clasificador, type EntradaDiccionario, type FilaCatalogo } from '../src/index.ts';
+import { dudosa, filaBanco, leerCsv, NINGUNA, parteDeFila } from './banco.ts';
 
 const datos = join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/public/data');
 const json = <T,>(f: string) => JSON.parse(readFileSync(join(datos, f), 'utf8')) as T;
@@ -20,30 +20,32 @@ const catalogo = json<FilaCatalogo[]>('catalogo.json');
 const desc = new Map(catalogo.map((f) => [f[0], f[1]]));
 const motor = new Clasificador(catalogo, json<EntradaDiccionario[]>('diccionario.json'));
 
-const total = (c: Candidato) => Object.values(c.parts).reduce((a, x) => a + x, 0);
-const puntuada = (c: Candidato): Puntuada => ({ parts: c.parts, total: total(c), igual: c.parts.L === 30 && c.parts.C === 10 });
-
 const X: number[][] = [];
 const Y: number[] = [];
 const W: number[] = [];
 const cat: string[] = [];
 const otras: { p: number; d: number; ok: number }[][] = [];
-for (const ruta of (process.env.CCP_BANCO ?? '').split(/[,;]/).filter(Boolean))
+const real = join(dirname(fileURLToPath(import.meta.url)), '../test/texto-real.csv');
+for (const ruta of [real, ...(process.env.CCP_BANCO ?? '').split(/[,;]/).filter(Boolean)])
   for (const r of leerCsv(readFileSync(ruta, 'utf8'))) {
-    const esperada = r.clave_esperada ?? '';
-    if (!esperada || parteDe(esperada) !== 'ajuste') continue;
-    const texto = r.descripcion ?? '';
-    const lista = motor.classify(texto, 8).list;
-    const a = lista[0];
-    if (!a || texto.trim() === a.desc || dudosa({ descripcion: texto, esperada, top: lista }, motor, (c) => desc.get(c) ?? '')) continue;
-    X.push(senales(puntuada(a), lista[1] && puntuada(lista[1])));
-    Y.push(a.code === esperada ? 1 : 0);
-    cat.push(r.categoria ?? 'general');
-    otras.push(lista.slice(1, 3).map((c) => ({ p: 0, d: total(a) - total(c), ok: c.code === esperada ? 1 : 0 })));
+    const f = filaBanco(r);
+    // Lo que no tiene clave ya lo limitan los topes; el primer lote se escribió junto con el vocabulario y sale casi perfecto.
+    if (!f.esperada || f.esperada === NINGUNA || parteDeFila(f) !== 'ajuste' || r.grupo === 'texto_real') continue;
+    let lecturas: readonly Puntuada[] = [];
+    const { list } = motor.classify(f.descripcion, 8, undefined, undefined, (l) => (lecturas = l));
+    const a = list[0];
+    const pa = lecturas[0];
+    if (!a || !pa || pa.igual || pa.sinNombre || (pa.tope ?? 1) < 1) continue;
+    if (ruta !== real && dudosa({ descripcion: f.descripcion, esperada: f.esperada, top: list }, motor, (c) => desc.get(c) ?? '')) continue;
+    X.push(senales(pa, lecturas[1]));
+    Y.push(f.validas.includes(a.code) ? 1 : 0);
+    cat.push(ruta === real ? 'texto real' : (r.categoria ?? 'general'));
+    otras.push(list.slice(1, 3).map((c, k) => ({ p: 0, d: pa.total - (lecturas[k + 1] as Puntuada).total, ok: f.validas.includes(c.code) ? 1 : 0 })));
   }
 const porCat = new Map<string, number>();
 for (const c of cat) porCat.set(c, (porCat.get(c) ?? 0) + 1);
-for (const c of cat) W.push(X.length / porCat.size / (porCat.get(c) as number));
+// El texto real pesa la mitad: es lo que escribe la gente. El resto se reparte por igual entre categorías.
+for (const c of cat) W.push(((c === 'texto real' ? 0.5 : 0.5 / (porCat.size - 1)) * X.length) / (porCat.get(c) as number));
 
 // Descenso de gradiente con regularización L2 suave; las señales están entre 0 y 1.3.
 const b = new Array<number>(X[0]?.length ?? 0).fill(0);

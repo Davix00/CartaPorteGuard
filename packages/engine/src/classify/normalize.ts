@@ -113,3 +113,22 @@ export function toks(s: unknown, keepBrands = false): string[] {
   }
   return out;
 }
+
+const UNIDAD = '(?:tons?|toneladas?|kgs?|kilos?|grs?|gramos|mg|mcg|lbs?|libras|oz|onzas|lts?|l|litros?|ml|gal|galon(?:es)?|cms?|mts?|metros|mm|pulg(?:adas)?|pzas?|piezas|pares|hojas|rollos|sobres|hp|kva|kw|volts?|watts?|btu)';
+const MEDIDAS: readonly [RegExp, string][] = [
+  // «LAMINA CAL 26», «CABLE CALIBRE 12»: calibre. «CAL 25 KG» o «CAL» al inicio es cal.
+  [new RegExp(`(\\S\\s+)cal(?:ibre|ib)?\\b[.:]?\\s*#?\\d+(?:[./]\\d+)?(?!\\s*${UNIDAD}\\b|[\\d./])`, 'g'), '$1 '],
+  // «CUBETA 19 L ACEITE», «TAMBOR DE 200 L DE DIESEL»: el envase con su medida va antes del producto.
+  [new RegExp(`^\\s*(?:caja|bolsa|bulto|costal|saco|paquete|tambor|tambo|cubeta|porron|garrafa|bidon|lata|frasco|botella|bote)\\s+(?:de\\s+)?\\d+(?:[.,]\\d+)?\\s*${UNIDAD}\\s+(?:de\\s+|con\\s+)?(?!plastic|metal|acero|carton|vidrio|lamina|cap|tapa)(?=[a-z]{3})`), ''],
+  // «CAJA C/12», «PAQ 6», «CAJA 10 KG», «TAMBOR DE 200 L»: cómo viene empacado (salvo al inicio, donde puede ser el artículo).
+  [new RegExp(`(?<!\\b(?:en|o|y|de|para|con)\\s+)(?<=\\S\\s+)()(?:caja|cja|bolsa|bulto|costal|saco|paquete|paq|tambor|tambo|cubeta|porron|garrafa|lata|frasco|botella|bote|ibc|tetra|pipa)\\s+(?:de\\s+|con\\s+|c\\/\\s*)?\\d+(?:[.,]\\d+)?\\s*${UNIDAD}?\\b`, 'g'), '$1 '],
+  // «1 TON», «24 PZAS», «10 PARES».
+  [new RegExp(`\\b\\d+(?:[.,]\\d+)?\\s*${UNIDAD}\\b`, 'g'), ' '],
+];
+
+/** Quita del texto plegado las medidas, el calibre y el empaque con su cantidad: dicen cuánto es, no qué es. */
+export function sinMedidas(texto: string): string {
+  let t = texto;
+  for (const [re, por] of MEDIDAS) t = t.replace(re, por);
+  return t.trim() ? t : texto;
+}
