@@ -24,7 +24,7 @@ export const MARCA = {
    * Código de Google Search Console (método «Etiqueta HTML»): solo el valor de `content`.
    * Vacío no agrega nada. Con el método «Archivo HTML», pon el archivo google….html en public/.
    */
-  verificacionGoogle: '',
+  verificacionGoogle: '_LIeCeKvyPTaMlVvHADgMcNh6lSfPHNj9-Zp_NeSltI',
   /** Imagen para compartir: public/og.png (se genera con `npm run og`, ver scripts/og/generar.ts). */
   imagen: { ruta: '/og.png', ancho: 1200, alto: 627 },
   imagenAlt:
