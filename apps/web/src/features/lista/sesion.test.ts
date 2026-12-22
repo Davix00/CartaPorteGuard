@@ -475,7 +475,7 @@ describe('salida', () => {
     expect(libro.SheetNames).toEqual(['Validación']);
     const ws = libro.Sheets['Validación'] as XLSX.WorkSheet;
     const filas = XLSX.utils.sheet_to_json<Record<string, unknown>>(ws, { raw: false });
-    expect(filas[1]).toMatchObject({ Fila: '3', Descripción: 'FILTRO DE ACEITE', 'Clave actual': '40161505', 'Compatibilidad actual': '72%', 'Clave corregida': '40161504', Estado: 'Clave correcta' });
+    expect(filas[1]).toMatchObject({ Fila: '3', Descripción: 'FILTRO DE ACEITE', 'Clave actual': '40161505', 'Compatibilidad actual': '1%', 'Clave corregida': '40161504', Estado: 'Clave correcta' });
     expect(String(filas[1]?.Observaciones)).toContain('Cambiaste la clave 40161505 por 40161504.');
     expect(ws['!autofilter']).toBeDefined();
     expect(NOMBRE_EXCEL).toBe('validacion-claves-carta-porte.xlsx');
@@ -488,7 +488,7 @@ describe('salida', () => {
     const lineas = tsv.split('\r\n');
     expect(lineas).toHaveLength(FILAS_EJEMPLO.length + 1);
     expect(lineas[0]?.split('\t')[0]).toBe('Fila');
-    expect(lineas[1]?.split('\t')).toEqual(expect.arrayContaining(['AMORTIGUADOR DELANTERO', '25172003', '99%', 'Clave correcta']));
+    expect(lineas[1]?.split('\t')).toEqual(expect.arrayContaining(['AMORTIGUADOR DELANTERO', '25172003', '92%', 'Clave correcta']));
     expect(lineas.every((l) => l.split('\t').length === lineas[0]?.split('\t').length)).toBe(true);
   });
 });

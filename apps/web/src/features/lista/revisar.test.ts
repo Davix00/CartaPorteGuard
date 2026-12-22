@@ -13,7 +13,8 @@ const servicio = new ServicioCatalogo(leer<FilaCatalogo[]>('catalogo.json'), lee
 const peligrosos = indexarPeligrosos(leer<DatosPeligrosos>('peligrosos.json'));
 
 const art = (p: Partial<Articulo>): Articulo => ({ id: 0, fila: 2, codigo: '', descripcion: 'PIEZA', clave: '', claveTexto: p.clave ?? '', onu: '', embalaje: '', ...p });
-const cand = (code: string, score: number, mp = '0'): Candidato => ({ code, desc: `Desc ${code}`, sim: '', mp, score, parts: { H: 0, T: 0, C: 0, X: 0, D: 0, P: 0 }, why: [] });
+/** Candidata con `puntos` (por omisión, los mismos que el porcentaje). */
+const cand = (code: string, score: number, mp = '0', puntos = score): Candidato => ({ code, desc: `Desc ${code}`, sim: '', mp, score, puntos, parts: { H: puntos, T: 0, C: 0, X: 0, D: 0, P: 0 }, why: [] });
 
 /** Resultado de lote sintético: `top` y, si hay clave, su posición entre las candidatas. */
 function lote(top: Candidato[], clave?: string, actual?: Candidato | null, existe = true): ResultadoLote {
@@ -45,7 +46,7 @@ describe('revisar (umbrales del original)', () => {
   it('diferencia de 7 puntos → correcta (compatible)', () => {
     const r = revisar(art({ clave: '22222222' }), lote([cand('11111111', 90), cand('22222222', 83)], '22222222'), null);
     expect(r.estado).toBe('correcta');
-    expect(r.observaciones.map((o) => o.texto).join(' ')).toContain('la diferencia es pequeña');
+    expect(r.observaciones.map((o) => o.texto).join(' ')).toContain('queda un poco arriba: compáralas');
   });
 
   it('actual fuera del top 3 con sugerida ≥ 70 % → incorrecta aunque la diferencia sea chica (como el original)', () => {
@@ -59,6 +60,28 @@ describe('revisar (umbrales del original)', () => {
     const r = revisar(art({ clave: '22222222' }), lote([cand('11111111', 68)], '22222222', actual), null);
     expect(r.estado).toBe('dudosa');
     expect(r.observaciones[0]?.texto).toContain('solo tiene 50 %');
+  });
+
+  it('compara puntos, no porcentajes: la segunda siempre tiene un porcentaje bajo', () => {
+    const cerca = revisar(art({ clave: '22222222' }), lote([cand('11111111', 82, '0', 90), cand('22222222', 14, '0', 83)], '22222222'), null);
+    expect(cerca.estado).toBe('correcta');
+    const lejos = revisar(art({ clave: '22222222' }), lote([cand('11111111', 95, '0', 90), cand('22222222', 5, '0', 78)], '22222222'), null);
+    expect(lejos.estado).toBe('incorrecta');
+  });
+
+  it('empate: la clave actual del grupo es correcta y se pide comparar; sin clave, elige la persona', () => {
+    const top = [cand('11111111', 48, '0', 65), cand('22222222', 40, '0', 64)];
+    for (const clave of ['11111111', '22222222']) {
+      const r = revisar(art({ clave }), lote(top, clave), null);
+      expect(r.estado).toBe('correcta');
+      expect(r.observaciones[1]?.texto).toBe('Empatan 11111111 · Desc 11111111 y 22222222 · Desc 22222222: comprueba que la tuya sea la que mejor describe el artículo.');
+    }
+    const f = crearFila(art({}), lote(top), null);
+    expect(f.revision.estado).toBe('sin-clave');
+    expect(f.revision.observaciones[0]?.texto).toContain('elige tú');
+    expect(sugerenciaSegura(f)).toBe(false);
+    // Entre las dos no llegan a 60 %: el empate no la salva.
+    expect(revisar(art({ clave: '11111111' }), lote([cand('11111111', 20, '0', 45), cand('22222222', 18, '0', 44)], '11111111'), null).estado).toBe('dudosa');
   });
 
   it('confianza baja (< 60 %) aunque sea la sugerida → dudosa', () => {

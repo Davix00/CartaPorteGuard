@@ -10,7 +10,8 @@ Escribe la descripción de un artículo y obtén la clave c_ClaveProdServCP, por
 - **Ejemplos** solo con el campo vacío: con texto estorban y, en móvil, empujaban el resultado fuera de la pantalla. En móvil las recientes van en una fila con desplazamiento horizontal.
 - **Elegir otra clave** la vuelve principal (con «Volver a la sugerida»), mueve el foco a su título y desplaza la vista hacia ella. También la **confirma** para esa descripción (ver [`../confirmaciones/README.md`](../confirmaciones/README.md)).
 - **Confirmar esta clave** guarda descripción → clave solo en este navegador; la próxima vez esa clave va primero con «Confirmada por ti» y se puede quitar con «Quitar confirmación». Si una confirmación parecida subió la clave, lo dice la insignia «Parecida a una que confirmaste» y la fila «Tus confirmaciones» de «Por qué esta clave».
-- **Por qué esta clave** va plegado; el encabezado ya dice lo principal en una frase («Es la pieza que leí y el diccionario la recomienda»).
+- **Empates**: si otras claves quedan a menos de 5 puntos de la sugerida, un aviso dice «elige tú» y las ofrece ahí mismo.
+- **Por qué esta clave** explica los puntos, no el porcentaje. Va plegado; el encabezado ya dice lo principal en una frase («Es la pieza que leí y el diccionario la recomienda»).
 - **Material peligroso**: con "0,1" se pregunta «¿Es material peligroso?» (por omisión «No», como el original) y solo con «Sí» aparecen los buscadores de clave ONU y embalaje. Sin texto, el buscador de ONU sugiere materiales que coinciden con las palabras del artículo, sin elegir ninguno. Las clases 1.x (explosivos) llevan advertencia.
 - **Atributos XML**: se muestran tal cual se copian. En Carta Porte 3.1 la clave va en `BienesTransp` (no en `ClaveProdServ`, que es del Concepto del CFDI y usa otro catálogo).
 - Al cambiar de pestaña y volver se conserva la búsqueda, la clave elegida y lo elegido de material peligroso (memoria del módulo, sin almacenamiento).

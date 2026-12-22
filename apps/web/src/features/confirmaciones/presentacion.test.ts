@@ -1,5 +1,5 @@
 /** Regla única de presentación: «Confirmada por ti» solo para la misma descripción. Datos inventados. */
-import { Clasificador, IndiceConfirmaciones, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
+import { Clasificador, empatadas, IndiceConfirmaciones, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
 import { readFileSync } from 'node:fs';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
@@ -65,13 +65,14 @@ describe('ResultadoPrincipal con confirmaciones', () => {
         createElement(ResultadoPrincipal, {
           candidato: c,
           sugerida: c,
-          segunda: r.list[1],
+          empatadas: empatadas(r.list),
           pieza: 'amortiguador',
           diccionario: r.dict,
           correcciones: [],
           confirmadaIgnorada: r.confirmadaIgnorada,
           guardando: false,
           onVolverSugerida: () => {},
+          onElegir: () => {},
           onCopiar: () => {},
           onConfirmar: () => {},
           onQuitarConfirmacion: () => {},

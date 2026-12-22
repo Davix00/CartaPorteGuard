@@ -48,7 +48,7 @@ export function Desglose({ desglose: d, codigo, abierto, onAlternar }: DesgloseP
           >
             <div className="border-t border-line px-5 pt-4 pb-5 sm:px-6 sm:pb-6">
               <p className="text-sm text-ink-muted">
-                Así se calculó la compatibilidad de <span className="font-mono text-ink">{codigo}</span>. Cada punto suma hasta su máximo.
+                Así juntó sus puntos <span className="font-mono text-ink">{codigo}</span>. Cada parte suma hasta su máximo y gana la clave con más puntos.
               </p>
               <ul className="mt-4 grid gap-x-8 gap-y-5 md:grid-cols-2">
                 {d.filas.map((f) => (
@@ -100,12 +100,15 @@ export function Desglose({ desglose: d, codigo, abierto, onAlternar }: DesgloseP
               </ul>
               <div className="mt-5 flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-control bg-surface-2 px-4 py-3">
                 <p className="font-medium text-ink">
-                  Compatibilidad: <span className="tabular-nums">{d.total} %</span>
+                  Total: <span className="tabular-nums">{d.suma} puntos</span>
                 </p>
-                {d.nota ? <p className="text-sm text-ink-muted">{d.nota}</p> : null}
+                <p className="text-sm text-ink-muted">
+                  Compatibilidad: <span className="font-medium text-ink tabular-nums">{d.porcentaje} %</span>
+                </p>
               </div>
               <p className="mt-3 text-xs text-ink-muted">
-                Va de 1 a 99 %: 80 o más es confianza alta, de 60 a 79 media y menos de 60 baja.
+                El porcentaje no son los puntos: estima qué tan seguido acierta una lectura así, y se reparte cuando otras claves quedan cerca. 80 o más es
+                confianza alta, de 60 a 79 media y menos de 60 baja.
               </p>
             </div>
           </motion.div>

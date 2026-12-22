@@ -10,7 +10,7 @@
  * no llenar el historial de palabras a medias.
  */
 import type { Candidato } from '@ccp/engine';
-import { confianza } from '@ccp/engine';
+import { confianza, empatadas } from '@ccp/engine';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { aparecer, useToast } from '../../ui/index.ts';
@@ -218,7 +218,8 @@ export function ClasificarTab() {
     const conf = confianza(principal.score);
     const deTi = presentar(principal.confirmacion);
     const prefijo = deTi?.clase === 'identica' ? 'Clave confirmada por ti. ' : deTi ? 'Clave parecida a una que confirmaste. ' : '';
-    anuncio = prefijo + resumenParaLector(principal, conf.nivel, otras.length);
+    const empate = principal === sugerida && deTi?.clase !== 'identica' ? empatadas(r.list).length : 0;
+    anuncio = prefijo + resumenParaLector(principal, conf.nivel, otras.length) + (empate ? ` ${empate + 1} claves empatadas: elige tú.` : '');
     vista = {
       clave: 'resultado',
       nodo: (
@@ -227,13 +228,14 @@ export function ClasificarTab() {
             <ResultadoPrincipal
               candidato={principal}
               sugerida={sugerida}
-              segunda={r.list[1]}
+              empatadas={empatadas(r.list)}
               pieza={ctx.pieza}
               diccionario={r.dict}
               correcciones={correccionesLegibles(r, resultado.texto)}
               confirmadaIgnorada={r.confirmadaIgnorada}
               guardando={guardando}
               onVolverSugerida={() => setEleccion(null)}
+              onElegir={elegirAlternativa}
               onCopiar={() => guardarEnHistorial(resultado, principal)}
               onConfirmar={() => confirmarClave(principal)}
               onQuitarConfirmacion={quitarConfirmacion}

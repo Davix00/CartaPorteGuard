@@ -1,9 +1,15 @@
 /**
  * Reglas de "Validar lista" (port de `check()` del original) con un semáforo
- * por fila y observaciones en lenguaje simple. Umbrales del original: clave
- * actual < 65 % de compatibilidad; cambiar si la sugerida tiene ≥ 70 % y saca
- * ≥ 8 puntos a la actual (o la actual no está entre las 3 primeras);
- * confianza baja < 60 %.
+ * por fila y observaciones en lenguaje simple.
+ *
+ * Dos medidas distintas: el porcentaje dice qué tan confiable es una clave y los
+ * puntos del motor sirven para comparar dos claves entre sí. Clave actual
+ * dudosa: < 65 puntos; cambiar si la sugerida tiene ≥ 70 % y saca ≥ 8 puntos a
+ * la actual (o la actual no está entre las 3 primeras); confianza baja: < 60 %.
+ *
+ * Empates: si varias claves quedan a menos de `PUNTOS_EMPATE` puntos, cada una
+ * tiene un porcentaje bajo aunque entre todas sean confiables. Una clave actual
+ * que está en ese grupo no se marca como dudosa; se pide comparar.
  *
  * Confirmaciones: si confirmaste una clave para la misma descripción (idéntica
  * sin contar mayúsculas, acentos ni espacios), esa es la sugerida sin importar
@@ -13,7 +19,7 @@
  * explica por qué subió la sugerida. Una confirmación con una clave que ya no
  * está en el catálogo se ignora y se avisa.
  */
-import { fold, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
+import { empatadas, fold, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
 import type { ResultadoLote } from '../../worker/protocol.ts';
 import { esIdentica, presentar } from '../confirmaciones/presentacion.ts';
 import type { Articulo } from './columnas.ts';
@@ -64,6 +70,9 @@ export function indexarPeligrosos(d: DatosPeligrosos): CatalogoPeligrosos {
 
 const pct = (n: number) => `${n} %`;
 const recortar = (s: string, n = 90) => (s.length > n ? `${s.slice(0, n - 1).trimEnd()}…` : s);
+
+/** «Empatan 11101704 · Acero y 11101705 · Aluminio». */
+const textoEmpate = (cs: readonly Candidato[]) => `Empatan ${cs.map((c) => `${c.code} · ${recortar(c.desc, 50)}`).join(', ').replace(/, (?=\d{8} · [^,]*$)/, ' y ')}`;
 
 /** Datos de la clave evaluada: la actual del lote o una de las sugeridas (al aplicar una sugerencia). */
 function datosClave(r: ResultadoLote, clave: string): { enCatalogo: Clave | null; candidato: Candidato | null } {
@@ -147,11 +156,14 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   // Clave actual contra la sugerida (o contra la que confirmaste).
   const pos = clave ? r.top.findIndex((x) => x.code === clave) : -1;
   const esConfirmada = !!confirmada && clave === confirmada;
-  const baja = !confirmada && !!(clave && cur && top && top.code !== clave && (compat ?? 0) < UMBRAL_COMPATIBLE);
+  const actual = candidato && !r.top.some((c) => c.code === candidato.code) ? [candidato] : [];
+  const empate = confirmada ? [] : empatadas([...r.top, ...actual]);
+  const enEmpate = empate.length > 0 && (pos === 0 || empate.some((c) => c.code === clave));
+  const baja = !confirmada && !enEmpate && !!(clave && cur && top && top.code !== clave && (candidato?.puntos ?? 0) < UMBRAL_COMPATIBLE);
   const cambiar = confirmada
     ? !!clave && !esConfirmada
-    : !!(clave && top && top.code !== clave && top.score >= UMBRAL_CAMBIO && (pos < 0 || top.score - (r.top[pos] as Candidato).score >= DIFERENCIA_CAMBIO));
-  const confianzaBaja = !confirmada && (!top || top.score < UMBRAL_CONFIANZA);
+    : !!(clave && top && top.code !== clave && top.score >= UMBRAL_CAMBIO && (pos < 0 || top.puntos - (r.top[pos] as Candidato).puntos >= DIFERENCIA_CAMBIO));
+  const confianzaBaja = !confirmada && (!top || [top, ...empate].reduce((s, c) => s + c.score, 0) < UMBRAL_CONFIANZA);
 
   if (r.confirmadaIgnorada && !confirmadaAqui)
     obs.push({
@@ -187,16 +199,20 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
         ? `Confianza baja: la mejor sugerencia solo tiene ${pct(top.score)}. Revisa la descripción o usa «Clasificar artículo».`
         : 'No encontramos claves parecidas: revisa la descripción o usa «Clasificar artículo».',
     });
+  if (!clave && empate.length && !confianzaBaja) obs.push({ tono: 'advertencia', texto: `${textoEmpate([top as Candidato, ...empate])}: elige tú la que mejor describa el artículo.` });
   if (!clave && top && !confianzaBaja) {
-    if (!confirmada) obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
+    if (!confirmada && !empate.length) obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
     if (top.mp === '1') obs.push({ tono: 'advertencia', texto: 'La clave sugerida es material peligroso: necesitarás la clave ONU y el embalaje.' });
     else if (top.mp === '0,1') obs.push({ tono: 'info', texto: 'Con la clave sugerida declara MaterialPeligroso="No" (o "Sí" con clave ONU y embalaje).' });
   }
   if (clave && cur && !cambiar && !baja && !confianzaBaja && !esConfirmada) {
-    if (pos === 0) obs.push({ tono: 'ok', texto: `Es la clave sugerida (${pct(compat ?? 0)} de compatibilidad).` });
+    if (enEmpate) {
+      obs.push({ tono: 'ok', texto: 'La clave actual es de las más probables.' });
+      obs.push({ tono: 'info', texto: `${textoEmpate([top as Candidato, ...empate])}: comprueba que la tuya sea la que mejor describe el artículo.` });
+    } else if (pos === 0) obs.push({ tono: 'ok', texto: `Es la clave sugerida (${pct(compat ?? 0)} de compatibilidad).` });
     else {
-      obs.push({ tono: 'ok', texto: `La clave actual es compatible (${pct(compat ?? 0)}).` });
-      if (top && top.code !== clave) obs.push({ tono: 'info', texto: `La sugerida ${top.code} tiene ${pct(top.score)}, pero la diferencia es pequeña.` });
+      obs.push({ tono: 'ok', texto: `La clave actual también es compatible.` });
+      if (top && top.code !== clave) obs.push({ tono: 'info', texto: `La sugerida ${top.code} · ${top.desc} (${pct(top.score)}) queda un poco arriba: compáralas.` });
     }
   }
   obs.push(...mp);

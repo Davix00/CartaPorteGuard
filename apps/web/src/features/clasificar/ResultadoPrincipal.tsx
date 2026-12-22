@@ -9,8 +9,8 @@ export interface ResultadoPrincipalProps {
   candidato: Candidato;
   /** Primera del motor; si es distinta de `candidato`, la persona eligió otra. */
   sugerida: Candidato;
-  /** Segunda del motor (para avisar de un empate técnico). */
-  segunda: Candidato | undefined;
+  /** Claves empatadas con la sugerida: el texto no alcanza para decidir. */
+  empatadas: readonly Candidato[];
   /** Pieza principal legible («compresor»). */
   pieza: string;
   /** `true` si la reconoció el diccionario de refacciones. */
@@ -22,6 +22,8 @@ export interface ResultadoPrincipalProps {
   /** Guardando o quitando una confirmación. */
   guardando: boolean;
   onVolverSugerida(): void;
+  /** Elegir una de las claves empatadas. */
+  onElegir(clave: string): void;
   /** Se llamó a "Copiar clave" (para guardarla en las búsquedas recientes). */
   onCopiar(): void;
   /** «Confirmar esta clave»: guardarla para esta descripción en este navegador. */
@@ -30,17 +32,21 @@ export interface ResultadoPrincipalProps {
   onQuitarConfirmacion(descripcion: string, clave: string): void;
 }
 
+/** Claves empatadas que se ofrecen junto al aviso; las demás están en «Otras claves posibles». */
+const MAX_EMPATADAS = 3;
+
 /** Tarjeta del resultado: clave, descripción SAT, compatibilidad y cómo se leyó el artículo. */
 export function ResultadoPrincipal({
   candidato: c,
   sugerida,
-  segunda,
+  empatadas,
   pieza,
   diccionario,
   correcciones,
   confirmadaIgnorada,
   guardando,
   onVolverSugerida,
+  onElegir,
   onCopiar,
   onConfirmar,
   onQuitarConfirmacion,
@@ -53,7 +59,8 @@ export function ResultadoPrincipal({
   const identica = p?.clase === 'identica' ? p : null;
   const otra = p && p.clase !== 'identica' ? p : null;
   // Lo que confirmaste para esta descripción no compite: sin avisos de empate ni de compatibilidad baja.
-  const empate = !elegida && !identica && segunda && c.score - segunda.score < 5 ? segunda : null;
+  const empate = !elegida && !identica ? empatadas : [];
+  const primeras = empate.slice(0, MAX_EMPATADAS);
 
   return (
     <Card as="section" tone="primary" aria-labelledby={ID_TITULO_RESULTADO}>
@@ -89,7 +96,7 @@ export function ResultadoPrincipal({
 
       <p className="mt-3 text-sm text-ink-muted">
         Leído como <strong className="font-semibold text-ink">«{pieza}»</strong>
-        {diccionario ? ' · reconocido en el diccionario de refacciones' : ' · sin regla del diccionario: solo coincidencia de texto'}
+        {diccionario ? ' · reconocido en el diccionario de refacciones' : ' · por coincidencia con el catálogo del SAT'}
       </p>
 
       {otra ? <p className="mt-1 text-sm text-ink-muted">{lineaConfirmacion(otra)}</p> : null}
@@ -126,12 +133,25 @@ export function ResultadoPrincipal({
             </Button>
           </Callout>
         ) : null}
-        {empate ? (
-          <Callout tone="advertencia" title={`Empate técnico con ${empate.code} (${empate.score} %)`}>
-            Las dos claves quedaron muy cerca. Revisa ambas en «Otras claves posibles» antes de decidir.
+        {empate.length ? (
+          <Callout tone="advertencia" title={empate.length === 1 ? 'Dos claves empatadas: elige tú' : `${empate.length + 1} claves empatadas: elige tú`}>
+            <p>Tu descripción no alcanza para decidir entre la sugerida y {empate.length === 1 ? 'esta' : 'estas'}. Usa la que mejor describa tu artículo.</p>
+            <ul className="mt-2 space-y-2">
+              {primeras.map((x) => (
+                <li key={x.code} className="flex items-center justify-between gap-3">
+                  <span className="min-w-0 text-ink">
+                    <span className="font-mono font-semibold">{x.code}</span> · {x.desc} <span className="whitespace-nowrap">({x.score} %)</span>
+                  </span>
+                  <Button size="sm" className="shrink-0" onClick={() => onElegir(x.code)} aria-label={`Usar la clave ${x.code}, ${x.desc}, y confirmarla para esta descripción`}>
+                    Usar esta
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {empate.length > primeras.length ? <p className="mt-2">Hay más en «Otras claves posibles», o agrega un detalle a la descripción (material, uso o tipo).</p> : null}
           </Callout>
         ) : null}
-        {c.score < 60 && !identica ? (
+        {c.score < 60 && !identica && !empate.length ? (
           <Callout tone="advertencia" title="Compatibilidad baja">
             El nombre no deja clara la pieza. Revisa las otras claves o empieza la descripción con el nombre genérico de la pieza.
           </Callout>

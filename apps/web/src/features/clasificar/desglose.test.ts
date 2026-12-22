@@ -20,7 +20,8 @@ function analizar(q: string, i = 0) {
 describe('desglosar', () => {
   it('compresor: pieza y diccionario completos, cobertura en 0 explicada', () => {
     const { d } = analizar('COMPRESOR PWR PRO PARA KENWORTH T680');
-    expect(d.total).toBe(95);
+    expect(d.suma).toBe(95);
+    expect(d.porcentaje).toBeGreaterThanOrEqual(60);
     expect(d.filas.map((f) => [f.id, f.valor, f.maximo, f.nivel])).toEqual([
       ['H', 40, 40, 'completo'],
       ['T', 20, 20, 'completo'],
@@ -32,14 +33,13 @@ describe('desglosar', () => {
     expect(d.filas[2]?.explicacion).toContain('el diccionario sabe que «compresor» va en esta clave');
     expect(d.filas[4]?.explicacion).toBe('Sí: para «compresor» la tiene como su opción principal.');
     expect(d.penalizaciones).toEqual([]);
-    expect(d.nota).toBeNull();
     expect(d.resumen).toBe('Es la pieza que leí y el diccionario la recomienda.');
   });
 
-  it('suma mayor a 99: lo aclara', () => {
+  it('la suma son puntos y puede pasar de 100; el porcentaje no', () => {
     const { d } = analizar('MORTIGUADOR DELANTERO');
     expect(d.suma).toBe(105);
-    expect(d.nota).toBe('La suma da 105; la compatibilidad se limita a 99 %.');
+    expect(d.porcentaje).toBeLessThanOrEqual(99);
   });
 
   it('otros términos: menciona las palabras extra', () => {
@@ -59,12 +59,12 @@ describe('desglosar', () => {
 
   it('sin diccionario: lo dice en lenguaje simple', () => {
     const { d } = analizar('CARBURADOR');
-    expect(d.filas[4]?.explicacion).toBe('«carburador» no está en el diccionario de refacciones: la clave salió solo por coincidencia de texto.');
+    expect(d.filas[4]?.explicacion).toBe('«carburador» no está en el diccionario de refacciones: la clave salió por coincidencia de texto.');
   });
 
   it('las penalizaciones explicadas suman exactamente P en casos reales (sin "otros ajustes")', () => {
     const textos = casos.casos.map((x) => x.descripcion);
-    const extra = ['TAZA DE BALERO', 'GASOLINA', 'BATERIA 12V', 'ACEITE DE MOTOR 15W40', 'GUANTE DE NITRILO', 'EXTINTOR PQS 9KG', 'AZUCAR', 'MANZANA ROJA'];
+    const extra = ['TAZA DE BALERO', 'GASOLINA', 'BATERIA 12V', 'ACEITE DE MOTOR 15W40', 'GUANTE DE NITRILO', 'EXTINTOR PQS 9KG', 'AZUCAR', 'MANZANA ROJA', 'LECHE EN POLVO', 'TRIPLAY', 'SILLA DE MADERA', 'POLLO CONGELADO', 'ANALIZADOR DE LECHE'];
     let revisadas = 0;
     for (const q of [...textos, ...extra]) {
       const r = motor.classify(q, 80);
@@ -76,6 +76,12 @@ describe('desglosar', () => {
       }
     }
     expect(revisadas).toBeGreaterThan(500);
+  });
+
+  it('texto igual al catálogo: fila «Descripción completa»', () => {
+    const { d } = analizar('LECHE EN POLVO');
+    expect(d.filas.find((f) => f.id === 'L')).toMatchObject({ nombre: 'Descripción completa', valor: 30, maximo: 30, nivel: 'completo' });
+    expect(d.resumen).toBe('Tu texto trae la descripción del SAT completa.');
   });
 
   it('nivel de "Otros términos" sin pieza se mide contra 10', () => {
@@ -102,19 +108,16 @@ describe('desglose con tus confirmaciones', () => {
     expect(s).toMatchObject({ nombre: 'Tus confirmaciones', valor: 25, maximo: 25, nivel: 'completo' });
     expect(s?.explicacion).toContain('la confirmaste para esta misma descripción');
     expect(d.resumen).toBe('La confirmaste tú para esta descripción.');
-    expect(d.total).toBe(99);
-    expect(d.nota).toBe(`La suma da ${d.suma}; la compatibilidad se limita a 99 %.`);
   });
 
   it('parecida: cita la descripción confirmada y suma el bono', () => {
     const ix = new IndiceConfirmaciones(motor);
-    ix.fijar('SENSOR DE PRESION DE ACEITE DE MOTOR', '41111957', 1);
-    const { d } = desglose('SENSOR DE PRESION DE ACEITE', ix, '41111957');
+    ix.fijar('SENSOR DE PRESION DE AIRE DE MOTOR', '41111957', 1);
+    const { d } = desglose('SENSOR DE PRESION DE AIRE', ix, '41111957');
     const s = d.filas.find((f) => f.id === 'S');
     expect(s).toMatchObject({ valor: 15, maximo: 20 });
-    expect(s?.explicacion).toBe('Parecida a una que confirmaste: «SENSOR DE PRESION DE ACEITE DE MOTOR» (75 % de palabras en común).');
+    expect(s?.explicacion).toBe('Parecida a una que confirmaste: «SENSOR DE PRESION DE AIRE DE MOTOR» (75 % de palabras en común).');
     expect(d.resumen).toContain('Sube por una confirmación tuya parecida.');
-    expect(d.nota).toBeNull();
   });
 
   it('otra descripción que se lee como la misma pieza: no dice que la confirmaste para esta', () => {
