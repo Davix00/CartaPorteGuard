@@ -36,6 +36,8 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   public/data/              JSON generados (se versionan)
   public/og.png             Imagen para compartir 1200×627 (og:image); con apple-touch-icon.png, salen de scripts/og
   scripts/og/               Plantillas HTML + generar.ts de las imágenes para compartir (npm run og)
+  scripts/paginas/          Plugin de Vite: portada ya pintada en el HTML, páginas estáticas, sitemap.xml y robots.txt
+  src/paginas/              Guías y claves por mercancía (ver «Páginas para buscadores»)
   src/app/                  Shell: encabezado, tema, pestañas, carga, pie; marca.ts (nombre y textos del producto); sheetjs.ts (Excel bajo demanda)
   src/ui/                   Sistema de diseño (ver DESIGN.md)
   src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo() + confirmaciones en IndexedDB
@@ -66,6 +68,17 @@ npm run og     # escribe apps/web/public/og.png y apple-touch-icon.png y verific
 ```
 
 Usa Edge (o Chrome) en modo sin ventana; si no está en su ruta habitual, indica el ejecutable en la variable `NAVEGADOR`. Las fuentes son las del sistema, así que genera en Windows 11 para que salga igual que la app. LinkedIn guarda la vista previa en caché: tras publicar una imagen nueva, pide que la vuelva a leer en su [Post Inspector](https://www.linkedin.com/post-inspector/).
+
+## Páginas para buscadores
+
+`npm run build` pinta la portada dentro de `index.html` y escribe cada guía como HTML estático (`dist/<ruta>/index.html`), sin JavaScript de React. También genera `sitemap.xml` y `robots.txt`. En `npm run dev` las páginas se ven en las mismas rutas.
+
+- **Agregar una mercancía:** su ruta y nombre van en `CARGAS` (`src/paginas/rutas.ts`) y su contenido en `src/paginas/cargas.ts`. En los textos, `{30111601}` escribe la clave con su descripción, `{=30111601}` solo la clave y `{mp:30111601}` su valor de material peligroso. Todo sale de `catalogo.json`; una clave que no existe detiene el build.
+- **Reglas de Carta Porte:** solo las que confirma un documento del SAT, enlazado desde `src/paginas/fuentes.ts`.
+- **Cambiar de dominio:** `MARCA.sitio` en `src/app/marca.ts`. De ahí salen las URL canónicas, Open Graph, los datos estructurados, el sitemap y robots.txt.
+- **Google Search Console:** pega el código de «Etiqueta HTML» (solo el valor de `content`) en `MARCA.verificacionGoogle`, o pon el archivo `google….html` en `apps/web/public/`. Tras publicar, envía `sitemap.xml`.
+
+`src/paginas/paginas.test.ts` revisa claves, títulos, enlaces internos, datos estructurados y sitemap.
 
 ## Datos
 

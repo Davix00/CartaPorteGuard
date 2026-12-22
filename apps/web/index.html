@@ -49,10 +49,35 @@
         if (m) m.setAttribute('content', oscuro ? '#000000' : '#f6f7eb');
       })();
     </script>
+    <script>
+      // El HTML ya trae pintada la pestaña «Clasificar». Si toca abrir otra (hash o última visita),
+      // se oculta hasta que la app la muestre. Debe coincidir con src/app/pestanas.ts.
+      (function () {
+        var p = location.hash.slice(1);
+        if (!/^(clasificar|lista|xml)$/.test(p)) {
+          try {
+            p = localStorage.getItem('ccp-pestana');
+          } catch (e) {}
+        }
+        if (p === 'lista' || p === 'xml') document.documentElement.classList.add('otra-pestana');
+      })();
+    </script>
+    <style>
+      .otra-pestana main {
+        visibility: hidden;
+      }
+    </style>
+    <noscript>
+      <style>
+        [data-aviso-carga] {
+          display: none;
+        }
+      </style>
+    </noscript>
   </head>
   <body>
+    <noscript><p style="padding: 12px 16px; text-align: center">El buscador necesita JavaScript para procesar los datos en tu navegador. Las guías y las claves por mercancía se leen sin él.</p></noscript>
     <div id="root"></div>
-    <noscript>Esta herramienta necesita JavaScript para procesar los archivos en tu navegador.</noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -11,13 +11,20 @@ export const MARCA = {
   subtitulo: 'Clasifica, valida y timbra sin sustos',
   /** Subtítulo en pantallas angostas. */
   subtituloCorto: 'Sin sustos al timbrar',
+  /** Título de la portada (<title>, Open Graph): primero lo que la gente busca, al final la marca. */
+  titulo: 'Buscador de clave SAT para Carta Porte 3.1 | CartaPorteGuard',
   descripcion:
-    'Asigna la clave c_ClaveProdServCP del complemento Carta Porte 3.1 a un artículo o a una lista completa y valida XML (mercancías y autotransporte). Todo se procesa en tu navegador.',
+    'Busca la clave SAT (c_ClaveProdServCP) de tu mercancía para Carta Porte 3.1, revisa listas completas y valida tu XML antes de timbrar. Gratis y en tu navegador.',
   /** Para compartir (Open Graph y X): ≤ 155 caracteres, porque LinkedIn corta lo largo. */
   descripcionCorta:
     'La clave SAT correcta para tu Carta Porte 3.1 en segundos: clasifica artículos o listas completas y valida tu XML antes de timbrar. Todo en tu navegador.',
   /** Dominio público, sin barra final: URL canónica y base de las URL absolutas para compartir. */
   sitio: 'https://cartaporteguard.vercel.app',
+  /**
+   * Código de Google Search Console (método «Etiqueta HTML»): solo el valor de `content`.
+   * Vacío no agrega nada. Con el método «Archivo HTML», pon el archivo google….html en public/.
+   */
+  verificacionGoogle: '',
   /** Imagen para compartir: public/og.png (se genera con `npm run og`, ver scripts/og/generar.ts). */
   imagen: { ruta: '/og.png', ancho: 1200, alto: 627 },
   imagenAlt:
@@ -33,7 +40,7 @@ export const MARCA = {
 /** Valores de los marcadores %MARCA_…% de index.html. */
 export const MARCADORES_HTML: Readonly<Record<string, string>> = {
   NOMBRE: MARCA.nombre,
-  TITULO: `${MARCA.nombre} · ${MARCA.subtitulo}`,
+  TITULO: MARCA.titulo,
   SUBTITULO: MARCA.subtitulo,
   DESCRIPCION: MARCA.descripcion,
   DESCRIPCION_CORTA: MARCA.descripcionCorta,

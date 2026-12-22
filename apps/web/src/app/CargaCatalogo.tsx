@@ -8,6 +8,8 @@ const mb = (n: number) => (n / 1048576).toLocaleString('es-MX', { minimumFractio
 /**
  * Aviso de la primera carga: avance de descarga e indexado del catálogo.
  * Se oculta sola cuando el catálogo está listo; en un error ofrece reintentar.
+ * Flota abajo para no mover la página al aparecer ni al irse, y espera medio segundo:
+ * en las visitas siguientes el catálogo ya está guardado y el aviso no llega a verse.
  */
 export function CargaCatalogo() {
   const { carga, reintentar } = useCatalogo();
@@ -28,10 +30,11 @@ export function CargaCatalogo() {
           variants={aparecer}
           initial="oculto"
           animate="visible"
-          exit={{ opacity: 0, height: 0, marginBottom: 0, transition: { duration: 0.25 } }}
-          className="mb-6 overflow-hidden"
+          exit="salida"
+          data-aviso-carga=""
+          className="pointer-events-none fixed inset-x-4 bottom-4 z-40 sm:left-auto sm:w-[27rem]"
         >
-          <div className="vidrio rounded-card border border-glass-line p-5 shadow-card sm:p-6" aria-live="polite">
+          <div className="vidrio-fuerte animate-aviso rounded-card border border-line p-4 shadow-raised sm:p-5" aria-live="polite">
             <div className="flex items-start gap-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-full bg-primary-soft text-primary">
                 <Icon name="base" size={20} />

@@ -21,6 +21,11 @@ export default defineConfig([
     extends: [reactHooks.configs.flat.recommended, reactRefresh.configs.vite],
   },
   {
+    // Solo se usan al generar las páginas estáticas: no pasan por la recarga en caliente de React.
+    files: ['apps/web/src/paginas/{catalogo,guias,PaginaCarga}.tsx'],
+    rules: { 'react-refresh/only-export-components': 'off' },
+  },
+  {
     files: ['**/*.{js,mjs}'],
     extends: [js.configs.recommended],
     languageOptions: { globals: nodeGlobals, sourceType: 'module' },

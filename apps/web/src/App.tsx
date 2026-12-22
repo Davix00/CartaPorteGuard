@@ -10,6 +10,7 @@ import { SelectorTema } from './app/SelectorTema.tsx';
 import { ClasificarTab } from './features/clasificar/ClasificarTab.tsx';
 import { ListaTab } from './features/lista/ListaTab.tsx';
 import { XmlTab } from './features/xml/XmlTab.tsx';
+import { Presentacion, TituloPortada } from './paginas/Presentacion.tsx';
 import { TabPanel, Tabs, panel } from './ui/index.ts';
 
 const CONTENIDO: Record<IdPestana, () => JSX.Element> = {
@@ -43,10 +44,10 @@ export function App() {
           <div className="flex min-w-0 items-center gap-2.5 sm:gap-3">
             <Logo className="size-8 sm:size-9" />
             <div className="min-w-0">
-              <h1 className="text-[0.9375rem] leading-tight font-bold tracking-tight sm:text-xl">
+              <p className="text-[0.9375rem] leading-tight font-bold tracking-tight sm:text-xl">
                 {MARCA.partes[0]}
                 <span className="text-primary">{MARCA.partes[1]}</span>
-              </h1>
+              </p>
               <p className="truncate text-xs text-ink-muted sm:hidden">{MARCA.subtituloCorto}</p>
               <p className="hidden truncate text-sm text-ink-muted sm:block">{MARCA.subtitulo}</p>
             </div>
@@ -65,6 +66,7 @@ export function App() {
       </header>
 
       <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8">
+        <TituloPortada />
         <CargaCatalogo />
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={activa} variants={panel} initial="oculto" animate="visible" exit="salida">
@@ -73,6 +75,7 @@ export function App() {
             </TabPanel>
           </motion.div>
         </AnimatePresence>
+        <Presentacion />
       </main>
 
       <PiePagina />

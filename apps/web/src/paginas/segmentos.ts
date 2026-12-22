@@ -1,0 +1,46 @@
+/**
+ * Qué hay en cada segmento (dos primeros dígitos) de c_ClaveProdServCP. El catálogo no trae
+ * nombre de segmento: estas descripciones son nuestras y la página lo dice.
+ */
+import type { SlugCarga } from './rutas.ts';
+
+export const SEGMENTOS: Record<string, { contenido: string; paginas?: SlugCarga[] }> = {
+  '01': { contenido: 'Una sola clave, 01010101, «No existe en el catálogo»' },
+  '10': { contenido: 'Animales vivos, alimento para animales, semillas, plantas, flores y fertilizantes', paginas: ['ganado-y-alimento-para-animales', 'fertilizantes-y-plaguicidas'] },
+  '11': { contenido: 'Minerales, tierra, madera, fibras, telas y desperdicios', paginas: ['madera', 'chatarra-y-reciclables', 'ropa-y-calzado'] },
+  '12': { contenido: 'Explosivos, elementos, gases y productos químicos', paginas: ['productos-quimicos'] },
+  '13': { contenido: 'Caucho, plásticos como materia prima y resinas', paginas: ['plasticos'] },
+  '14': { contenido: 'Papel y cartón', paginas: ['papel-y-carton'] },
+  '15': { contenido: 'Combustibles, lubricantes, grasas y anticorrosivos', paginas: ['combustibles-y-lubricantes'] },
+  '20': { contenido: 'Maquinaria de minería y de perforación de pozos' },
+  '21': { contenido: 'Maquinaria agrícola, forestal, de pesca y para ganado' },
+  '22': { contenido: 'Maquinaria de construcción' },
+  '23': { contenido: 'Maquinaria industrial y de manufactura' },
+  '24': { contenido: 'Manejo de materiales, almacenaje, empaque y refrigeración industrial', paginas: ['tarimas-y-empaques', 'electrodomesticos'] },
+  '25': { contenido: 'Vehículos, remolques y autopartes', paginas: ['refacciones', 'llantas'] },
+  '26': { contenido: 'Motores, generadores, baterías, transmisión de energía y cable eléctrico', paginas: ['baterias-y-pilas', 'refacciones'] },
+  '27': { contenido: 'Herramientas, hidráulica y neumática' },
+  '30': { contenido: 'Materiales y piezas para construcción', paginas: ['cemento', 'varilla-y-acero', 'madera'] },
+  '31': { contenido: 'Tornillería, piezas fundidas, adhesivos, pinturas y otros insumos de manufactura', paginas: ['pinturas-y-solventes'] },
+  '32': { contenido: 'Componentes electrónicos' },
+  '39': { contenido: 'Iluminación y material eléctrico' },
+  '40': { contenido: 'Ventilación, tubería, válvulas, bombas y filtros', paginas: ['plasticos', 'refacciones'] },
+  '41': { contenido: 'Equipo de laboratorio y de medición' },
+  '42': { contenido: 'Equipo y material médico y veterinario', paginas: ['medicamentos'] },
+  '43': { contenido: 'Computadoras, teléfonos y redes', paginas: ['electronicos'] },
+  '44': { contenido: 'Equipo y artículos de oficina' },
+  '45': { contenido: 'Imprenta, fotografía y audiovisual' },
+  '46': { contenido: 'Armas, seguridad, equipo de protección y contra incendio', paginas: ['ropa-y-calzado'] },
+  '47': { contenido: 'Tratamiento de agua y limpieza', paginas: ['productos-de-limpieza'] },
+  '48': { contenido: 'Equipo para restaurantes, tiendas y máquinas expendedoras' },
+  '49': { contenido: 'Deportes y recreación' },
+  '50': { contenido: 'Alimentos y bebidas', paginas: ['alimentos-y-abarrotes', 'frutas-y-verduras', 'carne-pescado-y-lacteos', 'bebidas'] },
+  '51': { contenido: 'Medicamentos', paginas: ['medicamentos'] },
+  '52': { contenido: 'Artículos para el hogar, electrodomésticos, audio y video', paginas: ['electrodomesticos', 'electronicos'] },
+  '53': { contenido: 'Ropa, calzado, maletas e higiene personal', paginas: ['ropa-y-calzado', 'productos-de-limpieza'] },
+  '54': { contenido: 'Joyería y relojes' },
+  '55': { contenido: 'Publicaciones y material impreso' },
+  '56': { contenido: 'Muebles', paginas: ['muebles'] },
+  '60': { contenido: 'Material educativo, arte, instrumentos musicales y juguetes' },
+  '64': { contenido: 'Una sola clave, de contratos de seguros de salud' },
+};

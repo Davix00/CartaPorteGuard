@@ -162,6 +162,13 @@
   --ease-suave: cubic-bezier(0.2, 0.8, 0.2, 1);
 
   --animate-shimmer: shimmer 1.4s var(--ease-suave) infinite;
+  /* Aviso de carga: aparece solo si la carga tarda (ver CargaCatalogo.tsx). */
+  --animate-aviso: aviso 0.2s var(--ease-suave) 0.5s both;
+  @keyframes aviso {
+    from {
+      opacity: 0;
+    }
+  }
   @keyframes shimmer {
     from {
       transform: translateX(-100%);

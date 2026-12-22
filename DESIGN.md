@@ -12,6 +12,8 @@ Todo vive en `apps/web/src/ui/` (componentes) y `apps/web/src/index.css` (tokens
 - **Imagen para compartir:** `public/og.png` (1200×627, la proporción de LinkedIn) y `public/apple-touch-icon.png` (180×180, fondo opaco) salen de las plantillas de `apps/web/scripts/og/` con `npm run og`, que toman los tokens y las manchas del tema claro de `index.css`. En la imagen: logotipo, el lema con «sin sustos» en `primary`, una tarjeta de vidrio con la clave sugerida y la barra de compatibilidad, y dos chips discretos (Carta Porte 3.1 · SAT, Código abierto). Márgenes de 60 px y texto grande: se ve chica en el feed. El porcentaje va junto a la barra, no junto a la clave, para que no se lea como parte del número.
 - **Pie:** privacidad, versión de los catálogos y «© 2026 David Galavíz García» con enlaces a portafolio, GitHub y al código (AGPL-3.0).
 
+- **Páginas de guías y mercancías:** usan los mismos tokens y clases, pero son HTML estático (`src/paginas/Plantilla.tsx`). Siguen el tema guardado en la app o, si no hay, el del sistema. Un H1 por página; en móvil las tablas se leen como fichas.
+
 ## Principios
 
 1. **Lo importante primero.** La clave sugerida, el número de errores o el resumen van arriba y en grande; el detalle, debajo.

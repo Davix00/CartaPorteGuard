@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defineConfig, type Plugin } from 'vite';
+import { paginasEstaticas } from './scripts/paginas/plugin.ts';
 import { MARCADORES_HTML } from './src/app/marca.ts';
 
 /** Versión de los datos (generada por `npm run data`): se inyecta para el `?v=` de las URL y el pie de página. */
@@ -23,13 +24,13 @@ function marcaEnHtml(): Plugin {
   };
 }
 
+const define = { __DATOS__: JSON.stringify(datos) };
+
 export default defineConfig({
   // Rutas relativas: la app funciona servida desde la raíz o desde una subcarpeta.
   base: './',
-  plugins: [react(), tailwindcss(), marcaEnHtml()],
-  define: {
-    __DATOS__: JSON.stringify(datos),
-  },
+  plugins: [react(), tailwindcss(), marcaEnHtml(), paginasEstaticas(define)],
+  define,
   worker: {
     format: 'es',
   },

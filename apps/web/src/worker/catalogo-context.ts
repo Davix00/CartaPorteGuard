@@ -26,7 +26,7 @@ export interface UsoCatalogo {
 export function useCatalogo(): UsoCatalogo {
   const cliente = useContext(CatalogoContext);
   if (!cliente) throw new Error('useCatalogo debe usarse dentro de <CatalogoProvider>');
-  const carga = useSyncExternalStore(cliente.suscribir, cliente.obtenerEstado);
+  const carga = useSyncExternalStore(cliente.suscribir, cliente.obtenerEstado, cliente.obtenerEstado);
   return { api: cliente, carga, listo: carga.estado === 'listo', reintentar: () => cliente.reintentar() };
 }
 
@@ -38,5 +38,5 @@ export function useCatalogo(): UsoCatalogo {
 export function useEstadoConfirmaciones(): EstadoConfirmaciones {
   const cliente = useContext(CatalogoContext);
   if (!cliente) throw new Error('useEstadoConfirmaciones debe usarse dentro de <CatalogoProvider>');
-  return useSyncExternalStore(cliente.suscribir, cliente.obtenerConfirmaciones);
+  return useSyncExternalStore(cliente.suscribir, cliente.obtenerConfirmaciones, cliente.obtenerConfirmaciones);
 }
