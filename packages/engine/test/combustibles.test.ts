@@ -135,7 +135,7 @@ describe('combustibles', () => {
     const p = primera(descripcion);
     expect(p.code).toBe(clave);
     expect(p.mp).toBe('1');
-    expect(p.score).toBeGreaterThanOrEqual(70);
+    expect(p.puntos).toBeGreaterThanOrEqual(70);
     expect(onuSugeridas(p.code).length).toBeGreaterThan(0);
   });
 
@@ -153,7 +153,7 @@ describe('lubricantes y fluidos', () => {
     const p = primera(descripcion);
     expect(p.code).toBe(clave);
     expect(p.mp).toBe('0');
-    expect(p.score).toBeGreaterThanOrEqual(70);
+    expect(p.puntos).toBeGreaterThanOrEqual(70);
   });
 });
 
@@ -180,7 +180,7 @@ const CONTRAEJEMPLOS: [string, string][] = [
   ['TAMBOR DE FRENO', '25171714'],
   ['FILTRO DE ACEITE', '40161504'],
   ['BOMBA DE ACEITE', '40151524'],
-  ['LAMPARA DE QUEROSENO', '25172900'],
+  ['LAMPARA DE QUEROSENO', '39111609'],
   ['CUBETA DE PLASTICO 19 L', '41121813'],
 ];
 

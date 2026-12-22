@@ -9,9 +9,9 @@ import { fold } from '../classify/normalize.ts';
 import type { CatalogosXml, ClasificacionXml, DocumentoCartaPorte, Hallazgo, MercanciaXml } from './tipos.ts';
 import { decimales, numero, redondear3, vacio } from './util.ts';
 
-/** Posible mala clasificación: la sugerida tiene al menos esta compatibilidad… */
+/** Posible mala clasificación: la sugerida tiene al menos este porcentaje… */
 export const UMBRAL_SUGERIDA = 75;
-/** …y supera a la actual por al menos estos puntos (o la actual no aparece entre las candidatas). */
+/** …y supera a la actual por al menos estos puntos del motor (o la actual no aparece entre las candidatas). */
 export const VENTAJA_MINIMA = 8;
 
 /** Palabras que indican que un artículo sí es explosivo (regla BOOM del original). */
@@ -302,7 +302,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
     // Si la clave no existe, la sugerida ya va en «clave-no-existe».
     if (fila && sugerida && sugerida.code !== bt && sugerida.score >= UMBRAL_SUGERIDA) {
       const actual = clasificacion?.actual?.candidato ?? null;
-      if (!actual || sugerida.score - actual.score >= VENTAJA_MINIMA) {
+      if (!actual || sugerida.puntos - actual.puntos >= VENTAJA_MINIMA) {
         h({
           regla: 'mala-clasificacion',
           severidad: 'advertencia',

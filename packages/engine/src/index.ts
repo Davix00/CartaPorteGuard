@@ -4,6 +4,7 @@
  */
 export { Clasificador } from './classify/engine.ts';
 export type { Candidato, Clave, Componentes, ConfirmacionCandidato, Resultado } from './classify/engine.ts';
+export { empatadas, PUNTOS_EMPATE, sumaPuntos } from './classify/calibracion.ts';
 export { BONO_EXACTA, BONO_PARECIDA, IndiceConfirmaciones, UMBRAL_PARECIDA, llaveConfirmacion } from './classify/confirmaciones.ts';
 export type { ConfirmacionExacta, ConfirmacionGuardada, ConfirmacionParecida, LectorDescripciones } from './classify/confirmaciones.ts';
 export { ABBR, BRAND, CTX, STOP, fold, stem, toks } from './classify/normalize.ts';

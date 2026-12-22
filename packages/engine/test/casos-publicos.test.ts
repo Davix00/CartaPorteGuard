@@ -16,12 +16,12 @@ describe('casos públicos', () => {
 });
 
 describe('criterios de aceptación del original', () => {
-  it('COMPRESOR PWR PRO PARA KENWORTH T680 → 25172709 (~95 %)', () => {
+  it('COMPRESOR PWR PRO PARA KENWORTH T680 → 25172709 (~95 puntos)', () => {
     const r = cargarClasificador().classify('COMPRESOR PWR PRO PARA KENWORTH T680');
     expect(r.list[0]?.code).toBe('25172709');
     expect(r.list[0]?.desc).toBe('Aire acondicionado vehicular');
-    expect(r.list[0]?.score).toBeGreaterThanOrEqual(94);
-    expect(r.list[0]?.score).toBeLessThanOrEqual(96);
+    expect(r.list[0]?.puntos).toBeGreaterThanOrEqual(94);
+    expect(r.list[0]?.puntos).toBeLessThanOrEqual(96);
   });
 
   it('MORTIGUADOR DELANTERO corrige a amortiguador → 25172003', () => {

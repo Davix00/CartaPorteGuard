@@ -112,7 +112,7 @@ describe('señal en el motor', () => {
     expect(r.confirmadaIgnorada).toBeUndefined();
     // Las demás no cambian de puntaje.
     const otra = r.list.find((c) => c.code === '25172003');
-    expect(otra?.score).toBe(sin.list[0]?.score);
+    expect(otra?.puntos).toBe(sin.list[0]?.puntos);
     expect(otra?.parts.S).toBeUndefined();
   });
 
@@ -148,15 +148,15 @@ describe('señal en el motor', () => {
   });
 
   it('descripción parecida: la clave sube con un bono acotado y explicado', () => {
-    const sin = motor.classify('SENSOR DE PRESION DE ACEITE', 8);
+    const sin = motor.classify('SENSOR DE PRESION DE AIRE', 8);
     const antes = sin.list.findIndex((c) => c.code === '41111957');
-    const r = motor.classify('SENSOR DE PRESION DE ACEITE', 8, undefined, indice(conf('SENSOR DE PRESION DE ACEITE DE MOTOR', '41111957')));
+    const r = motor.classify('SENSOR DE PRESION DE AIRE', 8, undefined, indice(conf('SENSOR DE PRESION DE AIRE DE MOTOR', '41111957')));
     const despues = r.list.findIndex((c) => c.code === '41111957');
     const c = r.list[despues];
     expect(despues).toBeLessThan(antes);
     expect(c?.parts.S).toBe(15);
-    expect(c?.score).toBe((sin.list[antes]?.score ?? 0) + 15);
-    expect(c?.confirmacion).toEqual({ tipo: 'parecida', descripcion: 'SENSOR DE PRESION DE ACEITE DE MOTOR', similitud: 0.75, proporcion: 1 });
+    expect(c?.puntos).toBe((sin.list[antes]?.puntos ?? 0) + 15);
+    expect(c?.confirmacion).toEqual({ tipo: 'parecida', descripcion: 'SENSOR DE PRESION DE AIRE DE MOTOR', similitud: 0.75, proporcion: 1 });
     expect(r.confirmada).toBeUndefined();
     // Acotado: no supera a la recomendación del diccionario con la misma evidencia de texto.
     expect(r.list[0]?.code).toBe('41111927');

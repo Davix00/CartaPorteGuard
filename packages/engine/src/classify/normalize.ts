@@ -51,6 +51,19 @@ export const ABBR: ReadonlyMap<string, string> = new Map(
     switch: 'switch',
     // La corrección ortográfica no la alcanza: una transposición cuenta como 2 errores.
     aciete: 'aceite',
+    // En México se dice así; el catálogo usa la otra palabra.
+    playera: 'camiseta',
+    playeras: 'camiseta',
+    computadora: 'computador',
+    computadoras: 'computador',
+    jitomate: 'tomate',
+    jitomates: 'tomate',
+    chamarra: 'chaqueta',
+    chamarras: 'chaqueta',
+    dama: 'mujer',
+    damas: 'mujer',
+    caballero: 'hombre',
+    caballeros: 'hombre',
   }),
 );
 

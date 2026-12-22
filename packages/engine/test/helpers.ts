@@ -27,18 +27,23 @@ export interface CasoEsperado {
   top3: { clave: string; compat: number; mp: string }[];
 }
 
-/** Compara el resultado del motor con un caso esperado; devuelve las diferencias encontradas. */
+/**
+ * Compara el resultado del motor con un caso esperado; devuelve qué cambió.
+ * `compat` del caso se compara con los puntos (la escala del motor original), no
+ * con el porcentaje calibrado. Los mensajes llevan claves y puntos, nunca
+ * palabras de la descripción: también se usa con casos privados.
+ */
 export function comparar(motorActual: Clasificador, caso: CasoEsperado): string[] {
   const r = motorActual.classify(caso.descripcion, 8);
   const dif: string[] = [];
   const esperado1 = caso.top3[0];
   const obtenido1 = r.list[0];
   if (esperado1?.clave !== obtenido1?.code) dif.push(`clave #1 ${obtenido1?.code ?? '—'} ≠ ${esperado1?.clave ?? '—'}`);
-  else if (esperado1 && obtenido1 && Math.abs(esperado1.compat - obtenido1.score) > 1) dif.push(`% #1 ${obtenido1.score} ≠ ${esperado1.compat}`);
-  const top3 = r.list.slice(0, 3).map((x) => `${x.code}:${x.score}:${x.mp}`).join(' ');
+  else if (esperado1 && obtenido1 && Math.abs(esperado1.compat - obtenido1.puntos) > 1) dif.push(`puntos #1 ${obtenido1.puntos} ≠ ${esperado1.compat}`);
+  const top3 = r.list.slice(0, 3).map((x) => `${x.code}:${x.puntos}:${x.mp}`).join(' ');
   const top3Esperado = caso.top3.map((x) => `${x.clave}:${x.compat}:${x.mp}`).join(' ');
   if (top3 !== top3Esperado) dif.push(`top3 ${top3} ≠ ${top3Esperado}`);
-  if (r.head.join(' ') !== caso.leido) dif.push(`leído "${r.head.join(' ')}" ≠ "${caso.leido}"`);
-  if (JSON.stringify(r.fixes) !== JSON.stringify(caso.correcciones)) dif.push(`correcciones ${JSON.stringify(r.fixes)} ≠ ${JSON.stringify(caso.correcciones)}`);
+  if (r.head.join(' ') !== caso.leido) dif.push('pieza leída distinta');
+  if (JSON.stringify(r.fixes) !== JSON.stringify(caso.correcciones)) dif.push('correcciones distintas');
   return dif;
 }
