@@ -488,7 +488,7 @@ describe('salida', () => {
     const lineas = tsv.split('\r\n');
     expect(lineas).toHaveLength(FILAS_EJEMPLO.length + 1);
     expect(lineas[0]?.split('\t')[0]).toBe('Fila');
-    expect(lineas[1]?.split('\t')).toEqual(expect.arrayContaining(['AMORTIGUADOR DELANTERO', '25172003', '92%', 'Clave correcta']));
+    expect(lineas[1]?.split('\t')).toEqual(expect.arrayContaining(['AMORTIGUADOR DELANTERO', '25172003', '93%', 'Clave correcta']));
     expect(lineas.every((l) => l.split('\t').length === lineas[0]?.split('\t').length)).toBe(true);
   });
 });

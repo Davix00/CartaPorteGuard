@@ -63,7 +63,7 @@ export const MAXIMOS: Record<IdComponente, number> = { H: 40, T: 20, C: 10, X: 1
 
 const nivelDe = (valor: number, maximo: number): Nivel => (valor >= maximo ? 'completo' : valor > 0 ? 'parcial' : 'nada');
 const comillas = (xs: readonly string[]) => xs.map((x) => `«${x}»`).join(', ');
-const ORDINAL: Record<number, string> = { 25: 'su opción principal', 18: 'su segunda opción', 13: 'su tercera opción' };
+const ORDINAL: Record<number, string> = { 25: 'su opción principal', 18: 'su segunda opción', 17: 'su segunda opción', 13: 'su tercera opción', 12: 'su tercera opción' };
 
 function pieza(H: number, ctx: ContextoLectura): string {
   const p = `«${ctx.pieza}»`;
@@ -126,6 +126,7 @@ export function explicarConfirmacion(c: ConfirmacionCandidato): string {
 /** Penalizaciones por cómo se llama la clave: [inicio del motivo del motor, explicación, puntos]. */
 const AVISOS: readonly [string, string, number][] = [
   ['Su nombre principal', 'El nombre principal de esta clave no aparece en tu texto.', -12],
+  ['Nombra otra cosa', 'Habla de otra palabra de tu texto, no del artículo.', -12],
   ['Es un equipo', 'Es un equipo o un envase, no el producto en sí.', -6],
   ['Dice «no»', 'La descripción dice «no» o «sin» y tu texto no.', -8],
 ];
@@ -177,7 +178,7 @@ export function desglosar(c: Pick<Candidato, 'code' | 'mp' | 'why' | 'parts' | '
     fila('T', 'Otros términos', T, '¿Aparecen las demás palabras de tu descripción?', otros(T, H, ctx)),
     fila('C', 'Cobertura', C, '¿Qué tanto de la descripción del SAT cubre tu texto?', cobertura(C, D, ctx)),
     fila('X', 'Autotransporte', X, '¿Es de una familia de refacciones para camión?', autotransporte(X)),
-    fila('D', 'Diccionario', D, '¿El diccionario de refacciones recomienda esta clave?', diccionario(D, ctx)),
+    fila('D', 'Diccionario', D, '¿El diccionario de refacciones y nombres comunes recomienda esta clave?', diccionario(D, ctx)),
   ];
   if (L) filas.push(fila('L', 'Descripción completa', L, '¿Tu texto trae completa una descripción de esta clave?', descripcionCompleta(L, c)));
   if (S && c.confirmacion) {
