@@ -10,8 +10,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cargarClasificador, comparar, type CasoEsperado } from './helpers.ts';
 
-/** Cambios revisados al rediseñar el puntaje (5) y al agregar las mercancías de uso común (2). Subirlo solo tras revisar los casos nuevos fuera del repo. */
-const MAX_CAMBIOS = 7;
+/** Cambios revisados al rediseñar el puntaje (5) al agregar las mercancías de uso común (2) y los nombres de taller (1). Subirlo solo tras revisar los casos nuevos fuera del repo. */
+const MAX_CAMBIOS = 8;
 const RUTA = process.env.CCP_PARIDAD ?? '';
 const existe = RUTA !== '' && existsSync(RUTA);
 if (!existe) console.warn('[paridad] Se omite: define CCP_PARIDAD con la ruta del archivo de casos privados para correrla.');

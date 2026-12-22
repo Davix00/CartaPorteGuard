@@ -20,6 +20,8 @@ export interface EntradaDiccionario {
   x?: string[];
   /** Sin regla que precise el tipo, las claves por defecto valen igual. */
   eq?: boolean;
+  /** El catálogo no tiene clave propia para la pieza: `d` es la más cercana y el porcentaje se queda bajo. */
+  dudosa?: boolean;
 }
 
 /** `peligrosos.json`: c_MaterialPeligroso (`mp`) y c_TipoEmbalaje (`emb`). */

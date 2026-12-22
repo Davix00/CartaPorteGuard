@@ -12,6 +12,7 @@
  * - `x`: claves excluidas (otra cosa con el mismo nombre).
  * - `n`: regex que anula la entrada (p. ej. "taza de bambú" no es taza de balero).
  * - `eq`: sin regla que precise el tipo, las claves por defecto valen igual (p. ej. "FILTRO" a secas).
+ * - `dudosa`: el catálogo no tiene clave propia y `d` es la más cercana: porcentaje bajo.
  *
  * El orden de las entradas y de sus propiedades importa: las entradas del
  * clasificador original conservan su orden; las nuevas van al final.
@@ -39,19 +40,26 @@ const ANTES_DEL_COMBUSTIBLE = [
 const soloAlInicio = (combustible: string): string =>
   `^(?!(?:[^a-z]|[a-z]{1,3}(?![a-z])|(?:${ANTES_DEL_COMBUSTIBLE})(?![a-z]))*(?:${combustible}))`;
 
+/** Marcas, modelos y palabras que dicen que la pieza es de un vehículo de carga. */
+const CAMION =
+  'kenworth|freightliner|international|navistar|peterbilt|cascadia|prostar|durastar|columbia|century|sterling|volvo|mack|hino|isuzu|scania|dina|cummins|detroit|caterpillar|camion(?:es|eta)?|tracto\\w*|trailers?|remolques?|semirremolques?|torton|rabon|cabina|automotriz|t ?[68][068]0|w900';
+/** Regex `n` de una palabra que fuera de un camión es otra cosa («COFRE», «ESTRIBO»). */
+const soloCamion = `^(?!.*\\b(?:${CAMION})\\b)`;
+
 export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['amortiguador'], d: ['25172003', '25172011', '25172000'] },
   { k: ['abrazadera'], r: [['escape|tubo|manguera', '31162906'], ['tornillo', '31162903']], d: ['31162414', '31162906'] },
-  { k: ['gavilan', 'ajustador', 'matraca'], r: [['kit|reparacion', '25171718']], d: ['25171700', '25171718'] },
+  { k: ['gavilan', 'ajustador', 'matraca'], n: 'matraca.*(?:banda|carga|amarre|fleje|lona|mando|dado|truper|urrea|stanley|craftsman|proto\\b|juguete|fiesta)', r: [['kit|reparacion', '25171718']], d: ['25171700', '25171718'] },
   { k: ['balata', 'empastado'], r: [['zapata|tambor|remolque|eje', '25171707']], d: ['25171708', '25171712', '25171707'] },
   { k: ['zapata'], r: [['patin', '25181716']], d: ['25171712', '25171707'] },
-  { k: ['bisagra'], d: ['25174807', '31162403'] },
+  { k: ['bisagra'], n: `^(?!.*\\b(?:${CAMION}|cofre|cajuela)\\b)`, d: ['25174807', '31162403'] },
   { k: ['bolsa aire', 'fuelle', 'resorte aire'], d: ['25172002', '25172000'], x: ['25172101', '25172117', '25172118', '25172119', '25172120', '25172121', '25172122', '25172123', '25172124', '25172125', '25172109'] },
   { k: ['buje', 'granada'], d: ['25173809', '25172009', '31171605'] },
   { k: ['cabrestante'], d: ['24101651', '24101608'] },
   { k: ['winche', 'malacate'], d: ['24101608', '24101651'] },
   { k: ['camara'], n: 'fotogra|video|digital|\\bweb|vigilancia|cctv|infrarroj|termografic|frigorific|refrigeracion', r: [['suspension|cabina|1r1|bolsa', '25172002'], ['llanta|neumatic|rin', '25172500']], d: ['25171700', '25171718'] },
-  { k: ['codo', 'silenciador', 'mofle', 'escape'], r: [['\\bcodos?\\b.*(?:pvc|cpvc|tuber|galvaniz|cobre|drenaje)', '40172800']], d: ['25173704', '25173702', '25173700'] },
+  { k: ['silenciador', 'mofle'], d: ['25173702', '25173700', '25173704'] },
+  { k: ['codo', 'escape'], r: [['\\bcodos?\\b.*(?:pvc|cpvc|tuber|galvaniz|cobre|drenaje)', '40172800']], d: ['25173704', '25173702', '25173700'] },
   { k: ['compresor'], r: [['pwr|a/c|a c\\b|aire acondicionado|clima|refrigerante|sanden|denso|seltec|valeo|r134|r-134', '25172709'], ['tu-flo|tuflo|bendix|wabco|haldex|freno|bf-|ba-921|dd13|frenado', '40151601'], ['kit|reparacion|parte', '40151802']], d: ['40151601', '25172709', '40151600'] },
   { k: ['cruceta'], d: ['25173810', '25173807'] },
   { k: ['diafragma'], r: [['freno', '25171700']], d: ['25171718', '40141737'] },
@@ -85,7 +93,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['tuerca'], r: [['eje|balero|rodamiento|maza|stemco|spindle|husillo', '31161702']], d: ['31161700', '31161727'] },
   { k: ['birlo'], d: ['25172114', '31161600'] },
   { k: ['perno'], d: ['31161600', '31161611'] },
-  { k: ['valvula'], r: [['llanta|neumatic', '25171905'], ['nivel', '25172002'], ['freno|relevo|relay|rele|descarga|protec|presion|aire|control|pedal|liberacion|purga|bendix|wabco|haldex|sealco|abs|modulad|tracto|remolque|escape|qr|tp|sr|r12|r14|e6|pp|doble check|check', '25171700'], ['seguridad', '40141604']], d: ['40141600', '40141651', '25171700'] },
+  { k: ['valvula'], r: [['admision|punteria|balancin|culata', '26101743'], ['llanta|neumatic', '25171905'], ['nivel', '25172002'], ['freno|relevo|relay|rele|descarga|protec|presion|aire|control|pedal|liberacion|purga|bendix|wabco|haldex|sealco|abs|modulad|tracto|remolque|escape|qr|tp|sr|r12|r14|e6|pp|doble check|check|tug|tow|parqueo|estacion', '25171700'], ['seguridad', '40141604']], d: ['40141600', '40141651', '25171700'] },
   { k: ['muelle', 'hoja muelle'], d: ['25172002', '31161902'] },
   { k: ['radiador'], d: ['25174002'] },
   { k: ['bomba'], r: [['agua', '40151510'], ['aceite', '40151524'], ['combustible|diesel|gasolina|inyeccion', '40151532'], ['direccion', '25174204'], ['hidraul', '40151533']], d: ['40151500'] },
@@ -164,4 +172,81 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['lubricante'], r: [['grafito', '15121513'], ['spray|aerosol', '15121514'], ['hidr[au]', '15121504'], ['motor|\\b(?:0|5|10|15|20|25)w', '15121501']], d: ['15121520', '15121500'] },
   // Aceite comestible: no es lubricante (gana a "aceite" por ser una frase más larga).
   { k: ['aceite cocina', 'aceite comestible', 'aceite vegetal', 'aceite oliva', 'aceite girasol', 'aceite canola', 'aceite maiz', 'aceite soya', 'aceite coco', 'aceite ajonjoli', 'aceite cartamo', 'aceite aguacate', 'aceite palma'], n: 'hidr[au]|motor|lubric', d: ['50151513', '50151500'] },
+  // --- Tractocamión y remolque: nombres de mostrador y de taller ---
+  // Transmisión y ejes
+  { k: ['flecha cardan', 'cardan'], r: [['cruceta|crucero|yugo|junta', '25173810'], ['soporte|balero|chumacera', '31171511']], d: ['25173807', '25173818'] },
+  { k: ['crucero cardan', 'crucero flecha', 'crucero transmision', 'crucero diferencial', 'yugo cardan', 'yugo flecha', 'yugo diferencial', 'yugo transmision', 'junta universal'], d: ['25173810', '25173807'] },
+  { k: ['crucero', 'yugo'], n: '^(?!.*(?:spicer|meritor|neapco|dana|\\b1[3-8][1-9]0\\b|rpl))|buey|yunta', d: ['25173810', '25173807'] },
+  { k: ['caja cambio', 'caja velocidad', 'transmision'], n: 'tv\\b|television|senal|datos|radio|video|sprocket|torre', r: [['automat|allison|ultra ?shift|auto ?shift|i-?shift|m-?drive', '25173813']], d: ['25173812', '25173813'] },
+  { k: ['diferencial', 'corona pinon', 'pinon corona'], n: 'cadena|presion|polipasto|probador|interruptor|electric', d: ['25173805', '25173800'] },
+  { k: ['flecha', 'semiflecha', 'media flecha', 'palier'], n: 'tiro|arco|adhesiv|senal|dardo|vinil|letrero|led\\b|caza|deportiv', r: [['leva|s[- ]?cam|freno', '25171700']], d: ['25173801', '25173811', '25173800'] },
+  { k: ['toma fuerza', 'pto'], d: ['26111508'] },
+  { k: ['sincronizador', 'horquilla cambio', 'engrane transmision'], d: ['26111800', '25173800'] },
+  { k: ['palanca cambio', 'palanca velocidad'], d: ['26111548', '25173800'] },
+  { k: ['perilla cambio', 'perilla velocidad', 'perilla palanca', 'perilla caja'], d: ['26111548', '31181801'] },
+  // Quinta rueda y patines
+  { k: ['ventana quinta', 'mordaza quinta', 'plato quinta', 'base quinta', 'seguro quinta', 'quijada quinta', 'corredera quinta', 'reparacion quinta', 'quinta'], n: '^(?!.*(?:rueda|holland|jost|fontaine|sk[- ]?\\d|corrediza|plato))', d: ['25181708'] },
+  { k: ['perno rey', 'king pin', 'kingpin'], r: [['remolque|trailer|quinta|caja|plataforma|semirremolque|\\b(?:2|3 1/2) ?(?:pulg|\\")', '25181708']], d: ['25173804', '25174200'] },
+  // El catálogo no tiene patas de remolque: «Chasís tráiler» es la más cercana.
+  { k: ['patin remolque', 'patin trailer', 'patin semirremolque', 'manivela patin', 'zapata patin', 'pata patin', 'patin mecanico', 'patin'], n: 'hielo|linea|hockey|artistic|nin[oa]|hidraul|tarima|pallet|diablo|scooter|electrico|^(?!.*(?:remolque|trailer|caja|plataforma|holland|jost|binkley|\\btons?\\b|lbs?\\b|velocidad|\\bvel\\b))', d: ['25181716', '25174801'], dudosa: true },
+  // Frenos
+  { k: ['camara freno', 'rotocamara', 'roto camara'], d: ['25171700', '26112101'] },
+  { k: ['leva freno', 'flecha leva', 'arbol leva freno'], d: ['25171700', '25171718'] },
+  { k: ['secador aire', 'cartucho secador', 'filtro secador', 'secador'], n: '^(?!.*(?:bendix|wabco|haldex|meritor|\\bad[- ]?(?:\\d|ip|is|sp)|freno|camion|trailer|tracto|1200|system saver))|manos|cabello|pelo|ropa', d: ['25171700', '26112101'] },
+  { k: ['manita aire', 'mano aire', 'manita gladhand', 'gladhand', 'glad hand', 'manita'], n: '^(?!.*(?:aire|glad|freno|trailer|remolque))|acondicionado|juguete|bebe', d: ['27131613', '25171700'] },
+  { k: ['rol freno', 'rol zapata', 'role freno', 'role zapata', 'resorte zapata', 'resorte retorno', 'resorte freno', 'perno zapata', 'ancla zapata', 'seguro zapata'], n: 'puerta|ventana', d: ['25171718', '25171700'] },
+  { k: ['cubrepolvo tambor', 'cubrepolvo freno', 'cubre polvo', 'cubrepolvo'], d: ['25171700', '25171718'] },
+  // Suspensión y dirección
+  { k: ['columpio muelle', 'percha muelle', 'columpio', 'percha', 'barra tensora', 'barra tension', 'barra tirante', 'barra v', 'tirante suspension', 'tirante'], n: `^(?!.*(?:muelle|suspension|hendrickson|reyco|hutchens|neway|torque|torsion|tensor|remolque|trailer|${CAMION}))|ropa|blusa|vestido|jardin|infantil|sosten`, d: ['25172000', '25172002'] },
+  { k: ['barra estabilizador', 'barra estabilizadora'], d: ['25172010', '25172000'] },
+  { k: ['barra direccion', 'varilla direccion', 'barra acoplamiento'], d: ['25174207', '25174200'] },
+  { k: ['caja direccion', 'cremallera direccion', 'sin fin direccion'], d: ['25174204', '25174217', '25174200'] },
+  { k: ['mango direccion', 'munon direccion', 'mango eje', 'munon eje'], d: ['25173804', '25174200'] },
+  { k: ['deposito direccion', 'deposito licuadora', 'licuadora direccion'], d: ['25174204', '25174200'] },
+  { k: ['columna direccion'], d: ['25174212', '25174200'] },
+  // Clutch
+  { k: ['collarin'], n: '^(?!.*(?:clutch|embrague|empuje|transmision|eaton|fuller|spicer|sachs|luk))', d: ['26112000', '31171507'] },
+  { k: ['freno clutch', 'freno embrague'], d: ['26111913', '26112000'] },
+  { k: ['horquilla clutch', 'horquilla embrague'], d: ['26112000'] },
+  { k: ['chicote clutch', 'cable clutch', 'chicote embrague', 'cable embrague'], d: ['25173815', '26112000'] },
+  // Motor
+  { k: ['metal biela', 'metal bancada', 'metal centro', 'metal motor', 'concha biela', 'concha bancada'], r: [['biela', '31171508']], d: ['31171600', '31171508'] },
+  { k: ['carter'], n: 'bebe|pijama|ropa|mameluco|pantalon|playera|camiseta|conjunto', d: ['26101735'] },
+  { k: ['multiple escape', 'multiple admision', 'multiple'], n: '^(?!.*(?:escape|admision))', r: [['escape', '25173703'], ['admision', '26101738']], d: ['26101700'] },
+  { k: ['camisa motor', 'camisa cilindro', 'camisa piston'], d: ['26101764'] },
+  { k: ['anillo piston', 'anillo motor'], d: ['26101727'] },
+  { k: ['cabeza motor', 'cabeza cilindro', 'culata'], d: ['26101713'] },
+  { k: ['volante motor', 'volante inercia', 'cremallera volante'], d: ['26101748'] },
+  { k: ['media reparacion', 'reparacion motor'], d: ['26101513', '26101412'] },
+  { k: ['arbol leva'], d: ['26101903', '26101709'] },
+  { k: ['balancin'], n: 'infantil|jardin|juego|bebe|mecedora|parque|silla', d: ['26101731', '26101730'] },
+  { k: ['computador'], n: '^(?!.*(?:\\becm\\b|\\becu\\b|cummins|detroit|kenworth|freightliner|caterpillar|inyeccion))|viaje|escritorio|lap', d: ['26101771', '26101751'] },
+  { k: ['modulo ecm', 'ecm'], d: ['26101771', '26101751'] },
+  { k: ['freno motor'], d: ['26101403', '26101700'] },
+  { k: ['tensor banda', 'tensor correa'], d: ['26111805'] },
+  // Enfriamiento y escape
+  { k: ['posenfriador', 'postenfriador', 'intercooler', 'aftercooler', 'enfriador carga', 'enfriador aire'], n: 'evaporativ|habitacion|cuarto|oficina|portatil', d: ['25174000', '25174002'] },
+  { k: ['deposito anticongelante', 'deposito refrigerante', 'deposito radiador', 'deposito recuperador', 'recuperador anticongelante'], d: ['25174000', '24111807'] },
+  { k: ['fan clutch', 'aspa ventilador', 'aspa radiador', 'aspa motor'], d: ['25174001', '25174000'] },
+  { k: ['filtro dpf', 'filtro particula', 'dpf', 'doc catalizador', 'catalizador'], n: 'quimic|resina|poliester|pintura|endurecedor', d: ['25173701', '25173700'] },
+  { k: ['condensador', 'evaporador', 'soplador', 'motor soplador', 'turbina clima'], n: soloCamion, d: ['25172709', '25172700'] },
+  // Carrocería y cabina
+  { k: ['cofre', 'capo'], n: `${soloCamion}|tesoro|joya|madera|seguridad`, d: ['25172606', '25172600'] },
+  { k: ['guardafango', 'guardalodo', 'salpicadera', 'guarda fango', 'guarda lodo', 'guardabarro'], d: ['25172602', '25172600'] },
+  { k: ['parrilla'], n: `${soloCamion}|asador|carbon|gas\\b|electric|cocina`, d: ['25172605', '25172600'] },
+  { k: ['estribo'], n: `${soloCamion}|caballo|montar|charr|silla|castillo|varilla|alambr`, d: ['25174809', '25172600'] },
+  { k: ['defensa', 'facia', 'fascia'], n: 'personal|legal|gas pimienta', d: ['25172603', '25172600'] },
+  { k: ['elevador vidrio', 'elevador cristal', 'elevador ventana'], d: ['25172304'] },
+  { k: ['visera'], n: soloCamion, d: ['25174409', '25172600'] },
+  { k: ['conector via', 'conector trailer', 'receptaculo via', 'conector remolque'], d: ['39121409', '31163103'] },
+  // Sujeción de la carga
+  { k: ['matraca banda', 'matraca carga', 'matraca amarre', 'matraca fleje', 'banda matraca', 'banda carga', 'banda amarre'], d: ['31162405', '31151906'] },
+  { k: ['matraca mando', 'matraca dado', 'matraca truper', 'matraca urrea'], d: ['27111711'] },
+  // Luces
+  { k: ['torreta', 'estrobo', 'burbuja ambar'], n: '^(?!.*(?:led|ambar|luz|estrob|1[02]v|24v|magnet|patrulla))|torno|cortador', d: ['39111706', '25172900'] },
+  // Vehículos completos
+  { k: ['tractocamion', 'tracto camion', 'tracto'], n: '(?:para|de) (?:el )?tracto|digestiv|respirator|urinari|intestin', d: ['25102100', '25102106'] },
+  { k: ['caja refrigerada', 'caja refrigerado', 'thermo king'], n: '^(?!.*(?:pies|\\bft\\b|remolque|trailer|thermo|carrier|utility|wabash|great dane))', d: ['25181719', '25181706'] },
+  { k: ['caja seca'], r: [['refriger', '25181719']], d: ['25181714', '25181606'] },
+  { k: ['plataforma'], n: '^(?!.*(?:\\b(?:40|42|45|48|53) ?(?:pies|ft)|redila|remolque|trailer|\\bejes\\b))|elevador|tijera|bascula', d: ['25181702', '25181714'] },
 ];

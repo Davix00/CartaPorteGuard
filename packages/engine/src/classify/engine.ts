@@ -137,6 +137,8 @@ interface Reconocida {
   /** Una regla del contexto precisó la clave. */
   regla: boolean;
   marca: boolean;
+  /** El catálogo no tiene clave propia: la que se da es la más cercana. */
+  dudosa: boolean;
 }
 
 /** Entrada del catálogo tal cual (sin índices internos). */
@@ -184,6 +186,7 @@ interface EntradaCompilada {
   d: string[];
   x: string[];
   eq: boolean;
+  dudosa: boolean;
 }
 
 interface Coincidencia {
@@ -193,6 +196,8 @@ interface Coincidencia {
   eq: Set<string> | null;
   /** Una regla por contexto precisó el tipo («filtro» + «aceite»). */
   regla: boolean;
+  /** El catálogo no tiene clave propia para la pieza. */
+  dudosa: boolean;
 }
 
 /** Candidata evaluada, antes de ordenar. */
@@ -237,6 +242,8 @@ const PUNTOS_FRASE = [0, 7, 18, 24, 30];
 /** Marcas o modelos de camión: el artículo es una refacción. */
 const MARCAS_VEHICULO =
   /\b(?:kenworth|freightliner|freightlner|international|navistar|peterbilt|cascadia|prostar|isuzu|hino|scania|cummins|detroit|paccar|caterpillar|volvo|mack|dina|meritor|bendix|wabco|haldex|fleetguard|hendrickson|fruehauf|utility|wabash|holland|jost|eaton|fuller)\b/;
+/** Marcas que solo son de camión: con una de estas, «PERILLA» no es fruta ni «COMPUTADORA» es de escritorio. */
+const SOLO_CAMION = /\b(?:kenworth|freightliner|freightlner|navistar|peterbilt|cascadia|prostar|cummins|paccar|meritor|bendix|wabco|haldex|fleetguard|hendrickson|fruehauf|eaton|fuller|spicer|fontaine)\b/;
 /** Número de parte con su etiqueta («COD 2202», «REF. 55-2384»): no describe nada. */
 const CODIGO = /\b(?:cod|codigo|ref|referencia|sku|item|folio|np|pn|n\/p|p\/n|no\.? ?(?:de )?parte)\b[\s.:#-]*[a-z-]{0,4}\d[\w./-]*/g;
 /** Equipos, instrumentos y envases que comparten nombre con el producto («Analizador de leche»). */
@@ -278,6 +285,10 @@ const TOPE_CORREGIDA = 0.7;
 const TOPE_CORREGIDA_LEJOS = 0.4;
 /** Refacción sin señas de camión cuyo nombre es otra cosa en otro ramo («GRANADA») o va con algo de otro ramo («FOCO PARA REFRIGERADOR»). */
 const TOPE_OTRO_RAMO = 0.5;
+/** El catálogo no tiene clave propia para el artículo: la que se da es la más cercana. */
+const TOPE_SIN_CLAVE = 0.45;
+/** Aromas y sabores: tras una marca dicen la variante («FABULOSO LAVANDA»), no qué es. */
+const AROMAS: ReadonlySet<string> = new Set('lavanda limon pino floral rosa jazmin menta hierbabuena eucalipto fresa vainilla canela manzana naranja mandarina uva mango durazno guayaba pina coco cereza citrico primavera'.split(' '));
 /** Minerales, químicos, resinas y limpieza: donde «talco» o «tinte» es la materia prima y no el producto de tienda. */
 const MATERIA_PRIMA = /^(?:1[1-3]|47)/;
 /** Presentación con la que viaja una materia prima, no un producto de tienda. */
@@ -334,6 +345,8 @@ export class Clasificador implements LectorDescripciones {
   /** Primera palabra → nombres de mercancias.ts que empiezan con ella, el más largo primero. */
   readonly #mercancias = new Map<string, NombreComun[]>();
   readonly #palabrasMercancia = new Set<string>();
+  /** Listas de claves de mercancias.ts marcadas con «?»: ninguna es la propia del artículo. */
+  readonly #aproximadas = new WeakSet<readonly string[]>();
   readonly #familias = new Map<string, Set<string>>();
   readonly #vocabPorLargo = new Map<number, { w: string; letras: number }[]>();
   readonly #dict: EntradaCompilada[];
@@ -416,7 +429,11 @@ export class Clasificador implements LectorDescripciones {
       for (const t of r.nombres) this.#nombres.set(t, (this.#nombres.get(t) ?? 0) + 1);
     }
     // «A=B»: valen lo mismo; se repite un hueco para que compartan los puntos de la primera.
-    const existentes = (claves: string) => claves.split(' ').filter((c) => c.split('=').every((x) => this.#byCode.has(x)));
+    const existentes = (claves: string) => {
+      const lista = claves.replace('?', '').split(' ').filter((c) => c.split('=').every((x) => this.#byCode.has(x)));
+      if (claves.startsWith('?')) this.#aproximadas.add(lista);
+      return lista;
+    };
     for (const [nombres, claves, reglas] of MERCANCIAS) {
       const suyas = existentes(claves);
       const rr = (reglas ?? []).map(([re, c]): [RegExp, string[]] => [new RegExp(re), existentes(c)]).filter(([, c]) => c.length);
@@ -427,7 +444,7 @@ export class Clasificador implements LectorDescripciones {
         for (const w of enteras) this.#palabrasMercancia.add(w).add(neutro(w));
         const delSat = marca || !suyas.length ? [] : this.#descritasAsi(t, enteras, suyas);
         const aGranel = marca || t.length > 1 || !suyas.length ? [] : (this.#sueltas.get(enteras[0] as string) ?? []).map((f) => (this.#rows[f] as Fila).code).filter((c) => MATERIA_PRIMA.test(c) && c.slice(0, 2) !== suyas[0]?.slice(0, 2));
-        agregar(this.#mercancias, t[0] as string, { t, claves: [...delSat, ...suyas.filter((c) => !delSat.includes(c))], reglas: aGranel.length ? [...rr, [PRESENTACION_INDUSTRIAL, aGranel]] : rr, marca });
+        agregar(this.#mercancias, t[0] as string, { t, claves: delSat.length ? [...delSat, ...suyas.filter((c) => !delSat.includes(c))] : suyas, reglas: aGranel.length ? [...rr, [PRESENTACION_INDUSTRIAL, aGranel]] : rr, marca });
       }
     }
     for (const ns of this.#mercancias.values()) ns.sort((a, b) => b.t.length - a.t.length);
@@ -439,6 +456,7 @@ export class Clasificador implements LectorDescripciones {
       d: e.d ?? [],
       x: e.x ?? [],
       eq: !!e.eq,
+      dudosa: !!e.dudosa,
     }));
     this.#dictStems = new Set(this.#dict.flatMap((e) => e.kk.flat()));
     for (const e of dict) for (const [re] of e.r ?? []) for (const w of re.split('|')) if (/^[a-z]{4,}$/.test(w)) this.#dictStems.add(stem(w));
@@ -542,7 +560,7 @@ export class Clasificador implements LectorDescripciones {
     for (const c of best.e.d) if (!codes.includes(c)) codes.push(c);
     // eq: sin regla que precise el tipo, las claves por defecto valen igual (p. ej. "FILTRO" a secas).
     const eq = !ruled && best.e.eq ? new Set(best.e.d) : null;
-    return { key: best.key, codes, excl: new Set(best.e.x), eq, regla: ruled };
+    return { key: best.key, codes, excl: new Set(best.e.x), eq, regla: ruled, dudosa: best.e.dudosa };
   }
 
   /** ¿Existe en otro ramo un artículo con el mismo nombre que la pieza del diccionario («Botas», «Cámaras»)? */
@@ -949,14 +967,15 @@ export class Clasificador implements LectorDescripciones {
       const i = lista.findIndex((x) => x.r.code === exacta);
       if (i > 0) lista.unshift(...lista.splice(i, 1));
     }
-    const tope = Math.min(this.#topeCorreccion(fixes, head), merc?.marca ? TOPE_MARCA : dm ? this.#topeRefaccion(dm, qt, text) : merc ? 1 : this.#topeDe(qt, cabeza[0] ?? '', text));
+    const tope = Math.min(this.#topeCorreccion(fixes, head), merc?.marca ? TOPE_MARCA : dm ? dm.dudosa ? TOPE_SIN_CLAVE : this.#topeRefaccion(dm, qt, text) : merc ? (merc.dudosa ? TOPE_SIN_CLAVE : 1) : this.#topeDe(qt, cabeza[0] ?? '', text));
+    const ajena = !dm && !!lista[0] && !lista[0].igual && SOLO_CAMION.test(text) && CARGA_GENERAL.test(lista[0].r.code) && !lista[0].r.code.startsWith('53');
     const raras = this.#raras(text);
     // El porcentaje se reparte entre las mismas candidatas sin importar cuántas se pidan.
     const visibles = lista.slice(0, Math.max(CANDIDATAS_PORCENTAJE, limit)).map((e): Puntuada => {
       const parts: Componentes = { H: e.H, T: Math.round(e.T), C: Math.round(e.C), X: e.X, D: e.D, P: e.P };
       if (e.L) parts.L = Math.round(e.L);
       if (e.S) parts.S = e.S;
-      return { parts, total: e.H + e.T + e.C + e.X + e.D + e.P + e.L + e.S, igual: e.igual, sinNombre: e.sinNombre && !e.S, tope: e.S ? 1 : tope, raras };
+      return { parts, total: e.H + e.T + e.C + e.X + e.D + e.P + e.L + e.S, igual: e.igual, sinNombre: e.sinNombre && !e.S, tope: e.S ? 1 : ajena ? Math.min(tope, TOPE_OTRO_RAMO) : tope, raras };
     });
     ver?.(visibles);
     const scores = porcentajes(visibles);
@@ -1050,7 +1069,7 @@ export class Clasificador implements LectorDescripciones {
         if (!n.t.every((w, j) => t[i + j] === w)) continue;
         const regla = n.reglas.find(([re]) => re.test(text));
         const claves = regla ? regla[1] : n.claves;
-        if (claves.length) return { i, t: n.t, claves, regla: !!regla && regla[0].source !== '(?:)', marca: n.marca };
+        if (claves.length) return { i, t: n.t, claves, regla: !!regla && regla[0].source !== '(?:)', marca: n.marca, dudosa: this.#aproximadas.has(claves) };
       }
       return null;
     };
@@ -1067,6 +1086,7 @@ export class Clasificador implements LectorDescripciones {
     let marca: Reconocida | null = null;
     for (let i = 0; i < t.length; i++) {
       const w = t[i] as string;
+      if (marca && AROMAS.has(w) && t.slice(i + 1).every((x) => x.length < 3 || /\d/.test(x) || AROMAS.has(x) || ENVASES.has(x) || !this.#idx.has(x))) continue;
       const hallada = en(i);
       if (ENVASES.has(w) && !(hallada && hallada.t.length > 1)) {
         const j = contenido(i);

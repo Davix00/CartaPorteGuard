@@ -15,7 +15,7 @@
     {"descripcion":"TAMBOR DE FRENO 16.5 X 7","leido":"tambor","correcciones":[],"top3":[{"clave":"25171714","compat":99,"mp":"0"},{"clave":"25171707","compat":98,"mp":"0"},{"clave":"25171712","compat":61,"mp":"0"}]},
     {"descripcion":"MATRACA AJUSTADORA AUTOMATICA DE FRENO","leido":"matraca","correcciones":[],"top3":[{"clave":"25171700","compat":80,"mp":"0"},{"clave":"25171718","compat":78,"mp":"0"}]},
     {"descripcion":"KIT DE REPARACION PARA MATRACA","leido":"matraca","correcciones":[],"top3":[{"clave":"25171718","compat":99,"mp":"0"},{"clave":"25171700","compat":67,"mp":"0"}]},
-    {"descripcion":"CAMARA DE FRENO 30/30 DOBLE","leido":"camara","correcciones":[],"top3":[{"clave":"25171718","compat":81,"mp":"0"},{"clave":"25171700","compat":80,"mp":"0"},{"clave":"25172500","compat":44,"mp":"0"}]},
+    {"descripcion":"CAMARA DE FRENO 30/30 DOBLE","leido":"camara freno","correcciones":[],"top3":[{"clave":"25171700","compat":80,"mp":"0"},{"clave":"26112101","compat":69,"mp":"0"}]},
     {"descripcion":"VALVULA RELEVADORA DE FRENO","leido":"valvula","correcciones":[],"top3":[{"clave":"25171700","compat":80,"mp":"0"},{"clave":"40141600","compat":79,"mp":"0"},{"clave":"40141651","compat":72,"mp":"0"}]},
     {"descripcion":"VALVULA DE NIVEL PARA SUSPENSION","leido":"valvula","correcciones":[],"top3":[{"clave":"25172002","compat":96,"mp":"0"},{"clave":"40141600","compat":79,"mp":"0"},{"clave":"40141651","compat":72,"mp":"0"}]},
     {"descripcion":"VALVULA PARA LLANTA DE CAMION","leido":"valvula","correcciones":[],"top3":[{"clave":"25171905","compat":94,"mp":"0"},{"clave":"40141600","compat":79,"mp":"0"},{"clave":"40141651","compat":72,"mp":"0"}]},

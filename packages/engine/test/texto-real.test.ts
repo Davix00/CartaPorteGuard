@@ -48,10 +48,30 @@ const CASOS: [texto: string, claves: string][] = [
   ['jaladera para cajon', '31162800 56101900'],
   ['soga de polipropileno', '31151503'],
   ['bisagra de libro 3 pulg', '31162403'],
+  ['bisagra', '31162403'],
+  ['bisagra puerta kenworth', '25174807'],
+  ['crucero cardan spicer 1810', '25173810'],
+  ['caja de cambios fuller 18 vel', '25173812'],
+  ['tractocamion usado kenworth 2015', '25102100'],
+  ['ventana de quinta rueda', '25181708'],
+  ['ventana de aluminio 1.20 x 1.00', '30171600'],
+  ['cofre freightliner cascadia', '25172606'],
+  ['estribo para montar', '10141605'],
+  ['patines de hielo', '49151602'],
+  ['spring brake 30/30', '25171700'],
+  ['soldadura 6013 1/8', '23271810'],
+  ['tabla roca 1/2', '30161503 30161509'],
+  ['raid mata moscas', '10191509'],
+  ['fabuloso lavanda 5 l', '47131805 47131801'],
+  ['polipasto de cadena 1 ton', '24101600'],
 ];
 
 /** No dicen qué mercancía es, o el motor no puede estar seguro: porcentaje bajo o nada. */
-const DUDOSOS = ['mercancia general', 'mercancia en transito', 'cloralex 950 ml', 'varios', 'carga consolidada', 'granada', 'foco para refrigerador'];
+const DUDOSOS = ['mercancia general', 'mercancia en transito', 'cloralex 950 ml', 'varios', 'carga consolidada', 'granada', 'foco para refrigerador',
+  // El catálogo no tiene clave propia: se da la más cercana, con porcentaje bajo.
+  'patin tipo holland 28 ton', 'nopal limpio en bolsa', 'urea automotriz def', 'pallets varios productos',
+  // La marca es de camión y lo que se encuentra, no.
+  'perilla eaton'];
 
 describe('texto real', () => {
   it.each(CASOS)('%s → %s', (texto, esperadas) => {
@@ -99,7 +119,7 @@ describe('mercancias.ts', () => {
   const grupos = MERCANCIAS.flatMap(([, principal, reglas]) => [principal, ...(reglas ?? []).map(([, c]) => c)]);
 
   it('todas las claves existen en el catálogo', () => {
-    expect([...new Set(grupos.flatMap((g) => g.split(/[ =]/)).filter((c) => c && !claves.has(c)))]).toEqual([]);
+    expect([...new Set(grupos.flatMap((g) => g.split(/[ =?]/)).filter((c) => c && !claves.has(c)))]).toEqual([]);
   });
 
   it('cada entrada tiene nombres y al menos una clave, y sus reglas compilan', () => {

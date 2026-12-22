@@ -16,6 +16,9 @@
  * además qué producto es. «A=B» son claves que valen lo mismo: el texto no alcanza
  * para elegir y se avisa el empate.
  *
+ * Una lista de claves que empieza con «?» es la más cercana cuando el catálogo no
+ * tiene clave propia («nopal»): el porcentaje se queda bajo.
+ *
  * Es otra cosa que diccionario.ts, que es de refacciones y supone autotransporte.
  */
 export type Mercancia = readonly [nombres: string, claves: string, reglas?: readonly (readonly [patron: string, claves: string])[]];
@@ -194,7 +197,8 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['pepino', '50307024'],
   ['calabaza|calabacita', '50403900 50406700'],
   ['elote', '50403200'],
-  ['nopal', '10161605'],
+  // Sin clave de verdura propia: «Vegetales» es la más cercana.
+  ['nopal', '?50407000', [['planta|maceta|vivo|esqueje', '10161605']]],
   ['pimiento|pimiento morron|morron', '50405600'],
   ['champinon', '50404803 50404800'],
   ['hongo comestible|seta', '50404800'],
@@ -263,10 +267,12 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['ajonjoli', '10151606'],
   ['semilla', '', [['maiz', '10151609'], ['sorgo', '10151611'], ['trigo', '10151601'], ['avena', '10151605'], ['cebada', '10151603'], ['girasol', '10151904'], ['pasto|zacate|alfalfa', '10151700'], ['algodon', '10151900']]],
   ['fertilizante|fosfato diamonico|fosfato monoamonico|dap|triple 17|nitrato amonio|nitrato potasio', '10171600 10171601', [['urea|nitrogen|amoni', '10171601'], ['organic|compost|estiercol|lombri', '10171504 10171500'], ['fosf', '10171603 10171600'], ['potasi', '10171602 10171600']]],
-  ['urea', '10171601', [['formaldehido|resina|melamina', '13101904'], ['automotriz|\\bdef\\b|adblue|diesel exhaust', '10171601 15121800'], ['crema|farmac', '51191523']]],
+  ['urea', '10171601', [['formaldehido|resina|melamina', '13101904'], ['automotriz|\\bdef\\b|\\barla|32 ?(?:%|por ?ciento)|escape|exhaust|scr\\b', '?12352123'], ['crema|farmac', '51191523']]],
   ['composta|estiercol|gallinaza', '10171504 10171500'],
   ['herbicida|glifosato|paraquat|*faena', '10171700 10171701'],
-  ['raticida|rodenticida', '10191506'],
+  ['*adblue|fluido escape diesel|liquido escape diesel|fluido exhaust diesel', '?12352123'],
+  ['mata mosca|mata mosquito|mata mosco|mata cucaracha|mata hormiga|mata bicho|mata insecto|mata alacran|matamosca|matacucaracha|*raid|*baygon', '10191509'],
+  ['raticida|rodenticida|mata rata|mata raton|matarrata', '10191506'],
   ['insecticida|plaguicida|pesticida|malation|cipermetrina', '10191509'],
   ['fungicida', '10171702'],
   ['cal agricola', '30111605 30111600'],
@@ -279,7 +285,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   // Construcción
   ['geomembrana|membrana impermeable', '30121700 30151505'],
   ['geotextil', '30121702'],
-  ['bisagra', '', [['libro|latonad|puerta|mueble|pulg|piano|bidimension|hidraulica|gabinete|cazoleta', '31162403']]],
+  ['bisagra', '31162403'],
   ['jaladera|tirador|jaladera cajon|jaladera mueble', '31162800 56101900', [['resortera', '49161500']]],
   ['lona', '', [['carpa|toldo|azul|sombra|\\d ?x ?\\d|impermeab|ahulad', '30151901 24111501'], ['impres|publicit|vinil', '55121700 30151901'], ['camion|caja|plataforma|remolque', '24111501 30151901']]],
   ['teja', '30151500'],
@@ -318,7 +324,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['ladrillo|tabique', '30131600'],
   ['arena|arena rio|arena silica', '11111700', [['gato', '11111804']]],
   ['grava|gravilla|tezontle|balastre', '11111611'],
-  ['tablaroca|panel yeso|durock|tablacemento', '30161503 30161509'],
+  ['tablaroca|tabla roca|tabla yeso|panel yeso|durock|tablacemento', '30161503 30161509'],
   ['piso ceramico|piso porcelanico|azulejo|loseta|losa ceramica|piso interceramic|porcelanato', '30131704 30131700'],
   ['piso laminado|duela|piso vinilico|piso madera', '30161700', [['vinil', '30161707'], ['laminad', '30161710'], ['', '30161702']]],
   ['impermeabilizante', '12164905'],
@@ -359,7 +365,8 @@ export const MERCANCIAS: readonly Mercancia[] = [
   // Ferretería y eléctrico
   ['eslinga|eslinga poliester|eslinga cadena|estrobo|estrobo acero|eslinga cable', '24101611', [['luz|luces|led|flash', '39111706'], ['cuerda|soga', '24101638']]],
   ['matraca carga|tensor trinquete|cinta trinquete', '31162900 24101611', [['matraca', '27111700 24101611']]],
-  ['polipasto|polipasto cadena|garrucha|diferencial cadena|tecle', '24101613 24101600'],
+  ['polipasto|polipasto cadena|diferencial cadena|tecle', '24101600 24101608'],
+  ['garrucha', '24101613 24101600'],
   ['patin hidraulico|patin carga|transpaleta|traspaleta', '24101500 24101504'],
   ['diablo carga|diablito|diablo', '24101504 24101500', [['carga|kg|llanta|plegable', '24101504']]],
   ['gato hidraulico|gato botella|gato patin', '24101612'],
@@ -406,7 +413,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['oring|o ring|orings', '31401503'],
   ['iman|iman neodimio|imanes', '31381500'],
   ['remolque caja seca|caja seca', '25181606 25181700'],
-  ['tornillo|pija', '31161500', [['tablaroca', '31161510 31161500'], ['madera', '31161508 31161500']]],
+  ['tornillo|pija', '31161500', [['tabla ?roca', '31161509 31161500'], ['madera', '31161508 31161500']]],
   ['clavo', '31162000', [['concreto', '31162004 31162000'], ['olor|especia|comida', '50171550']]],
   ['taquete', '31161607 31161608'],
   ['rondana', '31161800'],
@@ -417,7 +424,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['rotomartillo|atornillador', '27112703 23101502'],
   ['esmeril|esmeriladora', '23101506 27111905'],
   ['disco corte|disco desbaste|disco diamante', '27112838 31191506'],
-  ['electrodo soldadura|electrodo 60|electrodo 70|soldadura|microalambre', '23271814 23271812', [['estano', '23271813'], ['electrod', '23271814']]],
+  ['electrodo soldadura|electrodo 60|electrodo 70|electrodo|soldadura|varilla soldar|microalambre|alambre mig', '23271810 23271812', [['electrodo.*(?:marcapaso|ecg|electrocard|tens\\b|paciente|desechable)', ''], ['corte|carbon|arcair', '23271814'], ['microalambre|alambre|\\bmig\\b|er70|estano', '23271813'], ['\\btig\\b|varilla|aporte|bronce|plata', '23271812']]],
   ['broca', '27112800 27112845', [['concreto|madera|metal|hss|pulg|mm', '27112800 27112845']]],
   ['candado', '46171501'],
   ['chapa|cerradura', '31162402 46171500'],
@@ -779,7 +786,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['extractor cocina|campana cocina|campana extractora', '52141544 48101820', [['industrial|comercial|restaurante', '48101820']]],
   ['extractor aire|extractor bano', '40101502'],
   ['horno tostador|horno', '52141500 52141552', [['microondas', '52141502'], ['pizza', '48101519'], ['industrial|comercial|panader', '48101517 48101516']]],
-  ['parrilla electrica|parrilla', '52141525 52141535', [['electric|induccion|gas|quemador|vitro', '52141525 52141535'], ['carbon|asador|jardin', '48101504 52141500'], ['camion|frontal|defensa', '25172600']]],
+  ['parrilla electrica|parrilla', '52141525 52141535', [['electric|induccion|gas|quemador|vitro', '52141525 52141535'], ['carbon|asador|jardin', '48101504 52141500'], ['camion|frontal|defensa', '25172605 25172600']]],
   ['asador|asador carbon|asador gas', '48101527 48101504'],
   ['waflera|sandwichera', '52141534', [['wafl', '52141500']]],
   ['arrocera|olla arrocera', '52141553'],
@@ -924,7 +931,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['pelicula stretch|stretch film|playo|emplaye|pelicula estirable|pelicula plastica|stretch|poliestrech', '24141501 24141514'],
   ['bolsa plastico|bolsa polietileno|bolsa camiseta|bolsa celofan', '24111503'],
   ['bolsa papel', '24111502'],
-  ['tarima|pallet', '24112701', [['plastic', '24112702'], ['metal', '24112700']]],
+  ['tarima|pallet', '24112701', [['(?:varios|diversos|surtid\\w*|mixt\\w*)\\s+(?:producto|articulo|mercanc)|\\bcon\\s+(?:producto|mercanc|articulo)|de mercanc', '?24112701'], ['plastic', '24112702'], ['metal', '24112700']]],
   ['costal|costal rafia|saco rafia|super saco|supersaco|big bag', '24111500 24121502'],
   ['etiqueta', '55121600', [['termic|impresora|zebra', '55121612 55121606'], ['adhesiv', '55121606']]],
   ['fleje', '24141500 31151900'],
