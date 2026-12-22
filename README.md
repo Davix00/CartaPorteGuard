@@ -1,5 +1,7 @@
 # CartaPorteGuard
 
+[![CI](https://github.com/Davix00/CartaPorteGuard/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Davix00/CartaPorteGuard/actions/workflows/ci.yml)
+
 **Clasifica, valida y timbra sin sustos.**
 
 Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Todo se procesa en el navegador**: los archivos no se suben a ningún servidor.
@@ -134,7 +136,7 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 ## Pruebas de paridad
 
-- `packages/engine/test/paridad.test.ts` compara el motor contra la salida del `engine.js` original sobre casos privados que **no** están en el repo (ruta en `CCP_PARIDAD`). Si el archivo no existe, la prueba se omite con un aviso.
+- `packages/engine/test/paridad.test.ts` compara el motor contra la salida del `engine.js` original sobre casos privados que **no** están en el repo (ruta en `CCP_PARIDAD`). Si el archivo no existe, la prueba se omite con un aviso. En CI (GitHub Actions: lint, tipos, pruebas y build en cada push a `main` y en cada PR) `CCP_PARIDAD` no se define, así que ahí siempre aparece como omitida.
 - `packages/engine/test/casos-publicos.json`: 77 descripciones genéricas con el resultado del motor original, verificadas en cada `npm run test`.
 - `packages/engine/scripts/linea-base-original.mjs` regenera esas salidas con el motor original.
 
