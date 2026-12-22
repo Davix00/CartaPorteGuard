@@ -2,10 +2,17 @@
  * Banco de pruebas del clasificador: corre el motor sobre archivos CSV con la
  * clave esperada y mide top 1, top 3, familia, vacíos y calibración.
  *
+ *   npm run banco -- [opciones]
  *   CCP_BANCO="ruta/a.csv,ruta/b.csv" npm run banco -- [opciones]
  *
- * Los CSV viven fuera del repo. Separador «;», con encabezado; columnas que se
- * leen: `descripcion`, `clave_esperada`, `grupo` y (opcional) `categoria`.
+ * Siempre mide `test/texto-real.csv` (descripciones escritas a mano como las
+ * teclea una empresa: es la cifra principal) y después los CSV de CCP_BANCO, que
+ * viven fuera del repo. Separador «;», con encabezado; columnas que se leen:
+ * `descripcion`, `clave_esperada`, `grupo` y (opcional) `categoria`.
+ *
+ * `clave_esperada` admite varias claves aceptables separadas por coma (la primera
+ * es la principal y decide la parte), o `ninguna` cuando el texto no dice qué es:
+ * ahí se acierta si no hay respuesta o si va con menos de 50 %.
  *
  * Opciones:
  *   --parte=ajuste|reserva   Solo esa parte (por omisión, todo y cada parte).
@@ -13,6 +20,7 @@
  *   --fallas=N               Hasta N fallas por categoría, SOLO de la parte de ajuste.
  *   --filtro=texto           Solo fallas cuya línea contiene el texto.
  *   --muestra=N              Da por hecho un paso N al listar fallas (una de cada N).
+ *   --sin-real               No mide `test/texto-real.csv`.
  *   --dudosas=ruta.csv       Escribe las claves esperadas discutibles (ver `dudosa`).
  *
  * Partes: cada fila cae en «ajuste» (60 %) o «reserva» (40 %) según un hash fijo
@@ -28,7 +36,24 @@ export interface FilaBanco {
   categoria: string;
   grupo: string;
   descripcion: string;
+  /** Clave principal, `ninguna` (el texto no dice qué es) o vacío (sin referencia). */
   esperada: string;
+  /** Todas las claves que se dan por buenas, la principal incluida. */
+  validas: readonly string[];
+}
+
+export const NINGUNA = 'ninguna';
+
+/** Una fila del CSV como caso del banco. */
+export function filaBanco(r: Record<string, string>): FilaBanco {
+  const validas = (r.clave_esperada ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+  return { categoria: r.categoria ?? '', grupo: r.grupo ?? '', descripcion: r.descripcion ?? '', esperada: validas[0] ?? '', validas };
+}
+
+/** ¿La primera respuesta es buena? Sin clave posible, lo bueno es callar o dudar. */
+export function acierta(f: FilaBanco, top: readonly { code: string; score: number }[]): boolean {
+  if (f.esperada === NINGUNA) return !top[0] || top[0].score < 50;
+  return !!top[0] && f.validas.includes(top[0].code);
 }
 
 /** Lee un CSV con comillas dobles opcionales. */
@@ -69,6 +94,9 @@ export function parteDe(clave: string): 'ajuste' | 'reserva' {
   return h % 10 < 6 ? 'ajuste' : 'reserva';
 }
 
+/** La parte de una fila: por su clave principal o, si no tiene, por su texto. */
+export const parteDeFila = (f: FilaBanco) => parteDe(f.esperada === NINGUNA ? f.descripcion : f.esperada);
+
 const plano = (s: string) => fold(s).replace(/[^a-z0-9]+/g, ' ').trim();
 
 interface Medida extends FilaBanco {
@@ -89,9 +117,10 @@ function sumar(ms: readonly Medida[]): Totales {
   const t: Totales = { n: ms.length, t1: 0, t3: 0, fam: 0, vacios: 0 };
   for (const m of ms) {
     if (!m.top.length) t.vacios++;
-    if (m.top[0]?.code === m.esperada) t.t1++;
-    if (m.top.some((x) => x.code === m.esperada)) t.t3++;
-    if (m.top.some((x) => x.code.slice(0, 6) === m.esperada.slice(0, 6))) t.fam++;
+    const bien = acierta(m, m.top);
+    if (bien) t.t1++;
+    if (bien || m.top.some((x) => m.validas.includes(x.code))) t.t3++;
+    if (bien || m.top.some((x) => m.validas.some((v) => v.slice(0, 6) === x.code.slice(0, 6)))) t.fam++;
   }
   return t;
 }
@@ -127,11 +156,14 @@ function tabla(titulo: string, ms: readonly Medida[], detalle: boolean) {
   const conRes = ms.filter((m) => m.top.length);
   const bandas = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9];
   const banda = (m: Medida) => Math.floor((m.top[0]?.score ?? 0) / 10);
-  const celda = (xs: readonly Medida[]) => (xs.length ? `${Math.round((100 * xs.filter((m) => m.top[0]?.code === m.esperada).length) / xs.length)}%/${xs.length}` : '·').padStart(9);
+  const celda = (xs: readonly Medida[]) => (xs.length ? `${Math.round((100 * xs.filter((m) => m.top[0] && m.validas.includes(m.top[0].code)).length) / xs.length)}%/${xs.length}` : '·').padStart(9);
   console.log(`Calibración (acierto top 1 real / casos por banda del % mostrado)\n${''.padEnd(16)}${bandas.map((b) => `${b}0-${b}9`.padStart(9)).join('')}`);
   for (const [c, xs] of [['TOTAL', conRes] as [string, Medida[]], ...agrupar(conRes, (m) => m.categoria).filter(([c]) => c)])
     console.log(c.padEnd(16) + bandas.map((b) => celda(xs.filter((m) => banda(m) === b))).join(''));
-  const ece = conRes.reduce((a, m) => a + ((m.top[0]?.score ?? 0) / 100 - (m.top[0]?.code === m.esperada ? 1 : 0)), 0) / (conRes.length || 1);
+  const ece = conRes.reduce((a, m) => a + ((m.top[0]?.score ?? 0) / 100 - (m.top[0] && m.validas.includes(m.top[0].code) ? 1 : 0)), 0) / (conRes.length || 1);
+  const alto = conRes.filter((m) => (m.top[0]?.score ?? 0) >= 80);
+  const altoBien = alto.filter((m) => m.top[0] && m.validas.includes(m.top[0].code)).length;
+  console.log(`Con 80 % o más: ${altoBien} de ${alto.length} bien (${pct(altoBien, alto.length).trim()})`);
   console.log(`Exceso medio de confianza: ${(100 * ece).toFixed(1)} puntos`);
 }
 
@@ -157,10 +189,7 @@ export function dudosa(m: { descripcion: string; esperada: string; top: readonly
 function principal() {
   const args = new Map(process.argv.slice(2).map((a) => a.replace(/^--/, '').split('=') as [string, string | undefined]));
   const rutas = (process.env.CCP_BANCO ?? '').split(/[,;]/).map((s) => s.trim()).filter(Boolean);
-  if (!rutas.length) {
-    console.error('Define CCP_BANCO con la ruta de uno o más CSV (separados por coma).');
-    process.exit(1);
-  }
+  if (!args.has('sin-real')) rutas.unshift(join(dirname(fileURLToPath(import.meta.url)), '../test/texto-real.csv'));
   const datos = process.env.CCP_DATOS ?? join(dirname(fileURLToPath(import.meta.url)), '../../../apps/web/public/data');
   const json = <T,>(f: string) => JSON.parse(readFileSync(join(datos, f), 'utf8')) as T;
   const filasCat = json<FilaCatalogo[]>('catalogo.json');
@@ -172,17 +201,12 @@ function principal() {
   const dudas: string[][] = [];
 
   for (const ruta of rutas) {
-    const filas: FilaBanco[] = leerCsv(readFileSync(ruta, 'utf8')).map((r) => ({
-      categoria: r.categoria ?? '',
-      grupo: r.grupo ?? '',
-      descripcion: r.descripcion ?? '',
-      esperada: r.clave_esperada ?? '',
-    }));
+    const filas: FilaBanco[] = leerCsv(readFileSync(ruta, 'utf8')).map(filaBanco);
     const t1 = performance.now();
     const res = filas.map((f) => motor.classify(f.descripcion, 8).list);
     const ms = performance.now() - t1;
     console.log(`\n=== ${basename(ruta)}: ${filas.length} filas en ${Math.round(ms)} ms (${(ms / filas.length).toFixed(2)} ms por fila)`);
-    const medidas: Medida[] = filas.map((f, i) => ({ ...f, parte: parteDe(f.esperada), top: (res[i] ?? []).slice(0, 3), identica: textos.has(plano(f.descripcion)) }));
+    const medidas: Medida[] = filas.map((f, i) => ({ ...f, parte: parteDeFila(f), top: (res[i] ?? []).slice(0, 3), identica: textos.has(plano(f.descripcion)) }));
     const ref = medidas.filter((m) => m.esperada);
     const parte = args.get('parte');
     const detalle = args.has('categorias');
@@ -204,14 +228,14 @@ function principal() {
       const linea = (m: Medida) =>
         `  [${m.grupo}] ${m.descripcion}\n      espera ${m.esperada} ${desc.get(m.esperada)}\n      ${m.top.map((x) => `${x.code} ${x.desc} ${x.score}`).join(' | ') || 'VACÍO'}`;
       // Las fallas de «reserva» no se listan nunca: mirarlas invalidaría la medición.
-      const fallas = ref.filter((m) => m.parte === 'ajuste' && m.top[0]?.code !== m.esperada);
+      const fallas = ref.filter((m) => m.parte === 'ajuste' && !acierta(m, m.top));
       for (const [c, xs] of agrupar(fallas, (m) => m.categoria)) {
         console.log(`\nFallas de ajuste · ${c || 'todas'} (${xs.length})`);
         xs.map(linea).filter((l) => l.includes(filtro)).filter((_, i) => i % paso === 0).slice(0, nf).forEach((l) => console.log(l));
       }
     }
     for (const m of ref) {
-      const motivo = args.has('dudosas') ? dudosa(m, motor, (c) => desc.get(c) ?? '') : null;
+      const motivo = args.has('dudosas') && !acierta(m, m.top) && m.esperada !== NINGUNA ? dudosa(m, motor, (c) => desc.get(c) ?? '') : null;
       const p = m.top[0];
       if (motivo && p) dudas.push([basename(ruta), m.categoria, m.grupo, m.descripcion, m.esperada, desc.get(m.esperada) ?? '', p.code, p.desc, motivo]);
     }
