@@ -66,7 +66,7 @@ Fuentes: `CartaPorte31.xsd`, `Matriz_Errores_CCP_V31.xls` e
 | `onu-sobra-probable`, `onu-info` | Adv. / Nota | Sistema original |
 | `peso-falta`, `peso-cero`, `peso-decimales` (> 3) | Error | XSD (`minInclusive 0.001`) |
 | `peso-relleno` (= 1 kg) | Adv. | Sistema original |
-| `mala-clasificacion` (sugerida ≥ 75 % y ≥ 8 puntos sobre la actual) | Adv. | Sistema original |
+| `mala-clasificacion` (sugerida ≥ 75 % y ≥ 8 `puntos` del motor sobre la actual) | Adv. | Sistema original |
 | `misma-pieza` (misma pieza con claves distintas) | Adv. | Sistema original |
 
 ### Vehículo y remolques

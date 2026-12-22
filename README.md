@@ -19,6 +19,8 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run build` | Compila la app en `apps/web/dist` |
 | `npm run test` | Pruebas (Vitest): motor, paridad y worker |
 | `npm run lint` | ESLint |
+| `npm run banco` | Mide el motor contra listas con clave esperada (ver «Banco de pruebas») |
+| `npm run banco:generar` | Genera una lista sintética nueva desde el catálogo |
 | `npm run typecheck` | TypeScript estricto en todos los paquetes |
 | `npm run data -- ruta/CatalogosCartaPorte31.xls` | Regenera los datos desde el Excel del SAT |
 | `npm run og` | Regenera la imagen para compartir (`og.png`) y el `apple-touch-icon.png` con Edge sin ventana (ver abajo) |
@@ -27,8 +29,9 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 
 ```
 packages/engine/            Motor de clasificación (TypeScript puro, sin React ni DOM)
-  src/classify/             normalize (fold, toks, stem) · spelling (lev, KNOWN) · engine (Clasificador) · confirmaciones · material-peligroso
+  src/classify/             normalize (fold, toks, stem) · spelling (lev, KNOWN) · frases · ingles · engine (Clasificador) · calibracion · confirmaciones · material-peligroso
   src/data/diccionario.ts   Diccionario experto (fuente versionada)
+  src/data/nombres-comunes.ts  Nombres de todos los días que el catálogo escribe de otra forma («sosa cáustica»)
   src/types.ts              Tipos de los JSON de datos
   scripts/generar-datos.ts  Excel del SAT → apps/web/public/data/*.json
   test/                     Paridad, casos públicos y pruebas unitarias
@@ -102,13 +105,18 @@ import { Clasificador, mpInfo, atributosXml, confianza } from '@ccp/engine';
 
 const motor = new Clasificador(catalogo, diccionario);
 const r = motor.classify('COMPRESOR PWR PRO PARA KENWORTH T680', 8 /* límite */, claveActual /* opcional: se evalúa siempre */, confirmaciones /* opcional */);
-// r = { tokens, head, dict, fixes, list: [{ code, desc, sim, mp, score, parts: { H, T, C, X, D, P, S? }, why, confirmacion? }], confirmada?, confirmadaIgnorada? }
+// r = { tokens, head, dict, fixes, list: [{ code, desc, sim, mp, score, puntos, parts: { H, T, C, X, D, P, L?, S? }, why, confirmacion? }], confirmada?, confirmadaIgnorada? }
 motor.headOf('BOLSA DE AIRE 1R14'); // 'bolsa aire'
 motor.lookup('25172003');           // { code, desc, sim, mp } | null
 mpInfo('0,1');                      // { tono: 'advertencia', etiqueta, descripcion, xml }
 ```
 
-Puntaje 1–99 = H pieza principal (40) + T otros términos (20) + C cobertura (10) + X giro de autotransporte (10) + D diccionario (25) + S tus confirmaciones − P penalizaciones. Es un port fiel del motor original; cualquier cambio de comportamiento debe pasar las pruebas de paridad.
+Cada candidata trae dos medidas:
+
+- `puntos` (1–99) = H pieza principal (40) + T otros términos (20) + C cobertura (10) + X giro de autotransporte (10) + D diccionario (25) + L descripción del catálogo completa en el texto (30) + S tus confirmaciones − P penalizaciones. Ordenan las claves y sirven para comparar dos entre sí. Un texto idéntico a una descripción del catálogo va siempre primero.
+- `score` (1–99 %) = qué tan seguido acierta una lectura así, calibrado con el banco de pruebas (`calibracion.ts`). Se reparte entre las claves cercanas, así que entre todas no pasan de 100 %. `empatadas(list)` da las que quedan a menos de `PUNTOS_EMPATE` (5) puntos de la primera: ahí conviene que elija la persona.
+
+Las marcas al inicio no cuentan como pieza, no hay que elegir un giro (sale del texto) y un texto que solo trae números o códigos no devuelve nada.
 
 ### Confirmaciones (señal S)
 
@@ -124,7 +132,7 @@ motor.classify('Amortiguador delantero', 8, undefined, confirmaciones).list[0].c
 - **Misma descripción o misma lectura**: si confirmaste la misma descripción (solo cambian mayúsculas, acentos o espacios; `por: 'texto'`) o una que el motor lee igual (mismas palabras útiles; `por: 'palabras'`), esa clave va **primero**, con S = 25 (`BONO_EXACTA`) y `confirmacion.tipo = 'exacta'`. Si varias descripciones con las mismas palabras tienen claves distintas, gana la más confirmada (y si empatan, la más reciente). La app solo dice «Confirmada por ti» con `por: 'texto'`; la otra se presenta como parecida, porque puede cambiar algo más que números o marcas (p. ej. DELANTERO por TRASERO). Regla en `apps/web/src/features/confirmaciones/presentacion.ts`.
 - **Descripción parecida** (misma pieza principal y ≥ 50 % de palabras en común, `UMBRAL_PARECIDA`): S = 20 × similitud × proporción, hasta 20 (`BONO_PARECIDA`). Es menor que el peso del diccionario (25) a propósito: una parecida sube una clave, pero por sí sola no le gana a la recomendación principal del diccionario con la misma evidencia de texto.
 - Una confirmación cuya clave no está en el catálogo cargado se ignora y se informa en `confirmadaIgnorada`.
-- Sin índice o con el índice vacío, la salida es idéntica byte a byte (lo verifican las pruebas de paridad y `confirmaciones.test.ts`).
+- Sin índice o con el índice vacío, la salida es la misma que sin esta señal (lo verifica `confirmaciones.test.ts`).
 - El índice agrupa por palabras y pieza principal con un índice invertido por palabra: buscar parecidas no recorre todas las confirmaciones (10,000 se indexan en ~0.2 s).
 
 ## Catálogo en Web Worker (`apps/web/src/worker`)
@@ -149,9 +157,14 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 ## Pruebas de paridad
 
-- `packages/engine/test/paridad.test.ts` compara el motor contra la salida del `engine.js` original sobre casos privados que **no** están en el repo (ruta en `CCP_PARIDAD`). Si el archivo no existe, la prueba se omite con un aviso. En CI (GitHub Actions: lint, tipos, pruebas y build en cada push a `main` y en cada PR) `CCP_PARIDAD` no se define, así que ahí siempre aparece como omitida.
-- `packages/engine/test/casos-publicos.json`: 77 descripciones genéricas con el resultado del motor original, verificadas en cada `npm run test`.
+- `packages/engine/test/paridad.test.ts` cuenta en cuántos casos privados cambia la primera clave frente al motor original y falla si son más de 5: avisa si las refacciones reales se mueven. Los casos **no** están en el repo (ruta en `CCP_PARIDAD`) y los mensajes solo dicen su número. Si el archivo no existe, la prueba se omite con un aviso. En CI (GitHub Actions: lint, tipos, pruebas y build en cada push a `main` y en cada PR) `CCP_PARIDAD` no se define, así que ahí siempre aparece como omitida.
+- `packages/engine/test/casos-publicos.json`: 77 descripciones genéricas con su resultado esperado (el del motor original, salvo las mejoras anotadas en su `nota`), verificadas en cada `npm run test`.
+- `packages/engine/test/carga-general.test.ts`: carga general, claves hermanas, marcas inventadas, ortografía, inglés, empates y textos sin información.
 - `packages/engine/scripts/linea-base-original.mjs` regenera esas salidas con el motor original.
+
+### Banco de pruebas
+
+`CCP_BANCO="lista1.csv,lista2.csv" npm run banco` mide aciertos (primera, primeras 3, familia), textos sin respuesta y calibración por grupo y categoría. Las listas van fuera del repo: CSV con `;` y columnas `descripcion`, `clave_esperada`, `grupo`, `categoria`. Cada clave esperada cae siempre en la misma parte, de ajuste (60 %) o reservada (40 %); `--fallas=N` solo enseña fallas de la parte de ajuste. `node packages/engine/scripts/calibrar.ts` ajusta el porcentaje con esa misma parte.
 
 ## Autor
 
