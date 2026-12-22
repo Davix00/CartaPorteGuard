@@ -71,6 +71,39 @@ const CASOS: [texto: string, claves: string][] = [
   ['estiercol de vaca', '10171501'],
   ['fabuloso lavanda 5 l', '47131805 47131801'],
   ['polipasto de cadena 1 ton', '24101600'],
+  // La misma palabra es una refacción si el texto habla de un camión…
+  ['birlo', '31161600'],
+  ['birlos', '31161600'],
+  ['birlo de rueda', '31161600'],
+  ['birlos de seguridad para rin', '25172114'],
+  ['tuerca para birlo', '31161700'],
+  ['corbata para llanta', '25172500'],
+  ['puerta de cabina kw', '25172203'],
+  ['kenworth t680 tapete', '25174418'],
+  ['disco de clutch 15.5 ceramico', '26112003'],
+  ['refrigerante rojo elc', '25174004'],
+  ['zapata de quinta rueda', '25181708'],
+  ['ventilador fan clutch horton', '25174001'],
+  ['enfriador de aceite isx', '25174000'],
+  ['lona para plataforma', '30151901'],
+  ['cable electrico 7 vias remolque', '26121800'],
+  ['balatas 4707 con herraje', '25171712'],
+  ['escalera para camion', '25174809'],
+  ['cama baja 3 ejes', '25181717'],
+  // …y es lo de siempre si no.
+  ['corbata de seda', '53102502'],
+  ['puerta de madera', '30171504'],
+  ['ventilador de pedestal', '40101604'],
+  ['refrigerante r134a', '24131513'],
+  ['refrigerante para aire acondicionado de camion', '24131513'],
+  ['zapato', '53111600'],
+  ['escalera de aluminio', '30191501'],
+  ['trompeta yamaha', '60131101'],
+  ['pera anjou caja', '50305402'],
+  ['silla de ruedas', '42192210'],
+  ['vidrio laminado para camion', '30171705'],
+  ['frenos de disco freightliner', '25171708'],
+  ['cambio de aceite', '15121500'],
 ];
 
 /** No dicen qué mercancía es, o el motor no puede estar seguro: porcentaje bajo o nada. */
@@ -78,7 +111,7 @@ const DUDOSOS = ['mercancia general', 'mercancia en transito', 'cloralex 950 ml'
   // El catálogo no tiene clave propia: se da la más cercana, con porcentaje bajo.
   'patin tipo holland 28 ton', 'nopal limpio en bolsa', 'urea automotriz def', 'pallets varios productos',
   // La marca es de camión y lo que se encuentra, no.
-  'perilla eaton'];
+  'perilla eaton', 'contrapesos de balanceo', 'manija puerta freightliner', 'mesa plegable para trailer', 'silla para cabina'];
 
 describe('texto real', () => {
   it.each(CASOS)('%s → %s', (texto, esperadas) => {

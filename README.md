@@ -157,7 +157,7 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 ## Pruebas de paridad
 
-- `packages/engine/test/paridad.test.ts` cuenta en cuántos casos privados cambia la primera clave frente al motor original y falla si son más de 5: avisa si las refacciones reales se mueven. Los casos **no** están en el repo (ruta en `CCP_PARIDAD`) y los mensajes solo dicen su número. Si el archivo no existe, la prueba se omite con un aviso. En CI (GitHub Actions: lint, tipos, pruebas y build en cada push a `main` y en cada PR) `CCP_PARIDAD` no se define, así que ahí siempre aparece como omitida.
+- `packages/engine/test/paridad.test.ts` cuenta en cuántos casos privados cambia la primera clave frente al motor original y falla si son más de 11: avisa si las refacciones reales se mueven. Los casos **no** están en el repo (ruta en `CCP_PARIDAD`) y los mensajes solo dicen su número. Si el archivo no existe, la prueba se omite con un aviso. En CI (GitHub Actions: lint, tipos, pruebas y build en cada push a `main` y en cada PR) `CCP_PARIDAD` no se define, así que ahí siempre aparece como omitida.
 - `packages/engine/test/casos-publicos.json`: 77 descripciones genéricas con su resultado esperado (el del motor original, salvo las mejoras anotadas en su `nota`), verificadas en cada `npm run test`.
 - `packages/engine/test/carga-general.test.ts`: carga general, claves hermanas, marcas inventadas, ortografía, inglés, empates y textos sin información.
 - `packages/engine/scripts/linea-base-original.mjs` regenera esas salidas con el motor original.
@@ -166,9 +166,11 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 `packages/engine/src/data/mercancias.ts` dice qué clave le toca a lo que la gente llama «tenis», «pantalla» o «croquetas». El motor lo lee directo, sin `npm run data`. Una descripción completa del catálogo escrita en el texto gana sobre el nombre común, y si el nombre es tal cual una descripción del mismo segmento, esa clave va primero.
 
+«Corbata», «puerta», «ventilador» o «disco» son una refacción solo si el resto del texto habla de un camión o de una de sus partes: lo decide `packages/engine/src/data/vehiculo.ts`. Con eso cuentan las entradas `v` de `diccionario.ts`, y «puerta» pasa a «Puertas de automotores» si el catálogo tiene la refacción. Si no la tiene, lo que salga de otro ramo no pasa de 50 %.
+
 ### Banco de pruebas
 
-La cifra principal es `packages/engine/test/texto-real.csv`: 1,075 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en cinco tandas; la 4 y la 5 son refacciones de tractocamión. `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: las tandas `texto_real_3` y `texto_real_5` se escribieron con el vocabulario ya cerrado, y su primera medición fue de 85 % y 65 %.
+La cifra principal es `packages/engine/test/texto-real.csv`: 1,175 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en siete tandas; de la 4 a la 7 son refacciones de tractocamión, y las de la 6 y la 7 llevan palabras que también son otra cosa («corbata», «puerta»). `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: las tandas `texto_real_3`, `texto_real_5` y `texto_real_7` se escribieron con el vocabulario ya cerrado, y su primera medición fue de 85 %, 65 % y 50 %.
 
 `clave_esperada` admite varias claves separadas por coma (la primera decide la parte) o `ninguna` si el texto no dice qué es: ahí lo correcto es callar o quedar abajo de 50 %.
 
