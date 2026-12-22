@@ -162,7 +162,15 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 - `packages/engine/test/carga-general.test.ts`: carga general, claves hermanas, marcas inventadas, ortografía, inglés, empates y textos sin información.
 - `packages/engine/scripts/linea-base-original.mjs` regenera esas salidas con el motor original.
 
+### Nombres comunes
+
+`packages/engine/src/data/mercancias.ts` dice qué clave le toca a lo que la gente llama «tenis», «pantalla» o «croquetas». El motor lo lee directo, sin `npm run data`. Una descripción completa del catálogo escrita en el texto gana sobre el nombre común, y si el nombre es tal cual una descripción del mismo segmento, esa clave va primero.
+
 ### Banco de pruebas
+
+La cifra principal es `packages/engine/test/texto-real.csv`: 876 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en tres tandas. `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: la tanda `texto_real_3`, escrita con el vocabulario ya cerrado, es la referencia más prudente.
+
+`clave_esperada` admite varias claves separadas por coma (la primera decide la parte) o `ninguna` si el texto no dice qué es: ahí lo correcto es callar o quedar abajo de 50 %.
 
 `CCP_BANCO="lista1.csv,lista2.csv" npm run banco` mide aciertos (primera, primeras 3, familia), textos sin respuesta y calibración por grupo y categoría. Las listas van fuera del repo: CSV con `;` y columnas `descripcion`, `clave_esperada`, `grupo`, `categoria`. Cada clave esperada cae siempre en la misma parte, de ajuste (60 %) o reservada (40 %); `--fallas=N` solo enseña fallas de la parte de ajuste. `node packages/engine/scripts/calibrar.ts` ajusta el porcentaje con esa misma parte.
 
