@@ -168,7 +168,7 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 ### Banco de pruebas
 
-La cifra principal es `packages/engine/test/texto-real.csv`: 876 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en tres tandas. `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: la tanda `texto_real_3`, escrita con el vocabulario ya cerrado, es la referencia más prudente.
+La cifra principal es `packages/engine/test/texto-real.csv`: 1,075 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en cinco tandas; la 4 y la 5 son refacciones de tractocamión. `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: las tandas `texto_real_3` y `texto_real_5` se escribieron con el vocabulario ya cerrado, y su primera medición fue de 85 % y 65 %.
 
 `clave_esperada` admite varias claves separadas por coma (la primera decide la parte) o `ninguna` si el texto no dice qué es: ahí lo correcto es callar o quedar abajo de 50 %.
 
