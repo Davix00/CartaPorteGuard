@@ -22,6 +22,8 @@ export interface EntradaDiccionario {
   eq?: boolean;
   /** El catálogo no tiene clave propia para la pieza: `d` es la más cercana y el porcentaje se queda bajo. */
   dudosa?: boolean;
+  /** Solo cuenta si el texto habla de un camión o sus partes (`vehiculo.ts`): la palabra también es otra cosa. */
+  v?: boolean;
 }
 
 /** `peligrosos.json`: c_MaterialPeligroso (`mp`) y c_TipoEmbalaje (`emb`). */

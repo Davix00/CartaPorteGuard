@@ -12,6 +12,7 @@
  * - `x`: claves excluidas (otra cosa con el mismo nombre).
  * - `n`: regex que anula la entrada (p. ej. "taza de bambú" no es taza de balero).
  * - `eq`: sin regla que precise el tipo, las claves por defecto valen igual (p. ej. "FILTRO" a secas).
+ * - `v`: solo cuenta si el texto habla de un camión o sus partes (vehiculo.ts): "corbata", "trompeta".
  * - `dudosa`: el catálogo no tiene clave propia y `d` es la más cercana: porcentaje bajo.
  *
  * El orden de las entradas y de sus propiedades importa: las entradas del
@@ -50,8 +51,9 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['amortiguador'], d: ['25172003', '25172011', '25172000'] },
   { k: ['abrazadera'], r: [['escape|tubo|manguera', '31162906'], ['tornillo', '31162903']], d: ['31162414', '31162906'] },
   { k: ['gavilan', 'ajustador', 'matraca'], n: 'matraca.*(?:banda|carga|amarre|fleje|lona|mando|dado|truper|urrea|stanley|craftsman|proto\\b|juguete|fiesta)', r: [['kit|reparacion', '25171718']], d: ['25171700', '25171718'] },
-  { k: ['balata', 'empastado'], r: [['zapata|tambor|remolque|eje', '25171707']], d: ['25171708', '25171712', '25171707'] },
-  { k: ['zapata'], r: [['patin', '25181716']], d: ['25171712', '25171707'] },
+  // 4515, 4707…: número de la zapata de tambor para la que es la balata.
+  { k: ['balata', 'empastado'], r: [['\\b(?:4311|45(?:1[45]|24|5[0-2]|9[1-3])|46(?:05|44|5[67]|70|9[23])|47(?:0[2-9]|1\\d|2\\d))(?:q|qp|e)?\\b', '25171712'], ['zapata|tambor|remolque|eje', '25171707']], d: ['25171708', '25171712', '25171707'] },
+  { k: ['zapata'], n: 'ciment|concreto|tuberia|columna|muro', r: [['patin', '25181716']], d: ['25171712', '25171707'] },
   { k: ['bisagra'], n: `^(?!.*\\b(?:${CAMION}|cofre|cajuela)\\b)`, d: ['25174807', '31162403'] },
   { k: ['bolsa aire', 'fuelle', 'resorte aire'], d: ['25172002', '25172000'], x: ['25172101', '25172117', '25172118', '25172119', '25172120', '25172121', '25172122', '25172123', '25172124', '25172125', '25172109'] },
   { k: ['buje', 'granada'], d: ['25173809', '25172009', '31171605'] },
@@ -59,7 +61,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['winche', 'malacate'], d: ['24101608', '24101651'] },
   { k: ['camara'], n: 'fotogra|video|digital|\\bweb|vigilancia|cctv|infrarroj|termografic|frigorific|refrigeracion', r: [['suspension|cabina|1r1|bolsa', '25172002'], ['llanta|neumatic|rin', '25172500']], d: ['25171700', '25171718'] },
   { k: ['silenciador', 'mofle'], d: ['25173702', '25173700', '25173704'] },
-  { k: ['codo', 'escape'], r: [['\\bcodos?\\b.*(?:pvc|cpvc|tuber|galvaniz|cobre|drenaje)', '40172800']], d: ['25173704', '25173702', '25173700'] },
+  { k: ['codo', 'escape'], r: [['\\bcodos?\\b.*(?:pvc|cpvc|tuber|galvaniz|cobre|drenaje)', '40172800'], ['\\bcodos?\\b.*(?:filtro|admision|turbo|radiador|silicon)', '26101741']], d: ['25173704', '25173702', '25173700'] },
   { k: ['compresor'], r: [['pwr|a/c|a c\\b|aire acondicionado|clima|refrigerante|sanden|denso|seltec|valeo|r134|r-134', '25172709'], ['tu-flo|tuflo|bendix|wabco|haldex|freno|bf-|ba-921|dd13|frenado', '40151601'], ['kit|reparacion|parte', '40151802']], d: ['40151601', '25172709', '40151600'] },
   { k: ['cruceta'], d: ['25173810', '25173807'] },
   { k: ['diafragma'], r: [['freno', '25171700']], d: ['25171718', '40141737'] },
@@ -91,6 +93,8 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['tapa'], r: [['eje|maza|balero|rodamiento', '31171524'], ['radiador', '25174003']], d: ['31171524'] },
   { k: ['tapon'], r: [['diesel|combustible|tanque|gasolina|aceite', '25172408']], d: ['25172408'] },
   { k: ['tuerca'], r: [['eje|balero|rodamiento|maza|stemco|spindle|husillo', '31161702']], d: ['31161700', '31161727'] },
+  // «Bloqueadores de ruedas» es solo el birlo de seguridad; el birlo a secas es un perno (decisión del dueño).
+  { k: ['birlo'], n: 'seguridad|candado|antirrobo', d: ['31161600'], x: ['25172114'] },
   { k: ['birlo'], d: ['25172114', '31161600'] },
   { k: ['perno'], d: ['31161600', '31161611'] },
   { k: ['valvula'], r: [['admision|punteria|balancin|culata', '26101743'], ['llanta|neumatic', '25171905'], ['nivel', '25172002'], ['freno|relevo|relay|rele|descarga|protec|presion|aire|control|pedal|liberacion|purga|bendix|wabco|haldex|sealco|abs|modulad|tracto|remolque|escape|qr|tp|sr|r12|r14|e6|pp|doble check|check|tug|tow|parqueo|estacion', '25171700'], ['seguridad', '40141604']], d: ['40141600', '40141651', '25171700'] },
@@ -252,4 +256,75 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['caja refrigerada', 'caja refrigerado', 'thermo king'], n: '^(?!.*(?:pies|\\bft\\b|remolque|trailer|thermo|carrier|utility|wabash|great dane))', d: ['25181719', '25181706'] },
   { k: ['caja seca'], r: [['refriger', '25181719']], d: ['25181714', '25181606'] },
   { k: ['plataforma'], n: '^(?!.*(?:\\b(?:40|42|45|48|53) ?(?:pies|ft)|redila|remolque|trailer|\\bejes\\b))|elevador|tijera|bascula', d: ['25181702', '25181714'] },
+  // --- Refacciones cuyo nombre también es otra cosa (`v`: solo si el texto habla de un camión) ---
+  // Ruedas
+  { k: ['corbata'], n: '^(?!.*\\b(?:llantas?|rin|rines|camaras?|neumaticos?|ruedas?)\\b)', d: ['25172500'] },
+  { k: ['cuna rueda', 'cuna llanta', 'calza rueda', 'calza llanta', 'calzo rueda', 'cuna', 'calza', 'calzo'], v: true, d: ['24101808'] },
+  { k: ['polvera', 'tapon rin', 'tapon rueda', 'copa rin', 'copa rueda', 'estrella rin', 'estrella rueda', 'capuchon tuerca', 'capuchon birlo', 'cubre tuerca', 'cubretuerca'], v: true, d: ['25171900', '25171906'] },
+  // El catálogo no tiene pesas para balancear ruedas: «Ruedas y acabados» es la familia.
+  { k: ['contrapeso balanceo', 'contrapeso llanta', 'contrapeso rin', 'contrapeso rueda', 'pesa balanceo', 'pesa llanta', 'pesa rin', 'plomo balanceo', 'plomo llanta', 'plomo rin'], n: 'maquina|equipo|balanceadora', d: ['25171900', '25191701'], dudosa: true },
+  // Clutch y transmisión
+  { k: ['disco clutch', 'disco embrague', 'pasta clutch', 'plato clutch', 'plato embrague', 'plato presion', 'plato empuje'], n: 'pesa|gimnasio', v: true, r: [['presion|empuje', '26112001']], d: ['26112003', '26112000'] },
+  { k: ['campana', 'carcasa clutch', 'carcasa embrague', 'concha clutch'], n: 'extractora|cocina|navid|timbre|iglesia|bronce', v: true, r: [['freno|tambor', '25171714']], d: ['26112000', '25173800'] },
+  { k: ['bota palanca', 'pera palanca', 'bola palanca', 'pomo palanca', 'manija palanca', 'pera cambio', 'pera velocidad'], d: ['31181801', '26111548'] },
+  { k: ['arana diferencial', 'arana'], n: 'candil|rin|rueda|jardin', v: true, d: ['26101784', '25173805'] },
+  { k: ['corona'], n: 'cerveza|caguama|six|reina|dental|flor|diente', v: true, d: ['25173805', '25173800'] },
+  // Quinta rueda: sus piezas van con ella y no con los frenos o la suspensión.
+  { k: ['zapata quinta rueda', 'una quinta rueda', 'placa quinta rueda', 'palanca quinta rueda', 'jaladera quinta rueda', 'resorte quinta rueda', 'buje quinta rueda', 'leva quinta rueda', 'gancho quinta rueda', 'mesa quinta rueda'], v: true, d: ['25181708'] },
+  { k: ['gancho arrastre', 'gancho remolque'], d: ['25174803', '25181708'] },
+  // Frenos
+  { k: ['disco freno', 'rotor freno'], n: 'frenos? (?:de )?disco', r: [['balata|pastilla', '25171708']], d: ['25171715', '25171705'] },
+  { k: ['pastilla freno'], n: 'frenos? de disco', d: ['25171713', '25171708'] },
+  { k: ['pastilla'], n: 'jabon|tableta|detergente|cloro|caldo', v: true, d: ['25171713', '25171708'] },
+  // Suspensión
+  { k: ['pulmon'], n: '\\bres\\b|cerdo|bovin|artificial|acero', v: true, r: [['freno|estacion|30/30|24/30', '25171700']], d: ['25172002', '25172000'] },
+  { k: ['dona suspension', 'dona hule', 'dona tirante', 'dona muelle', 'dona'], n: 'azucar|chocolate|glasead|cabello', v: true, d: ['25172000', '25174900'] },
+  { k: ['silla muelle', 'montura muelle', 'asiento muelle', 'zapata muelle', 'grillete muelle', 'caja muelle', 'silla suspension', 'solera muelle'], v: true, d: ['25172000', '25172002'] },
+  { k: ['brazo pitman', 'brazo direccion', 'pitman'], v: true, d: ['25174216', '25174200'] },
+  // Motor
+  { k: ['enfriador aceite', 'radiador aceite', 'intercambiador aceite', 'enfriador egr', 'enfriador motor', 'enfriador'], n: 'evaporativ|botella|vino|\\bagua\\b|cerveza|industrial|transformador', v: true, d: ['25174000', '25174002'] },
+  { k: ['enfriador aceite', 'radiador aceite', 'enfriador egr'], n: 'industrial|transformador|hidraulic', d: ['25174000', '25174002'] },
+  { k: ['charola aceite', 'charola motor', 'charola carter', 'tina aceite', 'bandeja aceite'], n: 'vegetal|comestible|cocina|hornear', d: ['26101735'] },
+  { k: ['tapa punteria', 'tapa balancin', 'tapa distribucion', 'tapa motor', 'cubierta punteria', 'cubierta motor'], d: ['26101715', '26101700'] },
+  { k: ['cadena distribucion', 'cadena tiempo'], d: ['26101737'] },
+  { k: ['mariposa aceleracion', 'mariposa acelerador', 'cuerpo aceleracion', 'mariposa escape', 'mariposa'], n: 'valvula|tuerca|broche|decora', v: true, r: [['escape|freno', '26101403']], d: ['26101750', '26101700'] },
+  { k: ['manga turbo', 'manga admision', 'manga radiador', 'manga postenfriador', 'manga intercooler', 'manga enfriador'], r: [['radiador', '25174006']], d: ['26101741', '40142000'] },
+  { k: ['flauta inyeccion', 'flauta inyector', 'flauta combustible', 'riel inyeccion', 'riel inyector', 'riel combustible', 'flauta'], v: true, d: ['25172405', '26101700'] },
+  { k: ['pasador piston', 'perno piston'], d: ['26101781'] },
+  { k: ['carbon marcha', 'carbon alternador', 'escobilla marcha', 'escobilla alternador'], d: ['26101404'] },
+  { k: ['abanico radiador', 'abanico motor', 'abanico', 'aspa', 'clutch ventilador', 'embrague ventilador', 'ventilador clutch', 'polea ventilador'], n: 'techo|pared|pedestal|piso', v: true, r: [['^polea', '26101721']], d: ['25174001', '25174000'] },
+  { k: ['botella secador', 'botella secadora', 'botella deshidratador', 'botella deshidratadora', 'filtro deshidratador'], d: ['25172709', '25172700'] },
+  // Eléctrico
+  { k: ['cable bateria', 'cable acumulador'], n: 'celular|laptop|usb', d: ['26121708', '26121800'] },
+  { k: ['cable pasacorriente', 'cable pasa corriente', 'pasacorriente', 'pasa corriente'], d: ['39121441'] },
+  { k: ['cable via', 'cable electrico', 'cable luz', 'cable espiral', 'extension via'], n: 'freno|clutch|embrague|aire', v: true, d: ['26121800', '26101779'] },
+  { k: ['porta bateria', 'portabateria', 'caja porta bateria', 'caja portabateria', 'charola bateria', 'tapa bateria', 'tapa caja bateria'], n: 'celular|laptop|\\baaa?\\b|control', d: ['26111723', '26111720'] },
+  // Cabina y carrocería
+  { k: ['vidrio', 'cristal', 'ventanilla', 'medallon', 'aleta'], n: 'espejo|faro|\\blunas?\\b|limpia', v: true, r: [['parabrisa', '25172301']], d: ['25172303', '25172300'] },
+  { k: ['luna espejo', 'vidrio espejo', 'cristal espejo', 'luna'], v: true, d: ['25172604'] },
+  // El catálogo no tiene manijas de puerta de vehículo.
+  { k: ['manija', 'jaladera'], v: true, d: ['25172200', '25172203'], dudosa: true },
+  { k: ['alfombra', 'moqueta'], v: true, d: ['25174418', '25174400'] },
+  { k: ['techo'], v: true, d: ['25174100', '25172600'] },
+  { k: ['cuarto'], n: 'frio|limpio|maquina|litro|kilo', v: true, r: [['traser|stop', '25172908']], d: ['25172900', '25172908'] },
+  { k: ['calefactor', 'calefaccion', 'calenton'], n: 'manguera', v: true, d: ['25172710', '25172704'] },
+  { k: ['mascara'], n: 'sold|facial|\\bgas\\b|polvo', v: true, d: ['25172605', '25172600'] },
+  { k: ['escudo', 'emblema'], v: true, d: ['25174413', '25174412'] },
+  { k: ['respaldo'], v: true, d: ['25174602', '25174600'] },
+  { k: ['cielo'], v: true, d: ['25174404', '25174400'] },
+  { k: ['cabecera'], n: '\\bcama\\b|matrimonial|individual', v: true, d: ['25172108'] },
+  { k: ['peldano', 'escalon'], v: true, d: ['25174809'] },
+  { k: ['casquete', 'deflector', 'aleron', 'spoiler'], v: true, d: ['25174107', '25172600'] },
+  { k: ['faldon lateral', 'faldon aerodinamico', 'falda lateral', 'falda'], n: 'mujer|dama|nina|escolar|mezclilla', v: true, d: ['25172607', '25172600'] },
+  { k: ['caja herramienta', 'cajon herramienta', 'cofre herramienta'], v: true, d: ['25174808', '24112401'] },
+  { k: ['cinturon seguridad', 'cinturon'], n: 'piel|cuero|vestir|caballero|dama', v: true, d: ['25172104'] },
+  { k: ['bocina', 'estereo', 'autoestereo'], n: 'balero|maza|\\beje\\b|\\brueda\\b', v: true, r: [['aire|corneta|claxon|trompeta', '25172110']], d: ['25174410', '25174419'] },
+  { k: ['trompeta'], n: 'musical|juguete|banda', v: true, d: ['25172110'] },
+  { k: ['encendedor'], v: true, d: ['25174416', '25174408'] },
+  { k: ['reloj presion', 'reloj temperatura', 'reloj aire', 'reloj aceite', 'reloj', 'manometro'], n: 'pulsera|pared|despertador|mano\\b', v: true, r: [['aceite', '25174415']], d: ['25174405', '25174406'] },
+  { k: ['antena'], v: true, d: ['43221720', '43221706'] },
+  { k: ['radio cb'], d: ['43191510'] },
+  { k: ['cama'], n: '^(?!.*\\bcama baja\\b)|infantil|matrimonial|individual|madera', d: ['25181717'] },
+  { k: ['maquina balanceo', 'balanceadora'], d: ['25191701'] },
+  { k: ['tina volteo', 'caja volteo', 'gondola volteo'], d: ['25181605', '25181715'] },
 ];
