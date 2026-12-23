@@ -10,8 +10,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { cargarClasificador, comparar, type CasoEsperado } from './helpers.ts';
 
-/** Cambios revisados al rediseñar el puntaje (5) al agregar las mercancías de uso común (2) y los nombres de taller (1); el birlo como perno (1, decisión del dueño) y las balatas con número de zapata de tambor (2). Subirlo solo tras revisar los casos nuevos fuera del repo. */
-const MAX_CAMBIOS = 11;
+/** Cambios revisados al rediseñar el puntaje (5) al agregar las mercancías de uso común (2) y los nombres de taller (1); el birlo como perno (1, decisión del dueño) las balatas con número de zapata de tambor (2) y la válvula de rin, que es de llanta (1). Subirlo solo tras revisar los casos nuevos fuera del repo. */
+const MAX_CAMBIOS = 12;
 const RUTA = process.env.CCP_PARIDAD ?? '';
 const existe = RUTA !== '' && existsSync(RUTA);
 if (!existe) console.warn('[paridad] Se omite: define CCP_PARIDAD con la ruta del archivo de casos privados para correrla.');

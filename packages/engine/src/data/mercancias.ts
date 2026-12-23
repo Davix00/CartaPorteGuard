@@ -126,7 +126,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['crema', '', [['alpura|lala|nestle|acida|entera|litro|leche|batir|vegetal|vaca|lyncott', '50131701 50131702'], ['facial|corporal|manos|cuerpo|cara|humectante|hidratante|nivea|ponds|cosmet', '53131613'], ['cafe', '50131702 50131701'], ['afeitar|rasurar', '53131611']]],
   ['crema afeitar|crema rasurar|espuma afeitar', '53131611'],
   ['agua|agua purificada|agua embotellada', '50202301', [['mineral', '50202310'], ['para (?:la )?bateria|acumulador', '41104213'], ['oxigenada', '51102709'], ['destilada|desmineralizada', '50202301']]],
-  ['refresco|soda|*coca cola|*pepsi|*sprite|*fanta|gaseosa', '50202306'],
+  ['refresco|soda|*coca cola|*cocacola|*pepsi|*sprite|*fanta|gaseosa', '50202306'],
   ['jugo|nectar', '50202305 50202304', [['manzana', '50202601 50202305'], ['naranja|uva|pina|tomate|mango|durazno', '50202305 50202304']]],
   ['cerveza|caguama', '50202201'],
   ['tequila|mezcal|ron|whisky|whiskey|vodka|brandy|ginebra|licor|aguardiente|conac|sotol|raicilla|bacanora', '50202206'],
@@ -524,6 +524,9 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['manteca cerdo|manteca', '50151605', [['vegetal', '50151500'], ['cacao|karite', '50161500']]],
 
   // Combustibles
+  // Los sólidos (leña, pellets, briquetas) no tienen clave propia y la descripción del SAT habla de los líquidos.
+  ['biocombustible', '15101800', [['solid|pellet|briqueta', '?15101600=15101800']]],
+  ['pellet madera|briqueta|combustible solido', '15101600'],
   ['turbosina', '15101504'],
   ['carbon|carbon vegetal|lena|carbon asador', '15101605', [['mineral|bituminos|antracita', '15101600'], ['activado', '11101522']]],
 
@@ -683,6 +686,8 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['sueter|sudadera|hoodie|cardigan', '53101700 53101702', [...(PERSONA('53101701', '53101703', '53101702', '53101704', '53101705') ?? []), ['', '53101700 53101702']]],
   ['chamarra|chaqueta|abrigo|rompevientos', '53101802 53101800', PERSONA('53101801', '53101803', '53101802', '53101804', '53101805')],
   ['calcetin|calceta', '53102402'],
+  ['media nylon|media lycra|media licra|media velada|media dama|media mujer|media larga|media red|media escolar|media futbol|media algodon', '53102400 53102401', [['velada', '53102403 53102400'], ['larga', '53102401 53102400']]],
+  ['media', '', [['nylon|nailon|lycra|licra|velad|dama|mujer|nina|\\btallas?\\b|\\bpar(?:es)?\\b', '53102400 53102401']]],
   ['pantimedia', '53102404 53102400'],
   ['ropa interior', '53102300 53102303', [['hombre|caballero|boxer|trusa', '53102303']]],
   ['boxer|calzoncillo|trusa', '53102303 53102300', [['mujer|dama|femenin', '53102304 53102300']]],
@@ -691,7 +696,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['tenis|calzado deportivo', '53111900', PERSONA('53111903 53111900', '53111904 53111900', '53111901 53111900', '53111902 53111900', '53111905 53111900')],
   ['calzado', '', [['seguridad|industrial|casquillo|dielectric', '46181605 46181604']]],
   ['zapato|mocasin', '53111600 53111601', [['seguridad|industrial|casquillo|dielectric', '46181605 46181604'], ...(PERSONA('53111603', '53111604', '53111601', '53111602', '53111605') ?? []), ['', '53111600 53111601']]],
-  ['bota', '', [['seguridad|industrial|casquillo|dielectric|trabajo', '46181604'], ['hule|lluvia', '53111500 46181604'], ...(PERSONA('53111503', '53111504', '53111501', '53111502', '53111505') ?? []), ['vaquer|piel|militar|tactic', '53111501 53111500']]],
+  ['bota', '', [['seguridad|industrial|casquillo|dielectric|trabajo', '46181604'], ['hule|lluvia', '53111500 46181604'], ...(PERSONA('53111503', '53111504', '53111501', '53111502', '53111505') ?? []), ['militar|tactic', '46181612 53111501'], ['vaquer|charr|vestir|tacon|piel|gamuza', '53111500 53111501']]],
   ['sandalia|chancla|huarache', '53111800', PERSONA('53111803', '53111804', '53111801', '53111802', '53111805')],
   ['pantufla', '53111700'],
   ['gorra|cachucha', '53102516'],
@@ -751,6 +756,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['silla', '56101504', [['oficina|ejecutiv|secretarial|ergonomic', '56112104 56112102'], ['ruedas', '42192210'], ['plegable', '56101542'], ['bebe|auto', '56101805'], ['montar|caballo|charra', '10141500'], ['comedor|madera|plastic', '56101504']]],
   ['mesa', '56101519', [['comedor', '56101543'], ['jardin|picnic', '56101603'], ['billar', '49181500'], ['', '56101519']]],
   ['escritorio', '56101703'],
+  ['gabinete archivo|gabinete', '', [['archivo|archivar|gaveta|expediente|carpeta', '56101702 56101708']]],
   ['archivero', '56101702 56101708'],
   ['librero|estante libros', '56101507'],
   ['ropero|guardarropa', '56101509'],
@@ -944,6 +950,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
 
   // Industrial y plásticos
   ['multimetro', '41113630'],
+  ['manometro', '41103311 41112403'],
   ['vernier|calibrador vernier|pie rey', '41111621'],
   ['nivel laser|nivel|nivel burbuja', '41114210 27111800', [['laser', '41114200 41114210'], ['burbuja|albanil|gota|torpedo', '27111800'], ['mar', '41114210']]],
   ['bascula|bascula digital', '41111500', [['bano|persona', '41111508 41111500'], ['camion|industrial|plataforma|piso', '41111509'], ['mesa|comercial|torrey|cocina|40 ?kg|20 ?kg', '41111507']]],
@@ -992,7 +999,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['motor electrico|motor trifasico|motor monofasico', '26101112 26101100', [['trifasic', '26101115 26101112']]],
   ['bomba centrifuga', '40151503'],
   ['bomba sumergible', '40151513'],
-  ['compresor aire', '40151601'],
+  ['compresor aire|compresora aire|compresora', '40151601'],
   ['planta luz|generador luz|generador electrico|planta electrica|generador gasolina|generador', '26111604 26111600', [['diesel', '26111601 26111600']]],
   ['montacargas', '24101602 24101603'],
   ['retroexcavadora|excavadora', '22101509 22101500'],

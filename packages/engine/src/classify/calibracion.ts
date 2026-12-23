@@ -23,6 +23,8 @@ export interface Puntuada {
   tope?: number;
   /** Parte de las palabras del texto que el catálogo no conoce (0–1). */
   raras?: number;
+  /** Qué tan segura es la ortografía corregida (1 si no se corrigió nada). */
+  seguridad?: number;
 }
 
 /** Diferencia de puntos por debajo de la cual dos claves son, en la práctica, un empate. */
@@ -88,5 +90,5 @@ export function porcentajes(lista: readonly Puntuada[]): number[] {
   const reparto = lista.map((x) => (primera.igual && !x.igual ? 0 : Math.exp(-Math.max(0, primera.total - x.total) / CAIDA)));
   // Entre todas no pueden sumar más de 100 %: si tres claves empatan, ninguna pasa de 33 %.
   const tope = Math.min(p, primera.sinNombre ? TOPE_SIN_NOMBRE : 1, primera.igual ? 1 : (primera.tope ?? 1), 1 / reparto.reduce((s, x) => s + x, 0));
-  return reparto.map((r) => Math.max(1, Math.min(99, Math.round(100 * tope * r))));
+  return reparto.map((r) => Math.max(1, Math.min(99, Math.round(100 * tope * (primera.seguridad ?? 1) * r))));
 }

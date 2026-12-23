@@ -51,6 +51,8 @@ export const ABBR: ReadonlyMap<string, string> = new Map(
     switch: 'switch',
     // La corrección ortográfica no la alcanza: una transposición cuenta como 2 errores.
     aciete: 'aceite',
+    // Así la escribe el catálogo en una clave.
+    alfafa: 'alfalfa',
     // En México se dice así; el catálogo usa la otra palabra.
     playera: 'camiseta',
     playeras: 'camiseta',

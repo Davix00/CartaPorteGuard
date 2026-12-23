@@ -103,6 +103,9 @@ const ADJETIVO = leerGlosario(ADJETIVOS);
 const IGUALES: ReadonlySet<string> = new Set('cables mangos tilapia salmon papaya melon alfalfa urea argon alcohol thinner router tablet laptop laptops yogurt pasta cilantro shorts perfume sensor cable diesel sofa mango chocolate cereal monitor toner motor natural dental kraft bond latex base metal gas total'.split(' '));
 const CORTE = /\b(?:for|with|of|from|and|in|w)\b/;
 
+/** ¿La conoce el glosario? No es una falta de ortografía, aunque el resto del texto esté en español. */
+export const esIngles = (w: string): boolean => NOMBRE.has(w) || ADJETIVO.has(w) || ENVASES.has(w);
+
 /**
  * Traduce un texto plegado si sus palabras del glosario
  * son más que las que existen en español (`enEspanol`). Si no parece inglés, `null`.
