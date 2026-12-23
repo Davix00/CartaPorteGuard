@@ -1,27 +1,32 @@
-import { fold } from '@ccp/engine';
-import { useState, type FormEvent } from 'react';
+import { useRef, type FormEvent } from 'react';
 import { Button, Card, CardHeader, Icon, TextInput } from '../../ui/index.ts';
 import { DibujoVehiculo } from './DibujoVehiculo.tsx';
-import { EJEMPLOS, TIPOS, type Vehiculo } from './maqueta.ts';
+import { acciones } from './sesion.ts';
+
+const EJEMPLOS = ['Nissan NP300 con caja', 'Kenworth T680 caja seca 53', 'Ford F-350 con redilas'];
+
+const TIPOS = [
+  { tipo: 'camioneta', nombre: 'Camioneta', detalle: '2 ejes', dibujo: 'VL' },
+  { tipo: 'rabon', nombre: 'Rabón', detalle: '2 ejes, doble atrás', dibujo: 'C2' },
+  { tipo: 'torton', nombre: 'Torton', detalle: '3 ejes', dibujo: 'C3' },
+  { tipo: 'tracto', nombre: 'Tractocamión', detalle: 'Con una caja', dibujo: 'T3S2' },
+  { tipo: 'full', nombre: 'Full', detalle: 'Tractocamión con dos cajas', dibujo: 'T3S2R4' },
+];
 
 export interface EntradaProps {
   texto: string;
-  onTexto(texto: string): void;
-  onElegir(v: Vehiculo): void;
-  /** Vuelve al inicio. */
-  onLimpiar(): void;
-  /** Ya hay un vehículo: los ejemplos y los dibujos se pliegan para no empujar el resultado. */
+  /** Ya hay un vehículo: los ejemplos y los dibujos se quitan para no empujar el resultado. */
   elegido: boolean;
 }
 
 /** Campo de texto con ejemplos y, para quien no sabe qué escribir, los cinco dibujos. */
-export function Entrada({ texto, onTexto, onElegir, onLimpiar, elegido }: EntradaProps) {
-  const [sinCoincidencia, setSinCoincidencia] = useState(false);
+export function Entrada({ texto, elegido }: EntradaProps) {
+  const forma = useRef<HTMLFormElement>(null);
+  const alCampo = () => forma.current?.querySelector('input')?.focus();
   const enviar = (e: FormEvent) => {
     e.preventDefault();
-    const v = [...EJEMPLOS, ...TIPOS].find((x) => fold(x.nombre) === fold(texto.trim()));
-    setSinCoincidencia(!v);
-    if (v) onElegir(v);
+    if (texto.trim()) acciones.configurar(texto);
+    else alCampo();
   };
   return (
     <Card as="section" aria-labelledby="vehiculo-titulo">
@@ -29,7 +34,7 @@ export function Entrada({ texto, onTexto, onElegir, onLimpiar, elegido }: Entrad
         title={<span id="vehiculo-titulo">Configurar vehículo</span>}
         description="Escribe marca, modelo y qué trae atrás. Te digo qué va en el complemento Carta Porte 3.1 y por qué."
       />
-      <form onSubmit={enviar} role="search" aria-label="Configurar vehículo" className="flex flex-col gap-3 sm:flex-row sm:items-start">
+      <form ref={forma} onSubmit={enviar} role="search" aria-label="Configurar vehículo" className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="relative min-w-0 flex-1">
           <TextInput
             label="Tu vehículo"
@@ -38,20 +43,17 @@ export function Entrada({ texto, onTexto, onElegir, onLimpiar, elegido }: Entrad
             placeholder="p. ej. Nissan NP300 con caja"
             autoComplete="off"
             enterKeyHint="search"
+            maxLength={120}
             value={texto}
-            onChange={(e) => {
-              onTexto(e.target.value);
-              setSinCoincidencia(false);
-            }}
-            error={sinCoincidencia ? 'La maqueta solo conoce los ejemplos. Borra el texto y elige uno, o usa los dibujos.' : undefined}
-            style={{ paddingRight: texto ? '3.25rem' : undefined }}
+            onChange={(e) => acciones.escribir(e.target.value)}
+            style={{ paddingRight: texto || elegido ? '3.25rem' : undefined }}
           />
-          {texto ? (
+          {texto || elegido ? (
             <button
               type="button"
               onClick={() => {
-                setSinCoincidencia(false);
-                onLimpiar();
+                acciones.limpiar();
+                alCampo();
               }}
               className="absolute top-1 right-1 grid size-11 place-items-center rounded-control text-ink-muted hover:bg-surface-2 hover:text-ink"
               aria-label="Borrar y empezar de nuevo"
@@ -69,9 +71,9 @@ export function Entrada({ texto, onTexto, onElegir, onLimpiar, elegido }: Entrad
         <>
           <div className="flex flex-wrap items-center gap-2 pt-4 text-sm">
             <span className="text-ink-muted">Prueba con:</span>
-            {EJEMPLOS.map((v) => (
-              <Button key={v.id} variant="ghost" wrap className="border border-line bg-surface text-sm font-normal hover:border-line-strong" onClick={() => onElegir(v)}>
-                {v.nombre}
+            {EJEMPLOS.map((e) => (
+              <Button key={e} variant="ghost" wrap className="border border-line bg-surface text-sm font-normal hover:border-line-strong" onClick={() => acciones.configurar(e)}>
+                {e}
               </Button>
             ))}
           </div>
@@ -81,11 +83,11 @@ export function Entrada({ texto, onTexto, onElegir, onLimpiar, elegido }: Entrad
             </h3>
             <ul aria-labelledby="vehiculo-dibujos" className="mt-3 grid grid-cols-2 gap-2 sm:gap-3 lg:grid-cols-5">
               {TIPOS.map((t) => (
-                <li key={t.id} className="last:col-span-2 lg:last:col-span-1">
+                <li key={t.tipo} className="last:col-span-2 lg:last:col-span-1">
                   <button
                     type="button"
-                    onClick={() => onElegir(t)}
-                    className="flex h-full w-full flex-col justify-between gap-3 rounded-control border border-line-strong/60 bg-surface px-2 py-3 text-left sm:px-3 transition-colors hover:border-primary hover:bg-surface-2"
+                    onClick={() => acciones.elegirTipo(t.tipo)}
+                    className="flex h-full w-full flex-col justify-between gap-3 rounded-control border border-line-strong/60 bg-surface px-2 py-3 text-left transition-colors hover:border-primary hover:bg-surface-2 sm:px-3"
                   >
                     <span className="grid h-16 w-full place-items-end justify-items-center">
                       <DibujoVehiculo clave={t.dibujo} className="h-full max-h-16 w-full" />

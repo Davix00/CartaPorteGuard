@@ -1,17 +1,18 @@
 /**
  * Pestañas de la app y pestaña activa. La activa se refleja en el hash de la
- * URL (#clasificar, #lista, #xml) para poder compartir el enlace, y se recuerda
+ * URL (#clasificar, #lista, #xml, #vehiculo) para poder compartir el enlace, y se recuerda
  * en localStorage para la siguiente visita.
  */
 import { useCallback, useSyncExternalStore } from 'react';
 import type { TabItem } from '../ui/index.ts';
 
-export type IdPestana = 'clasificar' | 'lista' | 'xml';
+export type IdPestana = 'clasificar' | 'lista' | 'xml' | 'vehiculo';
 
 export const PESTANAS: readonly TabItem<IdPestana>[] = [
   { id: 'clasificar', label: 'Clasificar artículo', shortLabel: 'Clasificar', icon: 'buscar' },
   { id: 'lista', label: 'Validar lista', shortLabel: 'Lista', icon: 'lista' },
   { id: 'xml', label: 'Validar XML', shortLabel: 'XML', icon: 'xml' },
+  { id: 'vehiculo', label: 'Vehículo', icon: 'camion' },
 ];
 
 const CLAVE = 'ccp-pestana';

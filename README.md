@@ -6,7 +6,7 @@
 
 Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Todo se procesa en el navegador**: los archivos no se suben a ningún servidor.
 
-Tres pestañas: **Clasificar artículo**, **Validar lista** y **Validar XML**.
+Cuatro pestañas: **Clasificar artículo**, **Validar lista**, **Validar XML** y **Vehículo** (configuración, permiso, peso, placas, remolques y seguro; ver [`features/vehiculo`](apps/web/src/features/vehiculo/README.md)).
 
 ## Requisitos y comandos
 
@@ -58,7 +58,7 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
 | Validar lista | `apps/web/src/features/lista/` | `ui/`, `worker/`, `@ccp/engine`, `xlsx` |
 | Validar XML | `apps/web/src/features/xml/` | `ui/`, `worker/`, `@ccp/engine` |
 
-Cada pestaña exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`) que `App.tsx` ya monta. Si una pestaña necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pestaña van junto a su código como `*.test.ts` (Vitest las encuentra solas).
+Cada pestaña exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`, `VehiculoTab`) que `App.tsx` ya monta. `VehiculoTab` se descarga al abrirla. El título de la página y del documento de cada pestaña están en `src/paginas/titulos.ts`; una pestaña nueva también va en `src/app/pestanas.ts` y en el script de `index.html`. Si una pestaña necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pestaña van junto a su código como `*.test.ts` (Vitest las encuentra solas).
 
 ## Vista previa al compartir
 

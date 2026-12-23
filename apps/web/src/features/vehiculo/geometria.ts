@@ -20,6 +20,8 @@ export interface Unidad {
   x: number;
   ancho: number;
   ejes: Eje[];
+  /** No sale de la clave: sus ejes no se cuentan. */
+  ilustrativo?: true;
 }
 
 export interface Geometria {
@@ -37,12 +39,15 @@ const ejesTraseros = (ultimo: number, n: number, llantas: 2 | 4): Eje[] =>
 /**
  * Medidas del dibujo, o `null` si la clave no describe ejes (grúas, carga especializada).
  * `camioneta`: un C2 con cabina de camioneta (la misma F-350, pero con rueda trasera doble).
+ * `aparte`: una camioneta (VL) que jala un remolque. La clave no dice cuántos ejes tiene, así que el
+ * dibujo es ilustrativo: `contar` no lo suma.
  */
-export function geometria(clave: string, camioneta = false): Geometria | null {
+export function geometria(clave: string, camioneta = false, aparte = false): Geometria | null {
   if (clave === 'VL' || (camioneta && clave === 'C2')) {
+    const remolque: Unidad = { tipo: 'remolque', etiqueta: '', x: 166, ancho: 110, ejes: [{ x: 232, llantas: 2 }], ilustrativo: true };
     return {
-      ancho: 156,
-      unidades: [{ tipo: 'camioneta', etiqueta: clave, x: MARGEN, ancho: 144, ejes: [{ x: 36, llantas: 2 }, { x: 118, llantas: clave === 'VL' ? 2 : 4 }] }],
+      ancho: aparte ? 282 : 156,
+      unidades: [{ tipo: 'camioneta', etiqueta: clave, x: MARGEN, ancho: 144, ejes: [{ x: 36, llantas: 2 }, { x: 118, llantas: clave === 'VL' ? 2 : 4 }] }, ...(aparte ? [remolque] : [])],
     };
   }
   const m = /^([CT])(\d)((?:[SR]\d)*)$/.exec(clave);
@@ -85,6 +90,6 @@ export function geometria(clave: string, camioneta = false): Geometria | null {
 
 /** Total de ejes y llantas que se dibujan. */
 export function contar(g: Geometria): { ejes: number; llantas: number } {
-  const ejes = g.unidades.flatMap((u) => u.ejes);
+  const ejes = g.unidades.filter((u) => !u.ilustrativo).flatMap((u) => u.ejes);
   return { ejes: ejes.length, llantas: ejes.reduce((n, e) => n + e.llantas, 0) };
 }

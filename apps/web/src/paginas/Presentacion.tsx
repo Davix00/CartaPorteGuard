@@ -1,16 +1,19 @@
 /** Portada: el título de la página (sobre la herramienta) y, debajo, qué hace y las guías. */
 import { MARCA } from '../app/marca.ts';
+import type { IdPestana } from '../app/pestanas.ts';
 import { Card } from '../ui/index.ts';
 import { CARGAS, LISTA_GUIAS, RUTA_CLAVES, rutaCarga } from './rutas.ts';
+import { TITULOS } from './titulos.ts';
 
 const ENLACE = 'font-medium text-ink underline decoration-primary/60 decoration-1 underline-offset-3 hover:text-primary hover:decoration-primary';
 
-export function TituloPortada() {
+export function TituloPortada({ pestana }: { pestana: IdPestana }) {
+  const t = TITULOS[pestana];
   return (
     <div className="mb-5">
-      <h1 className="text-xl leading-tight font-bold tracking-tight text-balance sm:text-2xl">Buscador de claves SAT para Carta Porte 3.1</h1>
+      <h1 className="text-xl leading-tight font-bold tracking-tight text-balance sm:text-2xl">{t.titulo}</h1>
       <p className="mt-1 max-w-[80ch] text-sm text-ink-muted sm:text-base">
-        Encuentra la clave c_ClaveProdServCP de tu mercancía, revisa listas completas y valida tu XML antes de timbrar.
+        {t.texto}
       </p>
     </div>
   );
@@ -23,6 +26,7 @@ const USOS = [
   },
   { titulo: 'Una lista completa', texto: 'Sube un Excel o CSV con tus artículos y claves actuales para ver cuáles revisar.' },
   { titulo: 'Un XML', texto: 'Revisa mercancías, pesos, seguros, vehículo y operador antes de mandar a timbrar.' },
+  { titulo: 'Un vehículo', texto: 'Dinos qué manejas y arma la configuración, el permiso, el peso y los remolques del complemento.' },
 ];
 
 export function Presentacion() {
@@ -36,7 +40,7 @@ export function Presentacion() {
           {MARCA.nombre} busca en las {__DATOS__.conteos.claves.toLocaleString('es-MX')} claves del catálogo del SAT que se usan en el atributo BienesTransp. Es gratis,
           no pide registro y todo se procesa en tu navegador.
         </p>
-        <ul className="mt-4 grid gap-4 sm:grid-cols-3">
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {USOS.map((u) => (
             <li key={u.titulo}>
               <h3 className="font-semibold">{u.titulo}</h3>

@@ -54,12 +54,12 @@
       // se oculta hasta que la app la muestre. Debe coincidir con src/app/pestanas.ts.
       (function () {
         var p = location.hash.slice(1);
-        if (!/^(clasificar|lista|xml)$/.test(p)) {
+        if (!/^(clasificar|lista|xml|vehiculo)$/.test(p)) {
           try {
             p = localStorage.getItem('ccp-pestana');
           } catch (e) {}
         }
-        if (p === 'lista' || p === 'xml') document.documentElement.classList.add('otra-pestana');
+        if (p === 'lista' || p === 'xml' || p === 'vehiculo') document.documentElement.classList.add('otra-pestana');
       })();
     </script>
     <style>

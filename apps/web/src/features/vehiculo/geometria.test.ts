@@ -26,6 +26,12 @@ describe('dibujo del vehículo', () => {
     expect(contar(geometria('C2', true)!)).toEqual({ ejes: 2, llantas: 6 });
   });
 
+  it('la camioneta con remolque aparte dibuja uno, sin sumar sus ejes', () => {
+    const g = geometria('VL', true, true)!;
+    expect(g.unidades.map((u) => u.tipo)).toEqual(['camioneta', 'remolque']);
+    expect(contar(g)).toEqual({ ejes: 2, llantas: 4 });
+  });
+
   it('sin dibujo para grúas y claves sin ejes', () => {
     expect(geometria('GPLUTA')).toBeNull();
     expect(geometria('OTROEVGP')).toBeNull();

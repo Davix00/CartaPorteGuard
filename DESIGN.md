@@ -139,7 +139,7 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 | `EmptyState` | Qué falta y qué hacer | `icon`, `title`, `description`, `action` |
 | `ProgressBar` | Avance determinado (0–1) o indeterminado | `role="progressbar"` |
 | `TextInput`, `TextArea` | Campos con etiqueta, ayuda y error | `size="lg"` para la búsqueda; `mono` para XML |
-| `Tabs`, `TabPanel` | Pestañas WAI-ARIA (flechas, Inicio, Fin) | Activa: `primary-soft` + texto `primary` |
+| `Tabs`, `TabPanel` | Pestañas WAI-ARIA (flechas, Inicio, Fin); en celular, ícono arriba del nombre (`App.tsx`) | Activa: `primary-soft` + texto `primary` |
 | `SegmentedControl` | Una opción entre pocas (radiogroup): tema, filtros | `iconOnly` conserva el nombre accesible |
 | `ToastProvider` / `useToast()` | Avisos breves abajo al centro | `notify({ message, tone })`, máx. 3 |
 | `Icon` | Íconos de línea propios (24 px, trazo 1.75) | Decorativos: acompáñalos de texto o `aria-label` |

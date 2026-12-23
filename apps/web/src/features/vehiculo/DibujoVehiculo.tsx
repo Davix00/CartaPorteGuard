@@ -1,7 +1,7 @@
 import { cn } from '../../ui/index.ts';
 import { contar, geometria, type Unidad } from './geometria.ts';
-
-export type Carroceria = 'caja' | 'redilas';
+import type { Forma } from './reglas/modelos.ts';
+import type { Carroceria } from './reglas/remolques.ts';
 
 const PISO = 92;
 const RADIO = 10;
@@ -9,7 +9,12 @@ const FONDO_CAJA = 74;
 
 export interface DibujoVehiculoProps {
   clave: string;
-  carroceria?: Carroceria;
+  /** Carrocería de cada unidad que lleva carga, de adelante hacia atrás. */
+  cajas?: readonly Carroceria[];
+  /** Silueta de una camioneta. */
+  forma?: Forma;
+  /** Una camioneta (VL) que jala un remolque. */
+  aparte?: boolean;
   /** Un C2 se dibuja con cabina de camioneta, no de camión. */
   camioneta?: boolean;
   /** Agrega la vista de arriba, donde se cuentan las llantas, y la parte de la clave de cada unidad. */
@@ -18,16 +23,18 @@ export interface DibujoVehiculoProps {
 }
 
 /** Vehículo visto de lado (y de arriba con `detalle`), dibujado desde su clave. Mira a la izquierda: se lee en el orden de la clave. */
-export function DibujoVehiculo({ clave, carroceria = 'caja', camioneta = false, detalle = false, className }: DibujoVehiculoProps) {
-  const g = geometria(clave, camioneta);
+export function DibujoVehiculo({ clave, cajas = [], forma = 'chasis', aparte = false, camioneta = false, detalle = false, className }: DibujoVehiculoProps) {
+  const g = geometria(clave, camioneta, aparte);
   if (!g) return null;
   const { ejes, llantas } = contar(g);
+  // El tractocamión no lleva carga: su primera caja es la del semirremolque.
+  const caja = (i: number) => cajas[g.unidades[0]?.tipo === 'tracto' ? i - 1 : i] ?? cajas.at(-1) ?? 'caja';
   // Con una sola unidad no hay partes de la clave que rotular.
   const arriba = g.unidades.length > 1 ? 0 : 12;
   return (
     <svg
       viewBox={detalle ? `0 ${arriba} ${g.ancho} ${156 - arriba}` : `0 10 ${g.ancho} 84`}
-      {...(detalle ? { role: 'img', 'aria-label': `Dibujo de ${clave} de lado y desde arriba: ${ejes} ejes y ${llantas} llantas` } : { 'aria-hidden': true })}
+      {...(detalle ? { role: 'img', 'aria-label': `Dibujo de ${clave} de lado y desde arriba: ${ejes} ejes y ${llantas} llantas${aparte ? ', más un remolque' : ''}` } : { 'aria-hidden': true })}
       strokeLinejoin="round"
       strokeLinecap="round"
       className={cn('block', className)}
@@ -43,7 +50,7 @@ export function DibujoVehiculo({ clave, carroceria = 'caja', camioneta = false, 
           ) : null}
           {i > 0 && u.tipo !== 'semirremolque' ? <line x1={u.x - 16} x2={u.x} y1="78" y2="78" className="stroke-ink" strokeWidth="3" /> : null}
           {i > 1 && u.tipo === 'semirremolque' ? <line x1={u.x - 16} x2={u.x + 6} y1="78" y2="78" className="stroke-ink" strokeWidth="3" /> : null}
-          <DeLado unidad={u} carroceria={carroceria} />
+          <DeLado unidad={u} carroceria={caja(i)} forma={forma} />
         </g>
       ))}
       {g.unidades.flatMap((u) =>
@@ -59,9 +66,10 @@ export function DibujoVehiculo({ clave, carroceria = 'caja', camioneta = false, 
   );
 }
 
-function DeLado({ unidad: u, carroceria }: { unidad: Unidad; carroceria: Carroceria }) {
+function DeLado({ unidad: u, carroceria, forma }: { unidad: Unidad; carroceria: Carroceria; forma: Forma }) {
   switch (u.tipo) {
     case 'camioneta':
+      if (forma !== 'chasis') return <Camioneta forma={forma} />;
       return (
         <>
           <rect x={u.x + 4} y="74" width={u.ancho - 4} height="5" className="fill-ink" />
@@ -98,6 +106,22 @@ function DeLado({ unidad: u, carroceria }: { unidad: Unidad; carroceria: Carroce
   }
 }
 
+/** Vehículos de una sola pieza; las ruedas van en los mismos ejes que el chasis con caja. */
+function Camioneta({ forma }: { forma: Exclude<Forma, 'chasis'> }) {
+  const cuerpo = {
+    van: 'M8 80V62q0-4 4-5l16-4 15-23q2-3 6-3h94q5 0 5 5v48Z',
+    pickup: 'M8 80V63q0-4 4-5l22-3 13-15q2-3 6-3h25q4 0 4 4v14h66v25Z',
+    auto: 'M8 80V67q0-4 4-5l26-4 18-15q3-2 7-2h38q4 0 7 3l15 14 21 3q4 1 4 5v14Z',
+  }[forma];
+  const ventana = { van: 'm37 53 11-17h20v17Z', pickup: 'm43 55 9-12h24v12Z', auto: 'm50 57 12-10h36l11 10Z' }[forma];
+  return (
+    <>
+      <path d={cuerpo} className="fill-brand stroke-ink" strokeWidth="1.5" />
+      <path d={ventana} className="fill-surface stroke-ink" strokeWidth="1.5" />
+    </>
+  );
+}
+
 function Caja({ x, ancho, arriba, carroceria }: { x: number; ancho: number; arriba: number; carroceria: Carroceria }) {
   if (carroceria === 'redilas') {
     const alto = FONDO_CAJA - arriba - 8;
@@ -113,6 +137,35 @@ function Caja({ x, ancho, arriba, carroceria }: { x: number; ancho: number; arri
         ))}
       </g>
     );
+  }
+  if (carroceria === 'plataforma' || carroceria === 'contenedor') {
+    return (
+      <>
+        <rect x={x} y={FONDO_CAJA - 6} width={ancho} height="6" className="fill-track stroke-ink" strokeWidth="1.5" />
+        {carroceria === 'contenedor' ? (
+          <g className="stroke-ink" strokeWidth="1.5">
+            <rect x={x + 4} y={arriba + 8} width={ancho - 8} height={FONDO_CAJA - arriba - 14} className="fill-surface-2" />
+            {Array.from({ length: Math.round(ancho / 9) - 1 }, (_, i) => (
+              <line key={i} x1={x + 11 + i * 9} x2={x + 11 + i * 9} y1={arriba + 13} y2={FONDO_CAJA - 11} className="stroke-line-strong" strokeWidth="1" />
+            ))}
+          </g>
+        ) : (
+          <line x1={x + 2} x2={x + 2} y1={arriba + 22} y2={FONDO_CAJA - 6} className="stroke-ink" strokeWidth="3" />
+        )}
+      </>
+    );
+  }
+  if (carroceria === 'tanque') {
+    return (
+      <>
+        <rect x={x} y={FONDO_CAJA - 5} width={ancho} height="5" className="fill-ink" />
+        <rect x={x + 1} y={arriba + 12} width={ancho - 2} height={FONDO_CAJA - arriba - 17} rx="18" className="fill-surface-2 stroke-ink" strokeWidth="1.5" />
+        <rect x={x + ancho / 2 - 9} y={arriba + 7} width="18" height="5" className="fill-ink" />
+      </>
+    );
+  }
+  if (carroceria === 'tolva') {
+    return <path d={`M${x} ${arriba + 10}h${ancho}l-${ancho * 0.12} ${FONDO_CAJA - arriba - 10}H${x + ancho * 0.12}Z`} className="fill-surface-2 stroke-ink" strokeWidth="1.5" />;
   }
   const paneles = Math.max(2, Math.round(ancho / 36));
   return (

@@ -1,43 +1,47 @@
-/**
- * Pestaña «Vehículo» (MAQUETA, fase 1): del vehículo que escribe o elige la persona a los datos del nodo
- * Autotransporte. No está conectada a App.tsx; se ve con `npm run dev` en /maqueta-vehiculo.html.
- */
+/** Pestaña «Vehículo»: del vehículo que escribe o elige la persona a los datos del nodo Autotransporte. */
 import { remolquesDeConfiguracion, type DatosAutotransporte } from '@ccp/engine';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Button, Callout } from '../../ui/index.ts';
+import { useCatalogo } from '../../worker/index.ts';
+import { DatosParaCapturar } from './Datos.tsx';
 import { Entrada } from './Entrada.tsx';
-import { configuraciones, EJEMPLOS, permiso, preguntasDe, type IdPregunta, type Respuestas, type Vehiculo } from './maqueta.ts';
 import { ID_FOCO, PreguntaActual, RespuestasDadas } from './Preguntas.tsx';
-import { AvisoCaja, AvisoPermiso, ClavePrincipal, DatosParaCapturar, ErroresComunes, Notas } from './Resultado.tsx';
+import { AvisoCaja, AvisoPermiso, ClavePrincipal, ErroresComunes, Notas, SinClave } from './Resultado.tsx';
+import { clave as claveDe, permiso as permisoDe, posibles, sinClave, subTipos } from './reglas/configurar.ts';
+import { preguntasDe, valor, type Caso } from './reglas/preguntas.ts';
+import { remolque } from './reglas/remolques.ts';
+import { acciones, useSesion } from './sesion.ts';
 
-export function VehiculoTab({ catalogo, inicial }: { catalogo: DatosAutotransporte; /** Ejemplo que se abre al entrar. */ inicial?: string | null }) {
-  const [vehiculo, setVehiculo] = useState<Vehiculo | null>(() => EJEMPLOS.find((e) => e.id === inicial) ?? null);
-  const [texto, setTexto] = useState(vehiculo?.nombre ?? '');
-  const [respuestas, setRespuestas] = useState<Respuestas>(vehiculo?.respuestas ?? {});
-  const [abierta, setAbierta] = useState<IdPregunta | null>(null);
+/** Descripciones oficiales del catálogo; sin ellas la pestaña funciona igual. */
+function useDescripciones(): DatosAutotransporte | null {
+  const { api, listo } = useCatalogo();
+  const [datos, setDatos] = useState<DatosAutotransporte | null>(null);
+  useEffect(() => {
+    if (!listo) return;
+    let vivo = true;
+    api.autotransporte().then(
+      (d) => vivo && setDatos(d),
+      () => {}, // solo faltarían las descripciones
+    );
+    return () => {
+      vivo = false;
+    };
+  }, [api, listo]);
+  return datos;
+}
 
-  const elegir = (v: Vehiculo) => {
-    setVehiculo(v);
-    setTexto(v.nombre);
-    setRespuestas(v.respuestas);
-    setAbierta(null);
-  };
-  const limpiar = () => {
-    setVehiculo(null);
-    setTexto('');
-    setAbierta(null);
-  };
+export function VehiculoTab() {
+  const { texto, lectura, respuestas, abierta, campos } = useSesion();
+  const catalogo = useDescripciones();
+  const caso: Caso | null = lectura && { lectura, respuestas };
 
-  const preguntas = vehiculo ? preguntasDe(vehiculo, respuestas) : [];
-  const i = preguntas.findIndex((p) => (abierta ? p.id === abierta : !respuestas[p.id]));
+  const preguntas = caso ? preguntasDe(caso) : [];
+  const buscada = preguntas.findIndex((p) => p.id === abierta);
+  const i = buscada >= 0 ? buscada : preguntas.findIndex((p) => !p.valor);
   const actual = preguntas[i];
-  const posibles = vehiculo ? configuraciones(vehiculo, respuestas) : [];
-  const clave = posibles[0];
-  const perm = permiso(respuestas);
-  const conRemolqueAparte = respuestas.remolque === 'si';
 
   // Al cambiar de paso el foco va a su título: el lector de pantalla lo anuncia y en celular queda a la vista.
-  const paso = vehiculo ? `${vehiculo.id}/${actual?.id ?? 'resultado'}` : '';
+  const paso = lectura ? `${lectura.texto}/${actual?.id ?? 'resultado'}` : '';
   const pasoAnterior = useRef(paso);
   useEffect(() => {
     if (paso === pasoAnterior.current) return;
@@ -45,104 +49,94 @@ export function VehiculoTab({ catalogo, inicial }: { catalogo: DatosAutotranspor
     if (paso) document.getElementById(ID_FOCO)?.focus();
   }, [paso]);
 
-  const dadas = vehiculo ? (
-    <RespuestasDadas
-      nombre={vehiculo.nombre}
-      leido={vehiculo.leido}
-      preguntas={preguntas}
-      respuestas={respuestas}
-      actual={actual?.id}
-      posibles={posibles}
-      onCambiar={setAbierta}
-    />
-  ) : null;
+  const entrada = <Entrada texto={texto} elegido={caso !== null} />;
+  if (!caso) {
+    return (
+      <div className="space-y-6">
+        {entrada}
+        <Notas />
+      </div>
+    );
+  }
+
+  const clave = claveDe(caso);
+  const perm = permisoDe(caso);
+  const dadas = caso.lectura.moto ? null : <RespuestasDadas caso={caso} preguntas={preguntas} actual={actual?.id} posibles={actual ? posibles(caso) : []} />;
+  const tipo = valor(caso, 'tipo');
+  const forma = (respuestas.tipo === undefined && caso.lectura.modelo?.forma) || (/\b(?:auto|coche|carro|sed[aá]n)\b/i.test(caso.lectura.texto) ? 'auto' : 'chasis');
+
+  let cuerpo;
+  if (actual) {
+    cuerpo = (
+      <>
+        {preguntas.length === 1 && actual.id === 'tipo' ? <AvisoEntrada caso={caso} /> : null}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+          <PreguntaActual key={actual.id} pregunta={actual} numero={i + 1} total={preguntas.length} cajas={[caso.lectura.carroceria]} camioneta={tipo === 'camioneta'} />
+          {dadas}
+        </div>
+      </>
+    );
+  } else if (sinClave(caso)) {
+    cuerpo = (
+      <>
+        <SinClave moto={caso.lectura.moto} />
+        {dadas}
+      </>
+    );
+  } else if (clave && perm) {
+    const tipos = subTipos(caso);
+    // VL admite un remolque, pero la clave no dice si lo lleva.
+    const remolques = remolquesDeConfiguracion(clave) ?? tipos.length;
+    const unitario = tipo !== 'tracto' && tipo !== 'full';
+    const deRemolques = tipos.map((t) => remolque(t)?.dibujo ?? 'caja');
+    cuerpo = (
+      <>
+        <ClavePrincipal
+          clave={clave}
+          descripcion={catalogo?.configAutotransporte.find((c) => c.clave === clave)?.descripcion}
+          cajas={unitario ? [caso.lectura.remolqueSeguro ? 'caja' : caso.lectura.carroceria, ...deRemolques] : deRemolques}
+          forma={forma}
+          camioneta={tipo === 'camioneta'}
+          remolques={remolques}
+        />
+        <AvisoPermiso permiso={perm} />
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
+          <DatosParaCapturar clave={clave} tipos={tipos} permiso={perm} catalogo={catalogo} campos={campos} />
+          <div className="space-y-6">
+            {dadas}
+            {remolques ? null : <AvisoCaja />}
+            <ErroresComunes clave={clave} remolques={remolques} sinPermiso={perm.frase !== null} />
+          </div>
+        </div>
+        <Notas />
+      </>
+    );
+  }
 
   return (
     <div className="space-y-6">
-      <Entrada texto={texto} onTexto={setTexto} onElegir={elegir} onLimpiar={limpiar} elegido={vehiculo !== null} />
-      {!vehiculo ? (
-        <Notas />
-      ) : actual ? (
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <PreguntaActual
-            pregunta={actual}
-            numero={i + 1}
-            total={preguntas.length}
-            valor={respuestas[actual.id]}
-            carroceria={vehiculo.carroceria}
-            onResponder={(id, valor) => {
-              setRespuestas((r) => ({ ...r, [id]: valor }));
-              setAbierta(null);
-            }}
-          />
-          {dadas}
-        </div>
-      ) : clave && conRemolqueAparte ? (
-        <>
-          <Callout tone="info" title={<span id={ID_FOCO} tabIndex={-1} className="outline-none">Con remolque aparte faltan dos preguntas</span>}>
-            <p>La versión final pregunta los ejes y el tipo del remolque. Esta maqueta llega hasta aquí en ese camino.</p>
-            <Button className="mt-3" onClick={() => setAbierta('remolque')}>
-              Cambiar la respuesta
-            </Button>
-          </Callout>
-          {dadas}
-        </>
-      ) : clave && perm ? (
-        <Resultado
-          clave={clave}
-          vehiculo={vehiculo}
-          respuestas={respuestas}
-          perm={perm}
-          catalogo={catalogo}
-          dadas={dadas}
-          onPeso={(cual, kg) => setVehiculo({ ...vehiculo, [cual]: kg })}
-        />
-      ) : null}
+      {entrada}
+      {cuerpo}
     </div>
   );
 }
 
-interface ResultadoProps {
-  clave: string;
-  vehiculo: Vehiculo;
-  respuestas: Respuestas;
-  perm: NonNullable<ReturnType<typeof permiso>>;
-  catalogo: DatosAutotransporte;
-  dadas: ReactNode;
-  onPeso(cual: 'vacioKg' | 'cargaKg', kg: number): void;
-}
-
-function Resultado({ clave, vehiculo, respuestas, perm, catalogo, dadas, onPeso }: ResultadoProps) {
-  const remolques = remolquesDeConfiguracion(clave) ?? 0;
-  const redilas = remolques ? respuestas.caja === 'CTR024' : vehiculo.carroceria === 'redilas';
+/** Por qué se pregunta el tipo de vehículo, si el texto no alcanzó. */
+function AvisoEntrada({ caso: { lectura } }: { caso: Caso }) {
+  if (lectura.soloRemolque) {
+    return (
+      <Callout tone="info" title="Eso es el remolque, no el vehículo">
+        «{lectura.texto}» describe lo que se jala o la caja. Ya lo anoté; falta decir qué lo mueve.
+      </Callout>
+    );
+  }
+  if (!lectura.texto || lectura.modelo) return null;
   return (
-    <>
-      <ClavePrincipal
-        clave={clave}
-        descripcion={catalogo.configAutotransporte.find((c) => c.clave === clave)?.descripcion ?? ''}
-        carroceria={redilas ? 'redilas' : 'caja'}
-        camioneta={vehiculo.base === 'ligera'}
-        remolques={remolques}
-      />
-      <AvisoPermiso permiso={perm} />
-      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-        <DatosParaCapturar
-          clave={clave}
-          subTipo={respuestas.caja}
-          remolques={remolques}
-          permiso={perm}
-          catalogo={catalogo}
-          vacioKg={vehiculo.vacioKg}
-          cargaKg={vehiculo.cargaKg}
-          onPeso={onPeso}
-        />
-        <div className="space-y-6">
-          {dadas}
-          {remolques ? null : <AvisoCaja />}
-          <ErroresComunes clave={clave} totalKg={vehiculo.vacioKg + vehiculo.cargaKg} />
-        </div>
-      </div>
-      <Notas />
-    </>
+    <Callout tone="advertencia" title={lectura.marca ? `Reconozco la marca ${lectura.marca}, pero no el modelo` : `No reconozco «${lectura.texto}»`}>
+      <p>No te doy una clave a ciegas. Elige abajo el que más se parece y la armamos con preguntas.</p>
+      <Button size="sm" className="mt-2 min-h-11" onClick={acciones.limpiar}>
+        Escribir otro
+      </Button>
+    </Callout>
   );
 }

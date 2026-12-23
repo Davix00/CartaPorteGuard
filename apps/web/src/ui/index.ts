@@ -1,4 +1,4 @@
-/** Sistema de diseño: componentes base compartidos por las 3 pestañas. Ver DESIGN.md. */
+/** Sistema de diseño: componentes base compartidos por las pestañas. Ver DESIGN.md. */
 export { Badge, type BadgeProps, type BadgeTone } from './Badge.tsx';
 export { Button, Spinner, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button.tsx';
 export { Callout, type CalloutProps } from './Callout.tsx';
