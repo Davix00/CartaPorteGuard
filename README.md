@@ -20,6 +20,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run test` | Pruebas (Vitest): motor, paridad y worker |
 | `npm run lint` | ESLint |
 | `npm run banco` | Mide el motor contra listas con clave esperada (ver «Banco de pruebas») |
+| `npm run banco:empaques` | Mide productos con su empaque, bien escritos y con faltas (`packages/engine/test/productos.txt`) |
 | `npm run banco:generar` | Genera una lista sintética nueva desde el catálogo |
 | `npm run typecheck` | TypeScript estricto en todos los paquetes |
 | `npm run data -- ruta/CatalogosCartaPorte31.xls` | Regenera los datos desde el Excel del SAT |
@@ -175,6 +176,12 @@ Una palabra que no existe se cambia por la que suena igual («yanta», «cerbeza
 Nunca se cambia lo que está en el catálogo, en el diccionario, en el glosario de inglés o en `src/data/palabras-protegidas.ts` (marcas y palabras de factura), ni una abreviatura o un número de parte. Si una marca se corrige por error, agrégala ahí.
 
 `src/data/ruido.ts` dice qué palabras no son el artículo aunque el catálogo las conozca: el ramo de una empresa («Muebles Dico comedor» es un comedor) y las de empaque u operación («tira 10», «transferencia»).
+
+### Empaques
+
+«EMPAQUE de PRODUCTO» es el producto: «cubeta de pintura» es pintura. `src/data/empaques.ts` lista los empaques y, tras los dos puntos, los materiales y usos con los que el empaque sí es el artículo («cubeta de plástico», «tambor de freno», «pipa de fumar»). El empaque mal escrito («tamvor», «caga») y las palabras pegadas («cajade», «sosacáustica») se arreglan antes de leer el producto (`src/classify/empaque.ts`, `#separar` y `#sinEmpaque` en `engine.ts`). Si no se reconoce lo que trae, el porcentaje queda bajo.
+
+`packages/engine/test/productos.txt` tiene 424 productos con sus claves aceptables, revisadas contra el catálogo; `npm run banco:empaques -- --n=12 --detalle` les pone empaque y una o dos faltas con semilla fija y da los aciertos por empaque y por categoría. El vocabulario se ajustó con esa misma lista: un producto que no está en ella acertará menos.
 
 ### Banco de pruebas
 
