@@ -19,7 +19,7 @@ export const MARCA = {
   descripcionCorta:
     'La clave SAT correcta para tu Carta Porte 3.1 en segundos: clasifica artículos o listas completas y valida tu XML antes de timbrar. Todo en tu navegador.',
   /** Dominio público, sin barra final: URL canónica y base de las URL absolutas para compartir. */
-  sitio: 'https://cartaporteguard.vercel.app',
+  sitio: 'https://cartaporteguard.davidgalaviz.com',
   /**
    * Código de Google Search Console (método «Etiqueta HTML»): solo el valor de `content`.
    * Vacío no agrega nada. Con el método «Archivo HTML», pon el archivo google….html en public/.
