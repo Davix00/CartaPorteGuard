@@ -1,0 +1,11 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "redirects": [
+    {
+      "source": "/(.*)",
+      "has": [{ "type": "host", "value": "(cartaporteguard|clasificadorccp)\\.vercel\\.app" }],
+      "destination": "https://cartaporteguard.davidgalaviz.com/$1",
+      "permanent": true
+    }
+  ]
+}
