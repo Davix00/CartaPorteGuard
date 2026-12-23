@@ -30,8 +30,8 @@
  */
 import { MERCANCIAS } from '../data/mercancias.ts';
 import { NOMBRES_COMUNES } from '../data/nombres-comunes.ts';
-import { SENA_DE_PRODUCTO, SIN_DE } from '../data/empaques.ts';
-import { COMUNES, CONFUNDIDAS, CORTAS_COMUNES, PROTEGIDAS, TAMBIEN_SE_CORRIGE } from '../data/palabras-protegidas.ts';
+import { PACA_DE_LATAS, SENA_DE_PRODUCTO, SIN_DE } from '../data/empaques.ts';
+import { COMUNES, CONFUNDIDAS, CORTAS_COMUNES, NOMBRES_DE_MARCA, PROTEGIDAS, TAMBIEN_SE_CORRIGE } from '../data/palabras-protegidas.ts';
 import { OPERACION, RAMOS, TRAMITE } from '../data/ruido.ts';
 import { esParaVehiculo, hablaDeVehiculo } from '../data/vehiculo.ts';
 import type { EntradaDiccionario, FilaCatalogo } from '../types.ts';
@@ -293,6 +293,8 @@ const UNIDADES: ReadonlySet<string> = new Set('metro metros pulgada pulgadas pie
 const ENLACE_DOBLE = /^(?:d+e+|d+e+l+|c+o+n+|e+n+|p+a+r+a+)$/;
 /** Colores que se escriben mal seguido; no dicen qué es, pero no deben corregirse a otra cosa. */
 const COLORES = 'rojo roja azul gris negro negra blanco blanca verde amarillo amarilla linea calibre pulgadas piezas metros grado'.split(' ');
+/** «TARIMA ROTA», «BOTELLA VACÍA»: cómo está el empaque. */
+const ESTADO = /^(?:vaci|rot|sucia?|limpi|nuev|seminuev|usad|reusad|danad)[a-z]{0,3}$/;
 /** «CUBETA CON TAPA», «CAJA CON RUEDAS»: es parte del empaque, no lo que trae. */
 const CON_ESTO = /^(?:tapas?|asas?|agarraderas?|cierres?|ruedas?|llantas?|llaves?|candados?|mangos?|vertedor|logo|impresion|divisor(?:es)?|separador(?:es)?|cajones|patas?|base|seguro|broche|cordon|jareta|fuelle|ventana|bisagras?|espejos?|exprimidor|escurridor|dispensador|pedal|manija|manguera|valvula|pivote)$/;
 /** Presentaciones de medicinas y cosméticos: después del nombre dicen cómo viene («AMBROXOL JARABE»). */
@@ -1432,6 +1434,7 @@ export class Clasificador implements LectorDescripciones {
     let todo = this.#separar(original);
     text = sinMedidas(text === original ? todo : this.#separar(text));
     let soloEmpaque = false;
+    if (PACA_DE_LATAS.test(text)) todo = text = text.replace(PACA_DE_LATAS, '$1aluminio de desperdicio');
     // Un texto idéntico a una descripción del catálogo se queda como está.
     if (!this.#iguales.has(plano(todo))) {
       const contenido = this.#sinEmpaque(text);
@@ -1461,6 +1464,8 @@ export class Clasificador implements LectorDescripciones {
       dm = this.#refaccionHomonima(merc ? (merc.t[0] as string) : neutro(this.#piezaDe(qt)), qt, text);
       if (dm) merc = null;
     }
+    // «TAMBOR GUNITE» sí es la refacción.
+    if (!dm?.codes[0]?.startsWith('25')) soloEmpaque ||= this.#empaqueYMarca(text);
     if (merc && this.#dichoCompleto(merc, text)) merc = null;
     const nombre = merc ? qt.filter((t) => merc.t.includes(neutro(t))) : [];
     const head = dm ? dm.key : nombre.length ? [...new Set(nombre)] : [this.#piezaDe(qt)];
@@ -1468,6 +1473,27 @@ export class Clasificador implements LectorDescripciones {
     let seguridad = 1;
     for (const { w, seguridad: s } of cambios.values()) seguridad = Math.min(seguridad, head.includes(stem(ABBR.get(w) ?? w)) ? s : Math.max(s, 0.9));
     return { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque };
+  }
+
+  /** «CUBETA COMEX VINIMEX BLANCA»: tras el empaque solo hay marcas o palabras que nadie conoce; no se sabe qué trae. */
+  #empaqueYMarca(text: string): boolean {
+    const ws = text.replace(CODIGO, ' ').split(/[^a-z0-9]+/).filter((w) => w && !/\d/.test(w));
+    const e = empaqueAlInicio(ws);
+    if (!e || hablaDeVehiculo(text) || MARCAS_VEHICULO.test(text)) return false;
+    let marca = false;
+    for (const w of ws.slice(e.palabras.length)) {
+      const t = neutro(stem(ABBR.get(w) ?? w));
+      if (e.suyo.has(w) || e.suyo.has(t)) return false;
+      if (w.length < 4 || STOP.has(w) || COLORES.includes(w) || ESTADO.test(w)) continue;
+      const nombre = NOMBRES_DE_MARCA.has(w) || BRAND.has(w);
+      if (!nombre && this.#existe(w)) {
+        // Un calificativo («grande», «reforzada») no dice qué es; cualquier otra palabra conocida, sí.
+        if (PROTEGIDAS.has(w) && !this.#idx.has(t)) continue;
+        return false;
+      }
+      marca = true;
+    }
+    return marca;
   }
 
   /** ¿Alguna palabra dice qué artículo es, bien o mal escrita? */

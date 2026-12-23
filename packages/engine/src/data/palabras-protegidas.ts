@@ -91,4 +91,7 @@ export const CONFUNDIDAS: readonly [RegExp, string][] = [
   [/\bliga(s?)(?= (?:al agua|de agua|para madera|para metal))/g, 'lija$1'],
 ];
 
+/** Marcas y tiendas, sin las palabras de factura. */
+export const NOMBRES_DE_MARCA: ReadonlySet<string> = new Set(MARCAS.split(/\s+/).filter((w) => w && !COMUNES.split(/\s+/).includes(w)));
+
 export const PROTEGIDAS: ReadonlySet<string> = new Set(`${MARCAS} ${COMUNES} ${INGLES}`.split(/\s+/).filter(Boolean));

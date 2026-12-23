@@ -85,5 +85,8 @@ export const EMPAQUES: readonly Empaque[] = LISTA.trim()
 /** Empaques que no son otra cosa: sin «de» también dicen que lo que sigue es el producto («COSTAL CEMENTO»). */
 export const SIN_DE: ReadonlySet<string> = new Set('supersaco costal huacal guacal tarima pallet bulto fardo garrafon galon bidon'.split(' '));
 
+/** «Paca de lata de aluminio»: las latas en paca van a reciclaje, salvo que diga que son nuevas. */
+export const PACA_DE_LATAS = /^([^a-z0-9]*(?:\d+\s+)?(?:pacas?|fardos?)\s+(?:de\s+)?)(?:latas?|botes?)\s+(?:de\s+)?aluminio\b(?!.*\bnuev[ao]s?\b)/;
+
 /** Materiales con los que se hace el empaque, pero que también viajan: si traen otra seña, son el producto («tarima de madera aserrada», «saco de papel prensado»). */
 export const SENA_DE_PRODUCTO = /^(?:al agua|aserrad|cepillad|triturad|molid|compactad|prensad|recuperad|empacad|de demolicion|de desecho|de desperdicio|de recicla|interior|higienic|bond|sanitari|granulad|acanalad|metalic|electronic|en polvo|en (?:hoja|rollo|barra|placa|lingote))/;

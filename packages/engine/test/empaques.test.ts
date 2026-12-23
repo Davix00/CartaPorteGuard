@@ -58,6 +58,28 @@ it('si no se reconoce lo que trae, el porcentaje es bajo', () => {
   for (const t of ['supersaco de xyzwk', 'saco demortarcoat', 'tarima de qwertil']) expect(primera(t)?.score ?? 0, t).toBeLessThanOrEqual(45);
 });
 
+it('tras el empaque solo hay una marca: no afirma el empaque', () => {
+  for (const t of ['cubeta comex vinimex blanca', 'cuveta comex vinimex', 'tarima chep', 'costal zyqwor']) expect(primera(t)?.score ?? 0, t).toBeLessThanOrEqual(45);
+  for (const t of ['cubeta blanca', 'cubeta de plastico 19 l', 'cubeta plastico truper', 'cubeta grande reforzada', 'tarima rota', 'botella pet 600 ml vacia']) expect(primera(t)?.score ?? 0, t).toBeGreaterThanOrEqual(80);
+  expect(primera('cubeta comex pintura vinimex')?.code).toBe('31211500');
+});
+
+it('las latas de aluminio en paca van a reciclaje, salvo que sean nuevas', () => {
+  for (const t of ['paca de lata de aluminio', 'pacas de latas de aluminio']) expect(primera(t)?.code, t).toBe('11191610');
+  for (const t of ['caja de latas de aluminio', 'paca de latas de aluminio nuevas']) expect(primera(t)?.code, t).toBe('24121806');
+});
+
+it('un limpiador multiusos no es un limpiador de pisos', () => {
+  for (const t of ['limpiador multiusos', 'limpiador multiusos fabuloso 1l', 'limpiador líquido', 'pino limpiador']) expect(primera(t)?.code, t).toBe('47131805');
+  expect(primera('limpiador de pisos')?.code).toBe('47131801');
+});
+
+it.each([
+  ['palanquilla', '30264400'],
+  ['palanquilla de acero', '30264400'],
+  ['palanquilla de cobre', '30262404'],
+])('%s', (texto, clave) => expect(primera(texto)?.code).toBe(clave));
+
 it('productos con empaque y faltas: al menos 95 % con clave aceptable y 97 % de las seguras', () => {
   const productos = leerProductos(readFileSync(new URL('productos.txt', import.meta.url), 'utf8'));
   // Otra semilla que la de `npm run banco:empaques`.
