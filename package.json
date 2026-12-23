@@ -22,6 +22,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "data": "npm run data -w @ccp/engine",
     "banco": "node packages/engine/scripts/banco.ts",
+    "banco:empaques": "node packages/engine/scripts/empaques.ts",
     "banco:generar": "node packages/engine/scripts/generar-prueba.ts",
     "og": "npm run og -w @ccp/web"
   },

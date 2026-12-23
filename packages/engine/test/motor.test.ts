@@ -34,9 +34,9 @@ describe('ortografía', () => {
     expect(lev('abc', 'xyz', 1)).toBe(2);
   });
 
-  it('solo corrige las 2 primeras palabras', () => {
+  it('corregir una palabra después de la pieza no cambia la pieza', () => {
     const r = cargarClasificador().classify('FILTRO AIRE MANGERA');
-    expect(r.fixes).toEqual([]);
+    expect(r.list[0]?.code).toBe('40161505');
   });
 
   it('la corrección recordada da el mismo resultado que la primera vez', () => {

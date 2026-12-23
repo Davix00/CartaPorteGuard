@@ -1,0 +1,427 @@
+# Productos bien escritos y sus claves aceptables, verificadas contra el catálogo.
+# categoría|producto|claves (la primera es la más propia; «?» al inicio: el catálogo no tiene clave propia y son las más cercanas)
+# test/empaques.ts les pone empaque y faltas de ortografía con semilla fija.
+Cemento, concreto y ladrillos|arena gruesa|11111700
+Cemento, concreto y ladrillos|impermeabilizante cementoso|12164905 12164900 12164904
+Cemento, concreto y ladrillos|piedra|11111600
+Cemento, concreto y ladrillos|grava de 3/4|11111611 30111801 30111800
+Cemento, concreto y ladrillos|dala prefabricada|?30101717 30111500
+Cemento, concreto y ladrillos|cemento|30111601
+Cemento, concreto y ladrillos|pasta de concreto|30111500 30111505 30111504 31201602
+Cemento, concreto y ladrillos|ladrillo de barro|30131600 30131607
+Cemento, concreto y ladrillos|tabique rojo|30131600 30131607
+Cemento, concreto y ladrillos|losa prefabricada|30121704 30131703
+Cemento, concreto y ladrillos|cascajo|11141600 11111502 30111802 11111611
+Cemento, concreto y ladrillos|tepetate|?11111502 11111501 11111500 30111801
+Cemento, concreto y ladrillos|mezcla asfáltica|30121601 30121600 30111509
+Cemento, concreto y ladrillos|grava fina|11111611 30111801 30111800
+Maderas y triplay|chapa de madera|11122004 30102223
+Maderas y triplay|listón de pino|?11121616 11121600 30103605 30103603 11121604
+Maderas y triplay|parquet de madera|30161702
+Maderas y triplay|triplay de pino|11122001
+Maderas y triplay|durmiente de madera|30241603
+Maderas y triplay|aglomerado|11122002 11122003
+Maderas y triplay|tarima de madera usada|24112701
+Maderas y triplay|duela de roble|30161702
+Maderas y triplay|tabla de encino|30103605 11121617 11121600 11121610
+Maderas y triplay|moldura de madera|30162000 30161903
+Maderas y triplay|madera aserrada|11121600 30103605
+Maderas y triplay|lambrín de cedro|30161903 30161505 30103604
+Maderas y triplay|puerta de pino|30171504
+Maderas y triplay|placa de fibra|30102221 11122003
+Maderas y triplay|estaca de madera|30241511 41114205
+Plásticos|bolsa camiseta|24111503
+Plásticos|tubo de pvc|40171517 40183002
+Plásticos|geotextil|30121702
+Plásticos|codo de pvc|40172808 40172800
+Plásticos|canasta plástica|24112006
+Plásticos|preforma pet|24122002 24121807 13102020
+Plásticos|envase de pet|24122002 24121807
+Plásticos|tarima plástica|24112702
+Plásticos|taparroscas|24122004
+Plásticos|contenedor apilable|?24112209 24121807 24112006
+Plásticos|tinaco de polietileno|24111810
+Plásticos|tee de pvc|40174608
+Plásticos|lámina acrílica|30102015 30265802
+Plásticos|gránulo de polipropileno|13102022
+Pinturas y solventes|pintura|31211500 31211502
+Pinturas y solventes|texturizado de muro|?31211500 31211502 31211504 30151802
+Pinturas y solventes|thinner|31211803
+Pinturas y solventes|primario de adherencia|?31211509 31211518 31211500 31211704 31211512 31201600
+Pinturas y solventes|sellador de grietas|31201600 31133710 31201605 31201606
+Pinturas y solventes|lijas al agua|31191501 11101502 31191500
+Pinturas y solventes|acetona|12352115
+Pinturas y solventes|esmalte sintético|31211501
+Artículos de limpieza|jabón de pasta|53131608 47131811 47131810
+Artículos de limpieza|amoniaco|12142103 47131804 12142110
+Artículos de limpieza|aromatizante de ambiente|47131812 47131816
+Artículos de limpieza|suavizante de telas|47131811
+Artículos de limpieza|cloro industrial|47131807
+Artículos de limpieza|sanitizante de superficies|47131803 42281604
+Artículos de limpieza|escoba de cerda|47131604
+Artículos de limpieza|franela de limpieza|47131501 47131500 47131502
+Artículos de limpieza|trapeador de algodón|47131618 47131617
+Artículos de limpieza|bolsas para basura|47121701
+Artículos de limpieza|detergente líquido|47131811
+Artículos de limpieza|desodorante ambiental|47131812 47131816
+Artículos de limpieza|quitamanchas|47131827
+Artículos de limpieza|cera para pisos|47131802
+Artículos de limpieza|fibra de acero|47131602 30103801
+Artículos de limpieza|cepillo de raíz|47131605
+Artículos de limpieza|limpia vidrios|47131824
+Artículos de limpieza|blanqueador|47131807
+Artículos de limpieza|botes de basura|47121702 24101510
+Artículos de limpieza|jalador de acero|?47131600 47131614 47131605
+Artículos de limpieza|detergente en polvo|47131811
+Artículos de limpieza|guantes de látex|42132203 46181504 42132205
+Artículos de limpieza|desinfectante de pisos|47131803 47131801
+Artículos de limpieza|desincrustante|12163902 47131829 47131819
+Artículos de limpieza|esponja de cocina|47131603
+Refacciones automotrices|amortiguador|25172003 25172004 25172011
+Refacciones automotrices|sensor de oxígeno|41111924
+Refacciones automotrices|suspensión delantera|25172002 25172000 25172001
+Refacciones automotrices|mordaza de freno|25171706 25171708
+Refacciones automotrices|cables de bujía|26121852 26101757
+Refacciones automotrices|rodamiento de rueda|31171503 31171500 31171516 31171504 31171505
+Refacciones automotrices|radiador de aluminio|25174002
+Refacciones automotrices|balatas traseras|25171708 25171712 25171713 25171707
+Refacciones automotrices|correa de tiempo|26111802 26111801 26111504
+Refacciones automotrices|válvula egr|40141600 26101743 25173700
+Refacciones automotrices|manguera de radiador|40142008 40142000 25174006
+Refacciones automotrices|rótula de dirección|25174203 25174200 25174204
+Refacciones automotrices|filtro de aire|40161505
+Refacciones automotrices|tensor de correa|26111805
+Refacciones automotrices|clutch completo|26111901 26111900 26112000
+Refacciones automotrices|calavera trasera|25172908
+Refacciones automotrices|espejo lateral|25172604
+Refacciones automotrices|empaque de culata|31181701 31181700 31401600
+Baterías|batería de ciclo profundo|26111703 26111707 26111701
+Baterías|batería para motocicleta|26111703 26111707
+Baterías|batería para camioneta|26111703 26111707
+Baterías|pila|26111702 26111705 26111700
+Baterías|batería de gel|26111703 26111707 26111701
+Baterías|batería tractora|26111703 26111707 26111701
+Baterías|banco de baterías|26111701 26111707 26111700 26111703 39121011
+Baterías|cargador de batería|26111704
+Baterías|batería de arranque|26111703 26111707
+Frutas y verduras|zarzamora|50302003 50302000
+Frutas y verduras|jitomate|50406500
+Frutas y verduras|lechuga|50404600
+Frutas y verduras|plátano|50307025 50301700
+Frutas y verduras|limón persa|50304207 50304100 50304200
+Frutas y verduras|piña miel|50305600
+Frutas y verduras|fresa|50306700
+Frutas y verduras|melón cantaloupe|50304605
+Frutas y verduras|ajo morado|50403800 50403810
+Frutas y verduras|sandía|50304600
+Frutas y verduras|papa alpha|50405700
+Frutas y verduras|mandarina|50304400
+Frutas y verduras|chile|50405600
+Frutas y verduras|jícama|50407034
+Frutas y verduras|manzana roja|50301500
+Frutas y verduras|camote|50406400
+Frutas y verduras|mango ataulfo|50304502
+Frutas y verduras|brócoli|50402000
+Frutas y verduras|papaya maradol|50305102
+Frutas y verduras|uva de mesa|50303400
+Frutas y verduras|coliflor|50402600
+Frutas y verduras|pera|50305400
+Frutas y verduras|ejote|50401847
+Bebidas|vino|50202203
+Bebidas|agua|50202301
+Bebidas|ron añejo|50202206
+Bebidas|mezcal artesanal|50202206
+Bebidas|néctar de durazno|50202305 50202304
+Bebidas|tepache|?50202201 50202200 50202207 50202300 50202306
+Bebidas|jugo de mango|50202305 50202304
+Bebidas|horchata|?50202300 50202311 50202307 50202306
+Bebidas|refresco de naranja|50202306
+Bebidas|café listo para beber|50201708 50201706 50201700
+Bebidas|refresco de limón|50202306
+Bebidas|vodka|50202206
+Muebles y colchones|base box|56101539 56101508 56101515
+Muebles y colchones|vitrina de madera|56101705 56101530
+Muebles y colchones|taburete alto|56101514
+Muebles y colchones|colchón matrimonial|56101508
+Muebles y colchones|cama litera|56101515
+Muebles y colchones|butaca tapizada|56101504 56101522 56101502 56112101
+Muebles y colchones|mesa de comedor|56101543 56101519
+Muebles y colchones|bufet de comedor|56101538
+Muebles y colchones|silla plegable|56101542 56101504
+Muebles y colchones|cómoda de 6 cajones|56101516
+Muebles y colchones|buró de madera|?56101519 56101500 56101501 56101516
+Muebles y colchones|colchón|56101508
+Muebles y colchones|archivero de 4 gavetas|56101702
+Muebles y colchones|colchón individual|56101508
+Muebles y colchones|repisa flotante|56101518 31162501 56111707
+Muebles y colchones|cuna funcional|56101811 56101804 56101513
+Muebles y colchones|librero abierto|56101507
+Muebles y colchones|silla de madera|56101504
+Muebles y colchones|escritorio de madera|56101703
+Enseres electrodomésticos|aire acondicionado|40101701 52141510
+Enseres electrodomésticos|olla de presión eléctrica|52151808 52141553
+Enseres electrodomésticos|congelador horizontal|52141508 24131601
+Enseres electrodomésticos|secadora de ropa|52141602 47111503
+Enseres electrodomésticos|aspiradora|47121602
+Enseres electrodomésticos|licuadora de vidrio|52141524
+Enseres electrodomésticos|estufa industrial|48101500 52141525
+Enseres electrodomésticos|ventilador de pedestal|40101604
+Enseres electrodomésticos|dispensador de agua|48101711
+Enseres electrodomésticos|freidora de aire|52141516
+Enseres electrodomésticos|cafetera de goteo|52141526
+Enseres electrodomésticos|molino de carne|?23181603 48101500 52151631 52141500 48101600
+Enseres electrodomésticos|batidora de mano|52141520
+Enseres electrodomésticos|horno empotrable|52141500 52141552 52141521
+Enseres electrodomésticos|tostador de pan|52141522
+Enseres electrodomésticos|estufa de 4 quemadores|52141525
+Medicamentos y material médico|termómetro digital|42182200 42182201 41112213
+Medicamentos y material médico|insulina|51181506
+Medicamentos y material médico|solución salina|51191602
+Medicamentos y material médico|salbutamol|51151701 51161508
+Medicamentos y material médico|amoxicilina|51101511
+Medicamentos y material médico|azitromicina|51101572
+Medicamentos y material médico|silla de ruedas|42192210
+Medicamentos y material médico|alcohol isopropílico|12352104 51102710
+Medicamentos y material médico|baumanómetro|42181600 41114509
+Medicamentos y material médico|diclofenaco|51142121
+Medicamentos y material médico|gasas estériles|42311511 42311512
+Medicamentos y material médico|glucómetro|41116201
+Medicamentos y material médico|ibuprofeno|51142106
+Medicamentos y material médico|paracetamol|51142001
+Medicamentos y material médico|algodón médico|42141501 11121802
+Medicamentos y material médico|suero oral|51191906
+Medicamentos y material médico|omeprazol|51171909
+Medicamentos y material médico|jarabe para la tos|51161800
+Medicamentos y material médico|vitamina c|51191905 12162201
+Medicamentos y material médico|jeringas desechables|42142609 42142608
+Medicamentos y material médico|complejo b|51191905
+Desperdicios y reciclables|chatarra electrónica|11191600 11141600 11191604
+Desperdicios y reciclables|cartón compactado|11141604
+Desperdicios y reciclables|plomo recuperado|11191608
+Desperdicios y reciclables|papel prensado|11141604
+Desperdicios y reciclables|grava reciclada|11111611 30111802
+Desperdicios y reciclables|hueso industrial|11131605
+Desperdicios y reciclables|residuos metálicos|11191600
+Desperdicios y reciclables|pet compactado|11141602
+Desperdicios y reciclables|periódico empacado|11141604
+Desperdicios y reciclables|chatarra de fierro|11191602 11191603 11191600
+Desperdicios y reciclables|chatarra de aluminio|11191610
+Desperdicios y reciclables|madera de demolición|11141606
+Desperdicios y reciclables|hojalata prensada|11191602 11191611 11191600
+Desperdicios y reciclables|estopa de desecho|11141601 47131501
+Varilla y acero|alambrón|31151800 30102400 30102404
+Varilla y acero|varilla corrugada|30102404 30102403 30102400 30103623
+Varilla y acero|tornillo tirafondo|31161608 31161500
+Varilla y acero|lámina acanalada|30102004 30264000 30102003
+Varilla y acero|placa de acero|30102204
+Varilla y acero|tubo|40171500 40171501 40183000 40171600
+Varilla y acero|malla electro soldada|30103623 30111903 11162108
+Varilla y acero|monten|30102304 30102300 30102303
+Varilla y acero|viga metálica|30101700 30101704 30101703
+Varilla y acero|rondana plana|31161807
+Varilla y acero|cadena de acero|31151600 31151603 31151601
+Varilla y acero|clavo de acero|31162000 31162006
+Varilla y acero|tubo estructural|30102304 30102300 40171501 40171500 40171601 40171600 40183000
+Varilla y acero|tuerca hexagonal|31161727
+Varilla y acero|solera de acero|30102204 30102200 30102304
+Varilla y acero|riel de acero|30103101
+Varilla y acero|polín de acero|30102304 30102300 30101704 30101700
+Varilla y acero|lámina|30102004 30102000 30102003
+Varilla y acero|horquilla|31162412 31163207 27112010
+Tarimas, cajas y envases|bidón plástico|24112109 24112207 24112100 24112205
+Tarimas, cajas y envases|taparroscas de aluminio|24122004
+Tarimas, cajas y envases|contenedor rígido|?24112209 24121807 47121702 24112100
+Tarimas, cajas y envases|garrafa de vidrio|24122003 24112601 24122000 24112602
+Tarimas, cajas y envases|botella pet|24122002
+Tarimas, cajas y envases|caja de cartón corrugado|24121503 24112502 24112501 24112505
+Tarimas, cajas y envases|film stretch|24141501
+Tarimas, cajas y envases|cinta|31201500 31201517
+Tarimas, cajas y envases|rejilla de cartón|24141607
+Tarimas, cajas y envases|bolsa de papel kraft|24111502
+Tarimas, cajas y envases|caja plegadiza|24121503 24112502
+Tarimas, cajas y envases|frasco de vidrio|24112602 24122003
+Tarimas, cajas y envases|esquinero de cartón|24141508 24141600
+Papel y cartón|sobre manila|44121503 44121506 44121505 44121507
+Papel y cartón|papel|14111500 14111525 14111507
+Papel y cartón|cuaderno profesional|14111514
+Papel y cartón|libretas rayadas|14111514
+Papel y cartón|cartulina sulfatada|14111519 60121111
+Papel y cartón|toalla de papel|14111703
+Papel y cartón|bobina de papel|14111500 14122100 14121900 14121800
+Papel y cartón|volantes impresos|55101515 55101500 55101520
+Papel y cartón|faja de papel|?14111537 24141703 14121504 14111500
+Papel y cartón|cartón|14121503 24121511 14121500
+Productos químicos|antiespumante|12161901
+Productos químicos|aditivo para concreto|12162305
+Productos químicos|ácido muriático|47131831 12352301
+Productos químicos|urea industrial|10171601 13101904
+Productos químicos|bentonita|11111804
+Productos químicos|solvente clorado|?12191500 12191600 12191602 12352101
+Productos químicos|glicol propileno|12352135
+Productos químicos|carbonato de sodio|12352302 12352300
+Productos químicos|tolueno|12191500 12191501 12352005
+Productos químicos|ácido sulfúrico|12352301
+Productos químicos|talco industrial|11101518
+Productos químicos|cal|30111604 30111607 30111600 30111603
+Productos químicos|cloruro de calcio|51182401 12352302
+Productos químicos|sílice en polvo|12352309 11111701
+Productos químicos|sulfato de cobre|51211624 12352302
+Productos químicos|retardante de fraguado|12162303
+Productos químicos|hidróxido de potasio|12352320
+Productos químicos|metanol|12352104
+Productos químicos|etanol|15101511 12352104
+Productos químicos|sosa cáustica|12352316
+Productos químicos|resina epóxica|13111001
+Productos químicos|hipoclorito de sodio|47131807 12352302
+Productos químicos|xileno|12191500 12191501 12352005
+Combustibles y lubricantes|aceite para compresor|15121500 15121520 15121521
+Combustibles y lubricantes|aceite mineral|51171630 15121500 15121520
+Combustibles y lubricantes|anticongelante|15121807
+Combustibles y lubricantes|combustóleo|15101702 15101700
+Combustibles y lubricantes|grasa|15121902 15121900
+Combustibles y lubricantes|aceite multigrado|15121501
+Combustibles y lubricantes|gas l.p.|15111510
+Combustibles y lubricantes|diesel marino|15101509 15101505
+Combustibles y lubricantes|aceite para transmisión|15121508
+Combustibles y lubricantes|aceite sintético|12181601 15121501 15121500
+Combustibles y lubricantes|aceite de cadena|15121500 15121520
+Combustibles y lubricantes|aceite lubricante|15121500 15121520 15121501
+Combustibles y lubricantes|gasolina|15101514 15101515
+Combustibles y lubricantes|turbo diésel|15101505 15101513
+Combustibles y lubricantes|líquido de frenos|15121509
+Combustibles y lubricantes|aceite para motor|15121501
+Llantas y rines|llanta agrícola|25172503 25172500 25172509
+Llantas y rines|llanta para automóvil|25172504
+Llantas y rines|llanta de baja rodadura|25172503 25172504 25172500
+Llantas y rines|rin de acero|25171903 25171901
+Llantas y rines|llanta para camión|25172503
+Llantas y rines|tapa de rin|25171900 25171901 25171906
+Llantas y rines|llanta para bicicleta|25172505 25172506
+Llantas y rines|rin de aluminio|25171903 25171901
+Llantas y rines|llanta industrial|25172503 25172500 25172509
+Llantas y rines|cámara de aire|25172500 25172502 25172509
+Llantas y rines|protector lateral|?25172507 25172508 25172500 25172510 25171900 39121719
+Alimentos y abarrotes|chocolate en polvo|50161511 50161500 50161813
+Alimentos y abarrotes|mermelada de fresa|50192401
+Alimentos y abarrotes|azúcar|50161509
+Alimentos y abarrotes|chamoy|?50171830 50171832 50171831 50171800
+Alimentos y abarrotes|aceite|50151513 50151500 15121500 15121501
+Alimentos y abarrotes|café|50201706 50201709
+Alimentos y abarrotes|galletas|50181905 50181909 50181900 50181903
+Alimentos y abarrotes|sal de mesa|50171551
+Alimentos y abarrotes|mayonesa|50171832 50171830
+Alimentos y abarrotes|frijol negro|50401806 50401800
+Alimentos y abarrotes|manteca|50151605
+Alimentos y abarrotes|salsa picante|50171832 50171830 50171831
+Carnes, pescados y lácteos|leche|50131706 50131701 50131702
+Carnes, pescados y lácteos|queso|50131800
+Carnes, pescados y lácteos|chorizo fresco|50112009
+Carnes, pescados y lácteos|tocino|50112009 50112008
+Carnes, pescados y lácteos|cerdo en canal|50111514
+Carnes, pescados y lácteos|longaniza|50112009
+Carnes, pescados y lácteos|carne molida de res|50111513
+Carnes, pescados y lácteos|lomo de res|50111513
+Carnes, pescados y lácteos|res en canal|50111513
+Carnes, pescados y lácteos|salchicha|50112009
+Carnes, pescados y lácteos|pechuga de pollo|50111515 50112010
+Carnes, pescados y lácteos|chuleta de cerdo|50111514 50112008
+Carnes, pescados y lácteos|filete de tilapia|50121537 50121539
+Carnes, pescados y lácteos|yogurt de fresa|50131701 50131702
+Carnes, pescados y lácteos|mantequilla|50131701 50131702
+Carnes, pescados y lácteos|langostino|50121611 50121612
+Carnes, pescados y lácteos|crema ácida|50131701 50131702
+Carnes, pescados y lácteos|margarina|50151513 50151500 50151514
+Ropa y calzado|vestido de fiesta|53102002 53102000
+Ropa y calzado|gorra bordada|53102516
+Ropa y calzado|playera polo|53103000 53103001
+Ropa y calzado|cinturón de cuero|53102501
+Ropa y calzado|sandalia de piel|53111800 53111801 53111802
+Ropa y calzado|chaleco acolchado|53103100 53103101
+Ropa y calzado|shorts deportivos|53101502 53101500 53101504 53102900 53102901 53102902
+Ropa y calzado|camisa de vestir|53101602 53101600
+Ropa y calzado|falda escolar|53102001 53102000 53102002
+Ropa y calzado|blusa de manga larga|53101604
+Ropa y calzado|bota vaquera|53111500 53111501 53111502
+Ropa y calzado|tenis de running|53111900 53111901 53111902
+Ropa y calzado|ropa interior|53102300
+Ropa y calzado|traje de mezclilla|53101900 53101902 53101904
+Ropa y calzado|pantalón de mezclilla|53101502 53101500 53101504
+Ropa y calzado|chamarra de cuero|53101802 53101800 53101804
+Ropa y calzado|guantes de carnaza|46181540 46181504
+Ropa y calzado|camiseta redonda|53103000 53103001
+Ropa y calzado|overol de trabajo|46181503 53102102 53102100
+Computadoras, celulares y televisores|laptop empresarial|43211503
+Computadoras, celulares y televisores|impresora láser|43212105
+Computadoras, celulares y televisores|televisor smart|52161505
+Computadoras, celulares y televisores|tablet educativa|43211509
+Computadoras, celulares y televisores|cartucho de tinta|44103105
+Computadoras, celulares y televisores|no-break|39121011
+Computadoras, celulares y televisores|proyector|45111616 45111609
+Computadoras, celulares y televisores|cámara web|45121520
+Computadoras, celulares y televisores|teclado inalámbrico|43211706
+Computadoras, celulares y televisores|cable usb|43202222 43211617
+Computadoras, celulares y televisores|bocina bluetooth|52161512 43211607
+Computadoras, celulares y televisores|punto de acceso|43222640
+Computadoras, celulares y televisores|batería portátil|26111701 26111711 26111704
+Computadoras, celulares y televisores|celular básico|43191501
+Computadoras, celulares y televisores|mouse óptico|43211708
+Computadoras, celulares y televisores|servidor en rack|43211501 43211502
+Computadoras, celulares y televisores|switch de red|43222612
+Computadoras, celulares y televisores|cargador de pared|26111704 39121006 43191600 43191631
+Computadoras, celulares y televisores|monitor led|43211900 43211902
+Computadoras, celulares y televisores|reloj inteligente|54111501 43211511 43191500
+Computadoras, celulares y televisores|multifuncional|43212110
+Fertilizantes y pesticidas|sulfato de amonio|12352314 10171601 10171604
+Fertilizantes y pesticidas|sustrato de coco|11121806 11111505 10171801 11121703 10171500
+Fertilizantes y pesticidas|nitrato de amonio|10171601 12352302
+Fertilizantes y pesticidas|fertirriego líquido|10171600 10171605 10171500 10171601
+Fertilizantes y pesticidas|bactericida|12164000 10191500 10171702
+Fertilizantes y pesticidas|semilla de frijol|10151501
+Fertilizantes y pesticidas|semilla tratada de maíz|10151609 10151513
+Fertilizantes y pesticidas|insecticida piretroide|10191509
+Fertilizantes y pesticidas|regulador fisiológico|10171502 10171600
+Fertilizantes y pesticidas|cal agrícola|30111605 10171802 10171611 30111600
+Fertilizantes y pesticidas|coadyuvante agrícola|12161913
+Fertilizantes y pesticidas|mezcla fertilizante|10171605 10171600
+Fertilizantes y pesticidas|herbicida sistémico|10171700 10171701
+Fertilizantes y pesticidas|tierra de hoja|11111501 11111503 10171500 11111505
+Otros|block|30131500 30131502 30131600
+Otros|block hueco|30131502 30131500 30131600
+Otros|tinte para pintura|31211706 31211709 12171500
+Otros|rodillo de pintura|31211906
+Otros|garrafón de policarbonato|24122002 24112207 24112109 24121807
+Otros|alambre recocido|31152202 31151800
+Otros|humus|10171506
+Otros|sustrato|11111505 10171500 10171800
+Otros|vidrio triturado|11141605
+Otros|llanta de desecho|11141607
+Otros|fosfato monoamónico|10171603
+Otros|fosfato diamónico|10171603
+Otros|líquido de dirección hidráulica|15121504 15121508
+Otros|somier|56101539 56101508 56101515
+Otros|acelerante de fraguado|12162302
+Otros|solvente|31211800 31211803 12191500 12191600
+Otros|removedor de pintura|31211801
+Otros|colorante industrial|12171500
+Otros|impermeabilizante|12164900 12164905
+Otros|tote apilable|24112110 24121807
+Otros|film plástico|24141501 24141514 13111200 24141517 13111201
+Otros|ganado ovino|10101507
+Otros|ganado porcino|10101511
+Otros|ganado equino|10101506
+Otros|aves vivas|10101600 10101601
+Otros|moldura|30162000
+Otros|morillo|11121603 30103601 30103608 30102904
+Otros|nematicida|10191500
+Otros|acaricida|10191509 10191500
+Otros|botín de trabajo|46181604 53111500 53111501
+Otros|kit de distribución|26101737 26111802 26101700
+Otros|tornillería galvanizada|31161500
+Otros|sanitizante|47131803 53131626 42281604
+Otros|tubo pvc hidráulico|40171517 40183002
+Otros|gas lp|15111510
+Otros|arroz super extra|50221101
+Otros|válvula check|40141643 40141600
+Otros|grupo barcel papas fritas|50192109
+Otros|grupo electrógeno|26111600 26111601
+Otros|repisa|56101518 31162501 56111707

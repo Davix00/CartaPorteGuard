@@ -51,6 +51,8 @@ export const ABBR: ReadonlyMap<string, string> = new Map(
     switch: 'switch',
     // La corrección ortográfica no la alcanza: una transposición cuenta como 2 errores.
     aciete: 'aceite',
+    // Así la escribe el catálogo en una clave.
+    alfafa: 'alfalfa',
     // En México se dice así; el catálogo usa la otra palabra.
     playera: 'camiseta',
     playeras: 'camiseta',
@@ -118,6 +120,10 @@ const UNIDAD = '(?:tons?|toneladas?|kgs?|kilos?|grs?|gramos|mg|mcg|lbs?|libras|o
 const MEDIDAS: readonly [RegExp, string][] = [
   // «LAMINA CAL 26», «CABLE CALIBRE 12»: calibre. «CAL 25 KG» o «CAL» al inicio es cal.
   [new RegExp(`(\\S\\s+)cal(?:ibre|ib)?\\b[.:]?\\s*#?\\d+(?:[./]\\d+)?(?!\\s*${UNIDAD}\\b|[\\d./])`, 'g'), '$1 '],
+  // «Quitamanchas línea económica», «servicio continuo», «aroma lavanda»: la gama no es el artículo.
+  [/(\S\s+)linea\s+(?:premium|(?!hidraul|neumat|electr|mecan|automat|princip|later)[a-z]{3,}(?:al|ales|ica|icas|aria|iva|ar))\b/g, '$1'],
+  [/(\S\s+)servicio\s+(?:continuo|pesado|rudo|severo|ligero|extremo)\b/g, '$1'],
+  [/(\S\s+)(?:con\s+)?aroma\s+(?:a\s+|de\s+)?[a-z]+\b/g, '$1'],
   // «CUBETA 19 L ACEITE», «TAMBOR DE 200 L DE DIESEL»: el envase con su medida va antes del producto.
   [new RegExp(`^\\s*(?:caja|bolsa|bulto|costal|saco|paquete|tambor|tambo|cubeta|porron|garrafa|bidon|lata|frasco|botella|bote)\\s+(?:de\\s+)?\\d+(?:[.,]\\d+)?\\s*${UNIDAD}\\s+(?:de\\s+|con\\s+)?(?!plastic|metal|acero|carton|vidrio|lamina|cap|tapa)(?=[a-z]{3})`), ''],
   // «CHILES JALAPEÑOS LATA 220 G»: que venga en lata sí dice qué es (en conserva); cuánto trae, no.

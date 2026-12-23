@@ -20,6 +20,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run test` | Pruebas (Vitest): motor, paridad y worker |
 | `npm run lint` | ESLint |
 | `npm run banco` | Mide el motor contra listas con clave esperada (ver «Banco de pruebas») |
+| `npm run banco:empaques` | Mide productos con su empaque, bien escritos y con faltas (`packages/engine/test/productos.txt`) |
 | `npm run banco:generar` | Genera una lista sintética nueva desde el catálogo |
 | `npm run typecheck` | TypeScript estricto en todos los paquetes |
 | `npm run data -- ruta/CatalogosCartaPorte31.xls` | Regenera los datos desde el Excel del SAT |
@@ -29,7 +30,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 
 ```
 packages/engine/            Motor de clasificación (TypeScript puro, sin React ni DOM)
-  src/classify/             normalize (fold, toks, stem) · spelling (lev, KNOWN) · frases · ingles · engine (Clasificador) · calibracion · confirmaciones · material-peligroso
+  src/classify/             normalize (fold, toks, stem) · spelling (sonido, Correctora) · frases · ingles · engine (Clasificador) · calibracion · confirmaciones · material-peligroso
   src/data/diccionario.ts   Diccionario experto (fuente versionada)
   src/data/nombres-comunes.ts  Nombres de todos los días que el catálogo escribe de otra forma («sosa cáustica»)
   src/types.ts              Tipos de los JSON de datos
@@ -168,9 +169,23 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 
 «Corbata», «puerta», «ventilador» o «disco» son una refacción solo si el resto del texto habla de un camión o de una de sus partes: lo decide `packages/engine/src/data/vehiculo.ts`. Con eso cuentan las entradas `v` de `diccionario.ts`, y «puerta» pasa a «Puertas de automotores» si el catálogo tiene la refacción. Si no la tiene, lo que salga de otro ramo no pasa de 50 %.
 
+### Ortografía y palabras que se confunden
+
+Una palabra que no existe se cambia por la que suena igual («yanta», «cerbeza», «arina») o por la que está a una letra de distancia, dos si tiene ocho o más (`src/classify/spelling.ts`). Cuánto se exige depende de dónde está (`#corregir` en `engine.ts`): si es el artículo basta que una opción sea clara; si justo después viene otro artículo suele ser una marca, y solo se corrige si suena igual o si esa palabra lo confirma («cepiyo dental»); después del artículo, si el catálogo usa las dos juntas («leche en povo»). Si dos opciones quedan cerca, el porcentaje baja. Un texto corregido se muestra con menos porcentaje que el mismo texto bien escrito.
+
+Nunca se cambia lo que está en el catálogo, en el diccionario, en el glosario de inglés o en `src/data/palabras-protegidas.ts` (marcas y palabras de factura), ni una abreviatura o un número de parte. Si una marca se corrige por error, agrégala ahí.
+
+`src/data/ruido.ts` dice qué palabras no son el artículo aunque el catálogo las conozca: el ramo de una empresa («Muebles Dico comedor» es un comedor) y las de empaque u operación («tira 10», «transferencia»).
+
+### Empaques
+
+«EMPAQUE de PRODUCTO» es el producto: «cubeta de pintura» es pintura. `src/data/empaques.ts` lista los empaques y, tras los dos puntos, los materiales y usos con los que el empaque sí es el artículo («cubeta de plástico», «tambor de freno», «pipa de fumar»). El empaque mal escrito («tamvor», «caga») y las palabras pegadas («cajade», «sosacáustica») se arreglan antes de leer el producto (`src/classify/empaque.ts`, `#separar` y `#sinEmpaque` en `engine.ts`). Si no se reconoce lo que trae, el porcentaje queda bajo.
+
+`packages/engine/test/productos.txt` tiene 424 productos con sus claves aceptables, revisadas contra el catálogo; `npm run banco:empaques -- --n=12 --detalle` les pone empaque y una o dos faltas con semilla fija y da los aciertos por empaque y por categoría. El vocabulario se ajustó con esa misma lista: un producto que no está en ella acertará menos.
+
 ### Banco de pruebas
 
-La cifra principal es `packages/engine/test/texto-real.csv`: 1,175 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en siete tandas; de la 4 a la 7 son refacciones de tractocamión, y las de la 6 y la 7 llevan palabras que también son otra cosa («corbata», «puerta»). `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: las tandas `texto_real_3`, `texto_real_5` y `texto_real_7` se escribieron con el vocabulario ya cerrado, y su primera medición fue de 85 %, 65 % y 50 %.
+La cifra principal es `packages/engine/test/texto-real.csv`: 1,337 descripciones escritas a mano como las teclea una empresa (producto + marca + medida), en ocho tandas; de la 4 a la 7 son refacciones de tractocamión, las de la 6 y la 7 llevan palabras que también son otra cosa («corbata», «puerta») y la 8 son faltas de ortografía de todos los ramos. `npm run banco` siempre la mide; `--sin-real` la omite. Los textos y el vocabulario del motor tienen el mismo autor, así que un texto nuevo acertará menos: las tandas `texto_real_3`, `texto_real_5` y `texto_real_7` se escribieron con el vocabulario ya cerrado, y su primera medición fue de 85 %, 65 % y 50 %. La `texto_real_8` se escribió antes de rehacer la ortografía: el motor anterior acertaba 60 %.
 
 `clave_esperada` admite varias claves separadas por coma (la primera decide la parte) o `ninguna` si el texto no dice qué es: ahí lo correcto es callar o quedar abajo de 50 %.
 
