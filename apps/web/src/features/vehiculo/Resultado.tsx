@@ -1,4 +1,4 @@
-import { Badge, Callout, Card, CardHeader, CopyButton, Icon } from '../../ui/index.ts';
+import { Badge, Button, Callout, Card, CardHeader, CopyButton, Icon } from '../../ui/index.ts';
 import { FUENTES } from '../../paginas/fuentes.ts';
 import { DibujoVehiculo } from './DibujoVehiculo.tsx';
 import { contar, geometria } from './geometria.ts';
@@ -6,6 +6,7 @@ import { ID_FOCO } from './Preguntas.tsx';
 import { erroresComunes, esGrua, porqueConfig, type ErrorComun, type Permiso } from './reglas/configurar.ts';
 import type { Forma } from './reglas/modelos.ts';
 import type { Carroceria } from './reglas/remolques.ts';
+import { acciones } from './sesion.ts';
 
 export interface ClavePrincipalProps {
   clave: string;
@@ -73,8 +74,8 @@ export function AvisoCaja() {
 }
 
 /** Los errores que tocan a este vehículo a la vista; los demás, en un desplegable. */
-export function ErroresComunes({ clave, remolques, sinPermiso }: { clave: string; remolques: number; sinPermiso: boolean }) {
-  const todos = erroresComunes(clave, remolques, sinPermiso);
+export function ErroresComunes({ clave, remolques, sinPermiso, auto }: { clave: string; remolques: number; sinPermiso: boolean; auto: boolean }) {
+  const todos = erroresComunes(clave, remolques, sinPermiso, auto);
   const otros = todos.filter((e) => !e.tuCaso);
   return (
     <Card as="section" aria-labelledby="vehiculo-errores">
@@ -121,6 +122,7 @@ const ENLACE = 'font-medium text-ink underline decoration-primary/60 underline-o
 const SIN_CLAVE = {
   moto: 'No hay clave para motos ni bicicletas',
   pasajeros: 'No hay clave para autobuses',
+  industrial: 'No hay clave para grúas industriales',
   grua: 'Falta un dato para darte la clave de tu grúa',
   ejes: 'El catálogo no trae una clave para esa combinación',
 } as const;
@@ -164,11 +166,27 @@ export function SinClave({ motivo }: { motivo: keyof typeof SIN_CLAVE }) {
             . Si en realidad es una van o un camión de carga, escribe su marca y modelo.
           </p>
         </>
+      ) : motivo === 'industrial' ? (
+        <>
+          <p className="mt-2 max-w-[70ch]">
+            Las grúas del catálogo de configuraciones son las del servicio de arrastre: de pluma, de plataforma y «Servicio de Grúas». Ninguna dice «industrial». Consulta a tu gestor: no uses una de esas claves
+            por parecido.
+          </p>
+          <p className="mt-2 max-w-[70ch] text-sm text-ink-muted">
+            Lo revisé en los{' '}
+            <a href={FUENTES.catalogos.url} target="_blank" rel="noreferrer" className={ENLACE}>
+              catálogos de Carta Porte 3.1 (c_ConfigAutotransporte)
+            </a>
+            . Para grúas industriales solo traen un permiso, TPAF15, y un tipo de remolque, CTR015.
+          </p>
+          <Button className="mt-4 min-h-11" onClick={() => acciones.abrir('grua')}>
+            Es otro tipo de grúa
+          </Button>
+        </>
       ) : motivo === 'grua' ? (
         <>
           <p className="mt-2 max-w-[70ch]">
-            El catálogo trae grúas de pluma y de plataforma, cada una de tipo A, B, C o D, y «Servicio de Grúas». El tipo viene en la placa de especificaciones del equipo o en su constancia de fabricación. Si es
-            una grúa industrial, no hay una clave con ese nombre: consulta a tu gestor.
+            El catálogo trae grúas de pluma y de plataforma, cada una de tipo A, B, C o D, y «Servicio de Grúas». El tipo viene en la placa de especificaciones del equipo o en su constancia de fabricación.
           </p>
           <p className="mt-2 max-w-[70ch] text-sm text-ink-muted">
             Lo que debe decir la placa está en la{' '}

@@ -13,6 +13,7 @@ export function clave(c: Caso): string | null {
   if (!ps.length || ps.some((p) => !p.valor || p.valor === OTRO)) return null;
   const tiene = (id: IdPregunta) => ps.find((p) => p.id === id)?.valor;
   const tipo = tiene('tipo');
+  if (tiene('grua') === 'industrial') return null;
   if (tipo === 'grua') return tiene('grua') === 'servicio' ? 'OTROSG' : `${tiene('grua') === 'pluma' ? 'GPLUT' : 'GPLAT'}${tiene('letra')}`;
   if (tipo === 'tracto') return `T${tiene('ejesTracto')}S${tiene('ejesSemi')}`;
   if (tipo === 'full') return tiene('ejesSegunda') ? `T${tiene('ejesTracto')}S${tiene('ejesSemi')}${tiene('union') === 'dolly' ? 'R' : 'S'}${tiene('ejesSegunda')}` : null;
@@ -161,10 +162,10 @@ export interface ErrorComun {
 }
 
 /** Errores comunes; los de este vehículo van primero. */
-export function erroresComunes(k: string, remolques: number, sinPermiso: boolean): ErrorComun[] {
+export function erroresComunes(k: string, remolques: number, sinPermiso: boolean, auto = false): ErrorComun[] {
   const e: ErrorComun[] = [
     ...(esGrua(k) ? [{ id: 'grua', tuCaso: true, titulo: 'Capturar como remolque el vehículo que llevas', mal: 'Agregar el nodo Remolques con una clave de grúa: el SAT lo rechaza (CP184).', bien: 'El vehículo que arrastras o cargas es la mercancía.' }] : []),
-    { id: 'caja', tuCaso: remolques === 0 && !esGrua(k), titulo: 'Capturar la caja propia como remolque', mal: 'Agregar un remolque por la caja montada en el chasis.', bien: 'Remolque es lo que se engancha y tiene su propia placa.' },
+    ...(auto ? [] : [{ id: 'caja', tuCaso: remolques === 0 && !esGrua(k), titulo: 'Capturar la caja propia como remolque', mal: 'Agregar un remolque por la caja montada en el chasis.', bien: 'Remolque es lo que se engancha y tiene su propia placa.' }]),
     { id: 'falta-remolque', tuCaso: remolques > 0 && k !== 'VL', titulo: 'Olvidar el remolque', mal: 'Capturar la clave del conjunto sin el nodo Remolques. El SAT lo rechaza (CP184).', bien: `Agrega ${remolques > 1 ? 'los dos remolques' : 'el remolque'}, con su tipo y su placa.` },
     { id: 'misma-placa', tuCaso: remolques > 0, titulo: 'Repetir la placa', mal: 'Poner la misma placa en el vehículo y en el remolque.', bien: 'Cada uno lleva la suya: PlacaVM y Placa del remolque.' },
     { id: 'peso', tuCaso: true, titulo: 'Escribir el peso en kilos', mal: 'PesoBrutoVehicular = 2300', bien: 'PesoBrutoVehicular = 2.30 (toneladas)' },

@@ -59,6 +59,7 @@ const TIPOS: readonly Opcion[] = [
   { valor: 'full', etiqueta: 'Full', detalle: 'Jala dos cajas', dibujo: 'T3S2R4' },
 ];
 
+const AUTO: Opcion = { valor: 'camioneta', etiqueta: 'Auto', detalle: 'Dos ejes y cuatro llantas', dibujo: 'VL' };
 const GRUA: Opcion = { valor: 'grua', etiqueta: 'Grúa', detalle: 'Arrastra o carga otros vehículos', dibujo: 'GRUA' };
 /** Peso bruto de diseño del camión para cada tipo de grúa: tablas 1 y 2 de la NOM-053-SCT-2-2023. */
 const LETRAS: readonly (readonly [string, string])[] = [['A', 'De 5,800 a 7,499 kg'], ['B', 'De 7,500 a 11,999 kg'], ['C', 'De 12,000 a 16,999 kg'], ['D', '17,000 kg o más']];
@@ -89,6 +90,9 @@ export function origen(c: Caso, id: IdPregunta): 'respuesta' | 'texto' | 'ficha'
   return c.respuestas[id] !== undefined ? 'respuesta' : c.lectura.dados[id]?.origen;
 }
 
+/** Un auto comparte clave con las camionetas (VL), pero no se le llama así ni se le habla de cajas. */
+export const esAuto = (c: Caso) => c.lectura.auto && valor(c, 'tipo') === 'camioneta';
+
 function crear(c: Caso, id: IdPregunta): Pregunta {
   const { lectura } = c;
   const v = (x: IdPregunta) => valor(c, x);
@@ -106,7 +110,7 @@ function crear(c: Caso, id: IdPregunta): Pregunta {
         };
       }
       return {
-        id, corta: 'Tipo de vehículo', opciones: lectura.dados.tipo?.valor === 'grua' ? [...TIPOS, GRUA] : TIPOS,
+        id, corta: 'Tipo de vehículo', opciones: lectura.dados.tipo?.valor === 'grua' ? [...TIPOS, GRUA] : lectura.auto ? [AUTO, ...TIPOS.slice(1)] : TIPOS,
         titulo: lectura.soloRemolque ? '¿Qué vehículo lo mueve?' : '¿A cuál se parece?',
         ayuda: lectura.soloRemolque ? 'Lo que escribiste es la caja o el remolque. La clave depende también del vehículo que lo lleva.' : 'Fíjate en los ejes y en cuántas cajas jala.',
       };
@@ -123,7 +127,7 @@ function crear(c: Caso, id: IdPregunta): Pregunta {
     case 'remolque':
       return {
         id, corta: 'Remolque aparte', titulo: '¿Jala un remolque aparte?',
-        ayuda: 'Un remolque se engancha y tiene sus propios ejes y su propia placa. La caja o plataforma montada en el chasis no cuenta.',
+        ayuda: `Un remolque se engancha y tiene sus propios ejes y su propia placa.${esAuto(c) ? '' : ' La caja o plataforma montada en el chasis no cuenta.'}`,
         opciones: [
           { valor: 'no', etiqueta: 'No', detalle: 'La carga va en el propio vehículo' },
           { valor: 'si', etiqueta: 'Sí', detalle: 'Lleva uno enganchado' },
@@ -188,7 +192,8 @@ function crear(c: Caso, id: IdPregunta): Pregunta {
           { valor: 'pluma', etiqueta: 'De pluma', detalle: 'Levanta un extremo del vehículo y lo arrastra', dibujo: 'GPLUTA' },
           { valor: 'plataforma', etiqueta: 'De plataforma', detalle: 'Sube el vehículo completo', dibujo: 'GPLATA' },
           { valor: 'servicio', etiqueta: 'Otra del servicio de grúas', detalle: 'No es de pluma ni de plataforma' },
-          { valor: OTRO, etiqueta: 'No sé, o es una grúa industrial' },
+          { valor: 'industrial', etiqueta: 'Grúa industrial', detalle: 'Levanta cargas, no da servicio de arrastre' },
+          { valor: OTRO, etiqueta: 'No sé' },
         ],
       };
     case 'letra':
@@ -303,7 +308,7 @@ export function preguntasDe(c: Caso): (Pregunta & { valor?: string })[] {
   if (!tipo) return lista;
   if (tipo === 'grua') {
     const g = poner('grua');
-    if (!g || g === OTRO) return lista;
+    if (!g || g === OTRO || g === 'industrial') return lista;
     if (g !== 'servicio') {
       const l = poner('letra');
       if (!l || l === OTRO) return lista;

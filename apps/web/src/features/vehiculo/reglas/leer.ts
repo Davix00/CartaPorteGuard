@@ -25,6 +25,8 @@ export interface Lectura {
   moto: boolean;
   /** La caja o plataforma que menciona es de un remolque, no la que va montada en el chasis. */
   remolqueSeguro: boolean;
+  /** Es un auto: se captura como VL, pero no es una camioneta ni lleva caja. */
+  auto: boolean;
   /** Autobús: es de pasajeros y el catálogo no trae clave. */
   pasajeros: boolean;
   /** El texto no cuadra con la ficha del modelo o consigo mismo: no se toma ninguno de los dos y se pregunta. */
@@ -194,7 +196,7 @@ export function leer(texto: string): Lectura {
     dados[id] = { valor, origen };
   };
   const base: Lectura = {
-    texto: texto.trim(), entendido, dados, modelo: null, marca: null, soloRemolque: false, moto: false, pasajeros: false, conflicto: null, ejes: null, remolqueDudoso: null,
+    texto: texto.trim(), entendido, dados, modelo: null, marca: null, soloRemolque: false, moto: false, auto: false, pasajeros: false, conflicto: null, ejes: null, remolqueDudoso: null,
     remolqueSeguro: false, desconocido: false, cuerpo: null, carroceria: 'caja',
   };
   if (MOTO.test(plano)) return { ...base, moto: true };
@@ -251,8 +253,12 @@ export function leer(texto: string): Lectura {
   /* ---------- Grúa: tiene claves propias, sin contar ejes ---------- */
   if (!dados.tipo && GRUA.test(plano) && !NO_ES_GRUA.test(plano)) {
     dar('tipo', 'grua');
-    entendido.push({ dijo: 'grúa', es: 'tiene sus propias claves en el catálogo' });
-    const clase = /\bgruas? (?:de |tipo |con )*(pluma|plataforma)\b/.exec(plano)?.[1];
+    const industrial = /\bgruas? industrial(?:es)?\b/.exec(plano)?.[0];
+    if (industrial) {
+      dar('grua', 'industrial');
+      entendido.push({ dijo: industrial, es: 'el catálogo no trae su clave' });
+    } else entendido.push({ dijo: 'grúa', es: 'tiene sus propias claves en el catálogo' });
+    const clase = !industrial && /\bgruas? (?:de |tipo |con )*(pluma|plataforma)\b/.exec(plano)?.[1];
     if (clase) {
       dar('grua', clase);
       entendido.push({ dijo: clase, es: `grúa de ${clase}` });
@@ -284,10 +290,10 @@ export function leer(texto: string): Lectura {
     if (!chico && decir(FULL, 'full', 'tractocamión con dos cajas')) void 0;
     else if (!chico && decir(TRACTO, 'tracto', 'tractocamión')) void 0;
     else if (chico && modelo && decir(/\btracto ?camion(?:es)?\b|\btractos?\b/, 'tracto', 'tractocamión')) void 0;
-    // Un «tracto rabón» o «tracto torton» sigue siendo tractocamión; sus ejes se preguntan.
-    else if (esTracto) dar('tipo', 'tracto', 'ficha');
+    // Un «tracto torton» sigue siendo tractocamión y sus ejes se preguntan; un «T680 torton» no cuadra con su ficha.
     else if (decir(RABON, 'rabon', 'camión de dos ejes con rueda trasera doble')) void 0;
     else if (decir(TORTON, 'torton', 'camión de tres ejes')) void 0;
+    else if (esTracto) dar('tipo', 'tracto', 'ficha');
     else if (modelo && modelo.clase !== 'ambos') dar('tipo', modelo.clase, 'ficha');
     else if (modelo && !montada) void 0;
     else if (decir(CAMIONETA, 'camioneta', 'camioneta')) void 0;
@@ -297,6 +303,8 @@ export function leer(texto: string): Lectura {
     else if (montada) dar('tipo', 'camion');
     else if (decir(AUTO, 'camioneta', 'auto')) dar('atras', 'sencilla');
   }
+
+  const auto = modelo ? modelo.forma === 'auto' : dados.tipo?.valor === 'camioneta' && AUTO.test(plano) && !CAMIONETA.test(plano);
 
   /* ---------- Ruedas y ejes ---------- */
   const rueda = /\bdobles? (?:rodad[ao]s?|ruedas?)\b|\brodad[ao]s? dobles?\b/.exec(plano) ?? /\brodad[ao]s? sencill[ao]s?\b/.exec(plano);
@@ -314,7 +322,7 @@ export function leer(texto: string): Lectura {
     else if (t === 'torton' && total === 2) chocar('tipo', 'torton', false, dijoEjes);
     else if (t === 'camioneta' && total === 3) {
       if (modelo) chocar('tipo', dijoEjes, true);
-      else chocar('tipo', 'camioneta', false, dijoEjes);
+      else chocar('tipo', auto ? 'auto' : 'camioneta', false, dijoEjes);
     } else if (t === 'camion' && deFicha && (deFicha === 'dos-ejes') !== (total === 3)) chocar('tipo', dijoEjes, true);
   }
   const tipo = dados.tipo?.valor;
@@ -373,6 +381,7 @@ export function leer(texto: string): Lectura {
     modelo,
     marca,
     soloRemolque,
+    auto,
     conflicto,
     ejes: dosEjes ? 2 : null,
     remolqueDudoso: dudoso,

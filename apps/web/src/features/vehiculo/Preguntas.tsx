@@ -17,10 +17,12 @@ export interface PreguntaActualProps {
   /** Carrocería que mencionó el texto, para los dibujos de las opciones. */
   cajas: readonly Carroceria[];
   camioneta: boolean;
+  /** El vehículo es un auto: así se dibuja. */
+  auto: boolean;
 }
 
 /** Una pregunta a la vez; tocar una opción responde y pasa a la siguiente. */
-export function PreguntaActual({ pregunta: p, lugar, cajas, camioneta }: PreguntaActualProps) {
+export function PreguntaActual({ pregunta: p, lugar, cajas, camioneta, auto }: PreguntaActualProps) {
   const botones = p.opciones.filter((o) => !o.extra);
   const extras = p.opciones.filter((o) => o.extra);
   const [extra, setExtra] = useState(extras.some((o) => o.valor === p.valor) ? (p.valor ?? '') : '');
@@ -32,7 +34,7 @@ export function PreguntaActual({ pregunta: p, lugar, cajas, camioneta }: Pregunt
         {p.titulo}
       </h2>
       {p.ayuda ? <p className="mt-1 max-w-[65ch] text-ink-muted">{p.ayuda}</p> : null}
-      <div role="group" aria-labelledby={ID_FOCO} className={cn('mt-5 grid grid-cols-1 gap-3', (conDibujo || extras.length > 0) && 'sm:grid-cols-2', botones.length > 4 && conDibujo && 'xl:grid-cols-3')}>
+      <div role="group" aria-labelledby={ID_FOCO} className={cn('mt-5 grid grid-cols-1 gap-3', (conDibujo || extras.length > 0) && 'sm:grid-cols-2', botones.filter((o) => o.dibujo).length > 4 && 'xl:grid-cols-3')}>
         {botones.map((o) => (
           <button
             key={o.valor}
@@ -46,7 +48,7 @@ export function PreguntaActual({ pregunta: p, lugar, cajas, camioneta }: Pregunt
             )}
           >
             {o.dibujo ? (
-              <DibujoVehiculo clave={o.dibujo} cajas={p.id === 'tipo' ? [] : cajas} camioneta={camioneta} detalle={p.id !== 'tipo'} className={cn('w-20 shrink-0 min-[360px]:w-28 sm:mx-auto', p.id === 'tipo' ? 'sm:h-20 sm:w-full' : 'sm:w-64 sm:max-w-full')} />
+              <DibujoVehiculo clave={o.dibujo} cajas={p.id === 'tipo' ? [] : cajas} camioneta={camioneta && p.id !== 'tipo'} forma={auto ? 'auto' : 'chasis'} detalle={p.id !== 'tipo'} className={cn('w-20 shrink-0 min-[360px]:w-28 sm:mx-auto', p.id === 'tipo' ? 'sm:h-20 sm:w-full' : 'sm:w-64 sm:max-w-full')} />
             ) : null}
             <span className="min-w-0 flex-1 sm:flex-none">
               <span className="block font-semibold">{o.etiqueta}</span>

@@ -21,7 +21,8 @@ La persona escribe su vehículo («np 300 con caja», «t 680 portacontenedor»)
 - **Nada se adivina.** Flete, carga útil y permiso siempre se preguntan. Sin una clave única no se muestra ninguna; si el catálogo no trae la combinación, se dice.
 - **El texto manda sobre la duda del modelo** («M2 torton» es torton), pero si contradice una ficha confirmada («NP300 torton») no se toma ninguno: `lectura.conflicto` lo explica y se pregunta.
 - **Una serie no es un modelo** («Hino 500», «ELF»): va con `serie(...)`, cede ante un modelo concreto y pregunta las ruedas.
-- **Las grúas** tienen claves sin ejes (GPLUT, GPLAT, OTROSG) y solo se llega a ellas por el texto. El tipo A a D está en la placa de especificaciones (NOM-053-SCT-2-2023); el permiso sale de lo que dice el propio permiso.
+- **Las grúas** tienen claves sin ejes (GPLUT, GPLAT, OTROSG) y solo se llega a ellas por el texto. El tipo A a D está en la placa de especificaciones (NOM-053-SCT-2-2023); el permiso sale de lo que dice el propio permiso. La grúa industrial no tiene clave y así se dice.
+- **Un auto** usa VL, pero se le llama «Auto» y no se le habla de caja (`esAuto`).
 - **Un modelo solo salta la pregunta de las ruedas** si `confirmado` es `true` y tiene una sola versión. Los tractocamiones siempre preguntan ejes.
 - **Placa, permiso, año y seguro no se guardan** en el navegador, no van en la dirección ni se envían.
 - **TPAF19** en un full solo se menciona como duda.

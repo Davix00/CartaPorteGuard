@@ -2,10 +2,10 @@ import { Clasificador, remolquesDeConfiguracion, validarTextoXml, type DatosAuto
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aNumero, avisos, CAMPOS_VACIOS, paraCopiar, pesoDesdeKilos, type Campos } from './campos.ts';
-import { clave, permiso, posibles, SIN_PERMISO, sinClave, subTipos } from './configurar.ts';
+import { clave, erroresComunes, permiso, posibles, SIN_PERMISO, sinClave, subTipos } from './configurar.ts';
 import { leer } from './leer.ts';
 import { CONSULTA, MODELOS } from './modelos.ts';
-import { etiqueta, numeracion, preguntasDe, type Caso, type IdPregunta, type Respuestas } from './preguntas.ts';
+import { esAuto, etiqueta, numeracion, preguntasDe, type Caso, type IdPregunta, type Respuestas } from './preguntas.ts';
 import { REMOLQUES } from './remolques.ts';
 
 const datos = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../../../public/data/${f}`, import.meta.url), 'utf8')) as T;
@@ -205,12 +205,13 @@ describe('lo que se escribe manda sobre la duda del modelo', () => {
     expect([p.valor, etiqueta(p), siguiente(c), posibles(c)]).toEqual([tipo, nombre, 'remolque', claves]);
   });
 
-  it.each(['np300 torton', 'hilux rabon', 'elf 300 torton', 'ram 4000 de 3 ejes', 'np300 t3s2', 'tsuru rabon', 't680 c3r2', 'rabon de 3 ejes', 'torton 4x2'])('«%s» se contradice: pregunta el tipo y dice por qué', (texto) => {
+  it.each(['np300 torton', 'hilux rabon', 'elf 300 torton', 'ram 4000 de 3 ejes', 'np300 t3s2', 'tsuru rabon', 't680 c3r2', 't680 torton', 'cascadia rabon caja seca', 'auto de 3 ejes', 'rabon de 3 ejes', 'torton 4x2'])('«%s» se contradice: pregunta el tipo y dice por qué', (texto) => {
     const c = caso(texto);
     expect([c.lectura.conflicto?.id, siguiente(c), clave(c), c.lectura.desconocido]).toEqual(['tipo', 'tipo', null, false]);
     expect(c.lectura.conflicto!.porque).toMatch(/^Escribiste «/);
   });
 
+  it('«tracto torton», sin modelo, sigue siendo tractocamión', () => expect(siguiente(caso('tracto torton'))).toBe('ejesTracto'));
   it('«np300 doble rodada» pregunta las ruedas, sin creerle a la ficha ni al texto', () => {
     const c = caso('np300 doble rodada');
     expect([c.lectura.conflicto?.id, siguiente(c)]).toEqual(['atras', 'atras']);
@@ -295,6 +296,18 @@ describe('autos comunes', () => {
   it('sin fuente, pregunta las ruedas', () => {
     for (const t of ['yaris', 'honda civic', 'kia rio']) expect([leer(t).modelo?.confirmado, siguiente(caso(t))], t).toEqual([false, 'atras']);
   });
+  it('se llama «Auto», no camioneta, y no se le habla de caja', () => {
+    for (const t of ['tsuru', 'versa', 'coche', 'auto sedán', 'yaris', 'tsuru rabon']) {
+      const c = caso(t, t === 'tsuru rabon' ? { tipo: 'camioneta', atras: 'sencilla' } : t === 'yaris' ? { atras: 'sencilla' } : {});
+      const ps = preguntasDe(c);
+      expect([esAuto(c), etiqueta(ps[0]!), posibles(c)], t).toEqual([true, 'Auto', ['VL']]);
+      expect(JSON.stringify(ps.filter((p) => p.id !== 'subTipo')), t).not.toMatch(/camioneta(?!")|\bcaja (?:o plataforma )?montada/i);
+    }
+    expect(erroresComunes('VL', 0, true, true).some((e) => e.id === 'caja')).toBe(false);
+    expect(erroresComunes('VL', 0, true).some((e) => e.id === 'caja')).toBe(true);
+    for (const t of ['np300', 'camioneta', 'tsuru rabon']) expect(esAuto(caso(t)), t).toBe(false);
+    expect(etiqueta(preguntasDe(caso('np300'))[0]!)).toBe('Camioneta');
+  });
   it('una palabra parecida no es un auto', () => {
     for (const t of ['camioneta marca nissan', 'camion rio bravo', 'camioneta de venta', 'camion para evento']) expect(leer(t).modelo, t).toBeNull();
   });
@@ -318,6 +331,13 @@ describe('otros vehículos', () => {
     expect(p({ permisoGrua: 'otro' })).toMatchObject({ clave: null, porElegir: true });
     for (const c of GRUAS) expect(permiso(c)?.clave).not.toBe('TPAF01');
     for (const k of ['TPAF12', 'TPAF13']) expect(cat.tipoPermiso.some((t) => t.clave === k)).toBe(true);
+  });
+  it('grúa industrial: no tiene clave, y se puede elegir otra', () => {
+    expect(cat.configAutotransporte.some((x) => /industrial/i.test(x.descripcion))).toBe(false);
+    const c = caso('grua industrial');
+    expect([sinClave(c), clave(c), posibles(c), faltan(c)]).toEqual([true, null, [], []]);
+    expect(siguiente(caso('grua industrial', { grua: 'pluma' }))).toBe('letra');
+    expect(clave(caso('grua industrial', { grua: 'plataforma', letra: 'C' }))).toBe('GPLATC');
   });
   it('un camión o una plataforma «con grúa» no es una grúa de servicio', () => {
     expect(leer('camion con grua').dados.tipo?.valor).toBe('camion');
