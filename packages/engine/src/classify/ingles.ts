@@ -125,7 +125,8 @@ export function aEspanol(texto: string, enEspanol: (palabra: string) => boolean)
     else if (enEspanol(w)) espanolas++;
     else otras++;
   }
-  if (ingles <= espanolas || otras > ingles) return null;
+  // «Caja de tuna»: sola es la fruta; con otra palabra en inglés, el atún.
+  if (ingles <= espanolas || otras > ingles || (ingles === 1 && /\btunas?\b/.test(texto))) return null;
   const partes = compuesto.split(CORTE).map(traducirTramo).filter(Boolean);
   return partes.length ? partes.join(' para ') : null;
 }

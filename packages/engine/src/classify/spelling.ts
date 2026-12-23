@@ -90,6 +90,11 @@ export function sonido(palabra: string): string {
     .replace(/m(?![aeiou])/g, 'n');
 }
 
+/** Como `sonido`, pero «g» y «j» valen lo mismo («caga» por «caja»): para faltas de captura. */
+export function sonidoFlojo(palabra: string): string {
+  return sonido(palabra.replace(/g/g, 'j'));
+}
+
 /** Conjunto de letras de una palabra, un bit por letra. */
 function letrasDe(w: string): number {
   let m = 0;
@@ -108,6 +113,7 @@ function bits(n: number): number {
 interface Palabra {
   w: string;
   s: string;
+  flojo: string;
   /** Letras del sonido y de la palabra. */
   letras: number;
   escritas: number;
@@ -140,6 +146,8 @@ export class Correctora {
   /** Palabras por el largo de como se escriben. */
   readonly #porLargo = new Map<number, Grupo>();
   readonly #orden: readonly string[];
+  /** Sonido flojo → la palabra más común que suena así. */
+  readonly #porSonido = new Map<string, Palabra>();
   /** Recorrer el vocabulario es lo más caro de leer un texto y en una lista las palabras se repiten. */
   readonly #vistas = new Map<string, readonly Correccion[]>();
 
@@ -147,7 +155,8 @@ export class Correctora {
     const grupos = new Map<number, Palabra[]>();
     for (const [w, uso] of vocabulario) {
       const s = sonido(w);
-      const p = { w, s, letras: letrasDe(s), escritas: letrasDe(w), uso };
+      const p = { w, s, flojo: sonidoFlojo(w), letras: letrasDe(s), escritas: letrasDe(w), uso };
+      if (uso > (this.#porSonido.get(p.flojo)?.uso ?? -1)) this.#porSonido.set(p.flojo, p);
       const g = grupos.get(w.length);
       if (g) g.push(p);
       else grupos.set(w.length, [p]);
@@ -183,6 +192,12 @@ export class Correctora {
     return !!fin && fin.index >= 4 && !parecidas.some((p) => p.errores < 2 && p.w.endsWith(fin[0])) && this.#empieza(w.slice(0, fin.index), 0, 3);
   }
 
+  /** La palabra más común que suena igual que `w`. */
+  suena(w: string): string | undefined {
+    // «Lligero», «masterr»: con una letra repetida de más.
+    return (this.#porSonido.get(sonidoFlojo(w)) ?? (/(.)\1/.test(w) ? this.#porSonido.get(sonidoFlojo(w.replace(/(.)\1+/g, '$1'))) : undefined))?.w;
+  }
+
   /** Palabras a las que se puede corregir `w` (que no existe), la más segura primero. */
   opciones(w: string): readonly Correccion[] {
     let r = this.#vistas.get(w);
@@ -197,6 +212,7 @@ export class Correctora {
   #buscar(w: string): Correccion[] {
     if (w.length < 4 || !/[aeiou]/.test(w)) return [];
     const s = sonido(w);
+    const flojo = sonidoFlojo(w);
     const letras = letrasDe(s);
     const escritas = letrasDe(w);
     const max = w.length >= 8 && s.length >= 7 ? 2 : 1;
@@ -215,7 +231,10 @@ export class Correctora {
         let errores = max + 1;
         if (suena) errores = p.s === s ? 0 : lev(s, p.s, max);
         if (errores > 1 && escribe) errores = Math.min(errores, lev(w, p.w, 1) === 1 ? 1 : errores);
-        if (errores <= max && !(errores === 2 && p.uso < 0.4)) out.push({ w: p.w, errores, fuerza: fuerza(w, s, p, errores) });
+        // «Naranga», «rogo»: la «g» y la «j» se confunden también donde no suenan igual.
+        const casi = errores > 0 && p.flojo === flojo;
+        if (casi) errores = 0;
+        if (errores <= max && !(errores === 2 && p.uso < 0.4)) out.push({ w: p.w, errores, fuerza: fuerza(w, s, p, errores) - (casi ? 0.3 : 0) });
       }
     }
     out.sort((a, b) => b.fuerza - a.fuerza || (a.w < b.w ? -1 : 1));

@@ -30,16 +30,18 @@
  */
 import { MERCANCIAS } from '../data/mercancias.ts';
 import { NOMBRES_COMUNES } from '../data/nombres-comunes.ts';
-import { PROTEGIDAS } from '../data/palabras-protegidas.ts';
+import { SENA_DE_PRODUCTO, SIN_DE } from '../data/empaques.ts';
+import { COMUNES, CONFUNDIDAS, CORTAS_COMUNES, PROTEGIDAS, TAMBIEN_SE_CORRIGE } from '../data/palabras-protegidas.ts';
 import { OPERACION, RAMOS, TRAMITE } from '../data/ruido.ts';
 import { esParaVehiculo, hablaDeVehiculo } from '../data/vehiculo.ts';
 import type { EntradaDiccionario, FilaCatalogo } from '../types.ts';
 import { BONO_EXACTA, type ConfirmacionExacta, type ConfirmacionParecida, type IndiceConfirmaciones, type LectorDescripciones } from './confirmaciones.ts';
 import { porcentajes, type Puntuada } from './calibracion.ts';
+import { empaqueAlInicio, empaqueDe, PALABRAS_DE_EMPAQUE, separaEmpaque } from './empaque.ts';
 import { literal, neutro, nombresPrincipales, plano } from './frases.ts';
 import { aEspanol, esIngles } from './ingles.ts';
 import { ABBR, BRAND, CTX, fold, sinMedidas, stem, STOP, toks } from './normalize.ts';
-import { Correctora, KNOWN, type Correccion } from './spelling.ts';
+import { Correctora, KNOWN, sonidoFlojo, type Correccion } from './spelling.ts';
 
 /** Componentes del puntaje de una clave candidata. */
 export interface Componentes {
@@ -126,6 +128,8 @@ interface Lectura {
   seguridad: number;
   /** Mercancía de uso común reconocida (mercancias.ts). */
   merc: Reconocida | null;
+  /** Solo se reconoció el empaque, no lo que trae. */
+  soloEmpaque: boolean;
 }
 
 /** Nombre de mercancias.ts, ya compilado. */
@@ -278,6 +282,19 @@ const ANTES_DE_LA_PIEZA: ReadonlySet<string> = new Set(
 );
 /** Envases que suelen ir antes del producto, y materiales de los que puede ser el envase. */
 const ENVASES: ReadonlySet<string> = new Set('caja bolsa saco costal bulto paquete tambor cubeta garrafa garrafon frasco lata botella bidon rollo tarima lote par'.split(' '));
+/** Palabras cortas que se pegan a otra: «usoindustrial», «tubopvc». */
+const CORTAS: ReadonlySet<string> = new Set('uso pvc pet gas led usb cal sal ron lija'.split(' '));
+/** «Rez», «toz», «gaz», «rrin»: cómo suena cada palabra corta → como se escribe. */
+const SUENA_CORTA: ReadonlyMap<string, string> = new Map(CORTAS_COMUNES.map((w) => [sonidoFlojo(w), w]));
+const palabraCorta = (w: string): string | undefined => SUENA_CORTA.get(sonidoFlojo(w)) ?? SUENA_CORTA.get(sonidoFlojo(w.replace(/(.)\1+/g, '$1')));
+/** Unidades que van después de un número: «6 metroz». */
+const UNIDADES: ReadonlySet<string> = new Set('metro metros pulgada pulgadas pieza piezas kilo kilos litro litros galon galones tableta tabletas gramo gramos volts libras hojas rollos'.split(' '));
+/** «Dde», «enn», «parra»: una palabra de enlace con una letra de más. */
+const ENLACE_DOBLE = /^(?:d+e+|d+e+l+|c+o+n+|e+n+|p+a+r+a+)$/;
+/** Colores que se escriben mal seguido; no dicen qué es, pero no deben corregirse a otra cosa. */
+const COLORES = 'rojo roja azul gris negro negra blanco blanca verde amarillo amarilla linea calibre pulgadas piezas metros grado'.split(' ');
+/** «CUBETA CON TAPA», «CAJA CON RUEDAS»: es parte del empaque, no lo que trae. */
+const CON_ESTO = /^(?:tapas?|asas?|agarraderas?|cierres?|ruedas?|llantas?|llaves?|candados?|mangos?|vertedor|logo|impresion|divisor(?:es)?|separador(?:es)?|cajones|patas?|base|seguro|broche|cordon|jareta|fuelle|ventana|bisagras?|espejos?|exprimidor|escurridor|dispensador|pedal|manija|manguera|valvula|pivote)$/;
 /** Presentaciones de medicinas y cosméticos: después del nombre dicen cómo viene («AMBROXOL JARABE»). */
 const PRESENTACIONES: ReadonlySet<string> = new Set('tableta capsula comprimido gragea pastilla jarabe suspension solucion inyectable ampolleta ampula gota gel pluma unguento supositorio crema pomada spray'.split(' '));
 const MATERIALES: ReadonlySet<string> = new Set('carton papel madera lona tela vidrio metal polietileno polipropileno yute cuero aire'.split(' '));
@@ -308,6 +325,8 @@ const FUERZA_SIN_CONTEXTO = 2.15;
 const FUERZA_CONTEXTO = 1;
 /** Refacción sin señas de camión cuyo nombre es otra cosa en otro ramo («GRANADA») o va con algo de otro ramo («FOCO PARA REFRIGERADOR»). */
 const TOPE_OTRO_RAMO = 0.5;
+/** Calificativos que van con cualquier cosa: «BATERÍA FAMILIAR», «ALTA CAPACIDAD» no cambian de ramo a la pieza. */
+const GAMA: ReadonlySet<string> = new Set('familiar desechable comercial industrial economico premium individual continuo servicio alta alto capacidad juvenil resistencia calidad basico profesional'.split(' ').map(stem));
 /** El catálogo no tiene clave propia para el artículo: la que se da es la más cercana. */
 const TOPE_SIN_CLAVE = 0.45;
 /** Aromas y sabores: tras una marca dicen la variante («FABULOSO LAVANDA»), no qué es. */
@@ -465,7 +484,7 @@ export class Clasificador implements LectorDescripciones {
         const { t, crudas: enteras } = literal(plano(n));
         for (const w of enteras) this.#palabrasMercancia.add(w).add(neutro(w));
         const delSat = marca || !suyas.length ? [] : this.#descritasAsi(t, enteras, suyas);
-        const aGranel = marca || t.length > 1 || !suyas.length ? [] : (this.#sueltas.get(enteras[0] as string) ?? []).map((f) => (this.#rows[f] as Fila).code).filter((c) => MATERIA_PRIMA.test(c) && c.slice(0, 2) !== suyas[0]?.slice(0, 2));
+        const aGranel = marca || t.length > 1 || !suyas.length ? [] : (this.#sueltas.get(enteras[0] as string) ?? []).map((f) => (this.#rows[f] as Fila).code).filter((c) => MATERIA_PRIMA.test(c) && c.slice(0, 2) !== suyas[0]?.slice(0, 2) && !(suyas[0]?.startsWith('50') && c.startsWith('51')));
         agregar(this.#mercancias, t[0] as string, { t, claves: delSat.length ? [...delSat, ...suyas.filter((c) => !delSat.includes(c))] : suyas, reglas: aGranel.length ? [...rr, [PRESENTACION_INDUSTRIAL, aGranel]] : rr, marca });
       }
     }
@@ -496,7 +515,7 @@ export class Clasificador implements LectorDescripciones {
       if (w.length >= 4 && /^[a-z]+$/.test(w) && uso >= (voc.get(w) ?? -1)) voc.set(w, uso);
     };
     const nombra = (raiz: string) => (this.#nombres.get(raiz) ?? 0) > 0;
-    for (const lista of [STOP, KNOWN, BRAND, PROTEGIDAS, GENERICAS, AROMAS, ABBR.keys()]) for (const w of lista) this.#escritas.add(w);
+    for (const lista of [STOP, KNOWN, BRAND, PROTEGIDAS, GENERICAS, AROMAS, ABBR.keys(), PALABRAS_DE_EMPAQUE]) for (const w of lista) this.#escritas.add(w);
     for (const w of [...STOP, ...BRAND]) if (w.length >= 5 || w === 'para') agrega(w, 0);
     for (const [w, raiz] of raices) if (!/\d/.test(w)) agrega(w, !raiz ? 0 : nombra(raiz) ? 0.2 : this.#esVariedad(raiz) ? -0.7 : 0);
     const comunes = new Set<string>();
@@ -504,6 +523,8 @@ export class Clasificador implements LectorDescripciones {
     for (const [nombres] of MERCANCIAS) for (const n of nombres.split('|')) if (!n.startsWith('*')) comunes.add(plano(n).split(' ')[0] as string);
     for (const e of dict) for (const k of e.k) for (const w of k.split(' ')) agrega(w, 0);
     for (const w of this.#palabrasMercancia) agrega(w, 0);
+    for (const w of COLORES) agrega(w, 0);
+    for (const w of `${COMUNES} ${TAMBIEN_SE_CORRIGE}`.split(/\s+/)) if (w.length >= 6) agrega(w, 0);
     // En singular y en plural, como los escriba la gente.
     for (const w of comunes) for (const x of [w, /[aeiou]$/.test(w) ? `${w}s` : /z$/.test(w) ? `${w.slice(0, -1)}ces` : `${w}es`]) agrega(x, 0.4);
     return voc;
@@ -608,7 +629,7 @@ export class Clasificador implements LectorDescripciones {
     const complemento = best.pos > 0 && this.#esComplemento(clave[0] as string, text);
     if (complemento && FLUIDO.test(best.e.d[0] ?? '')) return null;
     // «BOTA VAQUERA» o «TAPA PARA OLLA»: otra palabra dice que no es del ramo del diccionario.
-    const deOtroRamo = clave.length === 1 && !best.e.v && this.#tieneOtroRamo(clave[0] as string) && !MARCAS_VEHICULO.test(text) && !qt.some((t) => CTX.has(t)) && qt.some((t) => !clave.includes(t) && !ENVASES.has(t) && !ANTES_DE_LA_PIEZA.has(t) && this.#deOtroRamo(t));
+    const deOtroRamo = clave.length === 1 && !best.e.v && this.#tieneOtroRamo(clave[0] as string) && !MARCAS_VEHICULO.test(text) && !qt.some((t) => CTX.has(t)) && qt.some((t) => !clave.includes(t) && !ENVASES.has(t) && !ANTES_DE_LA_PIEZA.has(t) && !GAMA.has(t) && this.#deOtroRamo(t));
     const codes: string[] = [];
     let ruled = false;
     for (const [re, c] of best.e.rr)
@@ -763,6 +784,144 @@ export class Clasificador implements LectorDescripciones {
     return cambios;
   }
 
+  /**
+   * Separa lo que se escribió pegado («Cajade», «demortero», «llantapara») y
+   * escribe bien el empaque del principio («caga de», «uacal de»). Solo toca
+   * palabras que no existen.
+   */
+  #separar(texto: string): string {
+    const ws = texto.replace(/ {2,}/g, ' ').split(/([^a-z0-9]+)/);
+    let previa = '';
+    let inicio = true;
+    let cambio = false;
+    for (let k = 0; k < ws.length; k += 2) {
+      const w = ws[k] as string;
+      if (!w) continue;
+      if (/\d/.test(w)) {
+        previa = '';
+        continue;
+      }
+      let nueva: string | undefined;
+      const sigue = ws[k + 2] ?? '';
+      const medida = k > 1 && /^[\d.,/]*\d$/.test(ws[k - 2] ?? '') && w.length >= 5 && !this.#existe(w) ? this.#correctora.suena(w) : undefined;
+      if (medida && UNIDADES.has(medida)) nueva = medida;
+      else if (ENLACE_DOBLE.test(w) && !STOP.has(w)) nueva = w.replace(/(.)\1+/g, '$1');
+      else if (!this.#existe(w)) {
+        if (inicio || previa === 'de') {
+          // «Bolsa seyada de», «caja mazter de».
+          nueva = separaEmpaque(w) ?? (/^(?:d+e+l?|con|d)$/.test(sigue) || /^de[a-z]/.test(sigue) || /^(?:de|del|con|d)$/.test(ws[k + 4] ?? '') ? empaqueDe(w) : undefined);
+        }
+        // Solo donde va el artículo; «LUX», «KAL» o «PAM» son marcas.
+        if (!nueva && w.length <= 5 && (inicio || /^(?:de|la)$/.test(previa)) && !/[xk]|m$/.test(w)) nueva = palabraCorta(w);
+        // «ABCDE-19» es un número de parte.
+        if (!nueva && w.length >= 5 && !(/^[-/.]$/.test(ws[k + 1] ?? '') && /^\d/.test(sigue))) nueva = this.#despegar(w, !!previa, PALABRAS_DE_EMPAQUE.has(previa) || (inicio && /^(?:master|sellada)$/.test(previa)), !!sigue);
+      }
+      if (nueva) {
+        ws[k] = nueva;
+        cambio = true;
+      }
+      const ultima = (nueva ?? w).split(' ').at(-1) as string;
+      if (inicio && !PALABRAS_DE_EMPAQUE.has((nueva ?? w).split(' ')[0] as string)) inicio = false;
+      if (previa && previa !== 'de' && !/^(?:master|sellada)$/.test(previa)) inicio = false;
+      previa = ultima;
+    }
+    let text = cambio ? ws.join('') : texto.replace(/ {2,}/g, ' ');
+    for (const [mal, bien] of CONFUNDIDAS) text = text.replace(mal, bien);
+    return text.replace(/\b(de|del|para|con)(?:\s+\1)+\b/g, '$1');
+  }
+
+  /** La palabra bien escrita: ella misma si existe, o la que suena igual. */
+  #comoSuena(w: string): string | undefined {
+    return this.#existe(w) ? w : w.length >= 4 ? this.#correctora.suena(w) : undefined;
+  }
+
+  /** Dos palabras pegadas, ya separadas; nada si parece una sola mal escrita. */
+  #despegar(w: string, tras: boolean, trasEmpaque: boolean, sigue: boolean): string | undefined {
+    if (this.#correctora.suena(w)) return undefined;
+    const clara = (this.#correctora.opciones(w)[0]?.fuerza ?? 0) >= 1.6;
+    if (tras) {
+      const m = /^(?:d(?=de))?(de|del|para|con|en)(.{3,})$/.exec(w);
+      if (m) {
+        const resto = m[2] as string;
+        // «Degaz», «deuvva».
+        const corta = resto.length <= 5 && !this.#existe(resto) ? palabraCorta(resto) : undefined;
+        if (corta) return `${m[1]} ${corta}`;
+        const partida = resto.length >= 7 && !this.#comoSuena(resto) ? this.#despegar(resto, false, false, false) : undefined;
+        if (partida) return `${m[1]} ${partida}`;
+        if (this.#comoSuena(resto) || (!clara && resto.length >= 5 && (trasEmpaque || (this.#correctora.opciones(resto)[0]?.fuerza ?? 0) >= 1.6))) return `${m[1]} ${resto}`;
+      }
+    }
+    if (sigue) {
+      const m = /^(.{3,}?)(de|del|para|con|en)$/.exec(w);
+      if (m && this.#comoSuena(m[1] as string)) return `${m[1]} ${m[2]}`;
+    }
+    if (clara) return undefined;
+    let mejor: string | undefined;
+    let corta = 0;
+    for (let i = 3; i <= w.length - 3; i++) {
+      const a = w.slice(0, i);
+      const b = w.slice(i);
+      const menor = Math.min(i, w.length - i);
+      if (menor <= corta || (i < 4 && !CORTAS.has(a)) || (b.length < 4 && !CORTAS.has(b))) continue;
+      const x = this.#comoSuena(a);
+      const y = x && this.#comoSuena(b);
+      // Al menos una nombra algo o las dos son largas: dos sílabas de una marca no.
+      if (!x || !y || !(menor >= 6 || this.#esNombre(neutro(stem(x))) || this.#esNombre(neutro(stem(y))))) continue;
+      mejor = `${a} ${b}`;
+      corta = menor;
+    }
+    return mejor;
+  }
+
+  /**
+   * «EMPAQUE de PRODUCTO» es el producto: quita el empaque, salvo que lo que
+   * sigue sea de qué está hecho o para qué sirve («tarima de madera», «tambor de
+   * freno») o que el catálogo tenga ese artículo con ese nombre.
+   */
+  #sinEmpaque(texto: string): string {
+    let text = texto;
+    for (let vuelta = 0; vuelta < 4; vuelta++) {
+      const m = /^[^a-z0-9]*(?:\d+(?:[.,/]\d+)?\s*(?:x\s*)?)*/.exec(text) as RegExpExecArray;
+      const ws = [...text.slice(m[0].length).matchAll(/[a-z0-9]+/g)].map((x) => ({ w: x[0], i: x.index + m[0].length }));
+      const e = empaqueAlInicio(ws.map((x) => x.w));
+      if (!e) break;
+      let k = e.palabras.length;
+      // «COSTAL 50 KG DE», «PAQUETE CON 12 LATAS DE»: la cantidad no dice qué es.
+      const conMedida = /^[^a-z0-9]*(?:(?:de|con|c|x)\b[^a-z0-9]*)?\d+(?:[.,]\d+)?\s*(?:kgs?|kilos?|grs?|g|lbs?|lts?|l|litros?|ml|gal|toneladas?|tons?|pzas?|piezas?|unidades)?\b/.exec(text.slice((ws[k - 1] as { w: string; i: number }).i + (ws[k - 1] as { w: string }).w.length));
+      const desde = (ws[e.palabras.length - 1] as { w: string; i: number }).i + (ws[e.palabras.length - 1] as { w: string }).w.length + (conMedida?.[0].length ?? 0);
+      while (ws[k] && (ws[k] as { i: number }).i < desde) k++;
+      const enlace = ws[k]?.w ?? '';
+      if (!enlace) break;
+      const hayDe = /^(?:de|del|d)$/.test(enlace);
+      const hayCon = enlace === 'con';
+      if (hayDe || hayCon) k++;
+      while (/^(?:la|el|los|las)$/.test(ws[k]?.w ?? '')) k++;
+      const x = ws[k];
+      if (!x || /\d/.test(x.w)) break;
+      const raiz = (w: string) => neutro(stem(w));
+      const palabra = this.#comoSuena(x.w) ?? x.w;
+      const r = raiz(palabra);
+      const resto = text.slice(x.i);
+      const contenido = conMedida && !hayDe && !hayCon && empaqueAlInicio([x.w]);
+      if (!hayDe && !contenido && !(conMedida && this.#esArticulo(palabra)) && !((hayCon || SIN_DE.has(stem(e.palabras[0] as string))) && this.#esArticulo(palabra) && !CON_ESTO.test(x.w))) break;
+      const sena = resto.slice(x.w.length).trimStart().replace(/[a-z]{5,}/g, (w) => this.#comoSuena(w) ?? w);
+      // «Bolsa camiseta» es una bolsa; «bolsa de camiseta redonda» trae camisetas.
+      const ropa = hayDe && /^(?:camiseta|playera)$/.test(r);
+      const esProducto = SENA_DE_PRODUCTO.test(sena);
+      if ((e.suyo.has(stem(palabra)) || e.suyo.has(r) || e.suyo.has(palabra)) && !ropa && !esProducto) break;
+      const base = raiz(e.palabras[0] as string);
+      const siguientes = literal(plano(resto).replace(/[a-z]{4,}/g, (w) => this.#comoSuena(w) ?? this.#correctora.opciones(w)[0]?.w ?? w)).t;
+      // «PAQUETES DE MUEBLES PARA RECEPCIÓN», «CONTENEDORES DE SUCCIÓN PARA USO MÉDICO»: así lo describe el catálogo.
+      let frase = base;
+      if (siguientes.slice(0, 13).some((w, j) => (frase += ` ${w}`) && j > 0 && this.#frases.get(frase)?.some((f) => f >= 0))) break;
+      // «JUEGO DE MESA», «BOLSA DE BASURA», «PACA DE ROPA USADA»: es un artículo; «JUEGO DE MESA DE COMEDOR» no.
+      if (!ropa && !esProducto && this.#mercancias.get(base)?.some((n) => n.t.length > 1 && n.t.slice(1).every((w, j) => siguientes[j] === w) && !new RegExp(`^(?:[^a-z0-9]*[a-z0-9]+){${n.t.length - 1}} de\\b`).test(resto))) break;
+      if (this.#dict.some((d) => d.kk.some((t) => t.length > 1 && neutro(t[0] as string) === base && t.slice(1).every((w, j) => siguientes[j] === neutro(w))))) break;
+      text = resto;
+    }
+    return text;
+  }
+
   /** Palabra que casi siempre nombra un artículo: ni adjetivo, ni marca, ni «general». */
   #esArticulo(w: string): boolean {
     const t = stem(ABBR.get(w) ?? w);
@@ -777,6 +936,8 @@ export class Clasificador implements LectorDescripciones {
     const ws = [...text.matchAll(/[a-z0-9]+/g)].map((m) => ({ w: m[0], i: m.index, t: neutro(stem(ABBR.get(m[0]) ?? m[0])) }));
     const enlace = (k: number) => /^(?:de|del|para|p|con|en|sin|y|o)$/.test(ws[k]?.w ?? '');
     const primera = ws[0];
+    // «GRUPO BARCEL PAPAS FRITAS».
+    if (primera?.w === 'grupo' && ws[2] && PROTEGIDAS.has(ws[1]?.w ?? '') && !enlace(2)) return this.#sinSueltas(text.slice(ws[2].i), ws.slice(2).map((x) => ({ ...x, i: x.i - (ws[2] as { i: number }).i })), enlace, 2);
     // «MUEBLES PRECIOSOS CAMAS», «GRUPO BIMBO PAN»: es la empresa; el artículo viene después.
     if (primera && RAMOS.has(primera.w) && this.#esNombre(primera.t) && ws.length > 2 && ws[1]?.w !== 'electrogeno' && !this.#vanJuntas(primera.w, primera.t, [ws[1]?.t ?? ''])) {
       let j = 1;
@@ -879,7 +1040,7 @@ export class Clasificador implements LectorDescripciones {
    * @param ver Recibe las señales con las que se calcula el porcentaje (lo usa scripts/calibrar.ts).
    */
   classify(name: string, limit = 8, force?: string | readonly string[], confirmaciones?: IndiceConfirmaciones, ver?: (lecturas: readonly Puntuada[]) => void): Resultado {
-    const { qt, fixes, dm, head, text, completo, merc, seguridad } = this.#leer(name);
+    const { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque } = this.#leer(name);
     const conf = confirmaciones?.size ? confirmaciones : null;
     const existe = (c: string) => this.#byCode.has(c);
     const ex = conf ? conf.exacta(name, qt, existe) : null;
@@ -1069,7 +1230,7 @@ export class Clasificador implements LectorDescripciones {
       const i = lista.findIndex((x) => x.r.code === exacta);
       if (i > 0) lista.unshift(...lista.splice(i, 1));
     }
-    const tope = merc?.marca ? TOPE_MARCA : dm ? dm.dudosa ? TOPE_SIN_CLAVE : this.#topeRefaccion(dm, qt, text) : merc ? (merc.dudosa ? TOPE_SIN_CLAVE : 1) : this.#topeDe(qt, cabeza[0] ?? '', text);
+    const tope = soloEmpaque ? TOPE_GENERICAS : merc?.marca ? TOPE_MARCA : dm ? dm.dudosa ? TOPE_SIN_CLAVE : this.#topeRefaccion(dm, qt, text) : merc ? (merc.dudosa ? TOPE_SIN_CLAVE : 1) : this.#topeDe(qt, cabeza[0] ?? '', text);
     const p = lista[0];
     const ajena =
       !dm && !!p && !p.igual && ((SOLO_CAMION.test(text) && CARGA_GENERAL.test(p.r.code) && !p.r.code.startsWith('53')) || (p.frase < 2 && !merc?.regla && RAMO_AJENO.test(p.r.code) && esParaVehiculo(text)));
@@ -1268,14 +1429,25 @@ export class Clasificador implements LectorDescripciones {
   #leer(name: string): Lectura {
     const original = fold(name);
     let text = aEspanol(original, (w) => this.#dictStems.has(stem(w)) || this.#palabrasMercancia.has(stem(w)) || (this.#idx.has(neutro(stem(ABBR.get(w) ?? w))) && !this.#esVariedad(neutro(stem(w))))) ?? original;
-    text = sinMedidas(text);
+    let todo = this.#separar(original);
+    text = sinMedidas(text === original ? todo : this.#separar(text));
+    let soloEmpaque = false;
+    // Un texto idéntico a una descripción del catálogo se queda como está.
+    if (!this.#iguales.has(plano(todo))) {
+      const contenido = this.#sinEmpaque(text);
+      if (contenido !== text) {
+        // «SUPERSACO DE XYZ»: si no se sabe qué trae, el empaque va con poco porcentaje.
+        soloEmpaque = !this.#algoConocido(contenido);
+        if (!soloEmpaque) todo = text = contenido;
+      }
+    }
     const cambios = this.#corregir(text);
     const corrige = (s: string) => (cambios.size ? s.replace(/[a-z0-9]+/g, (w) => cambios.get(w)?.w ?? w) : s);
-    const completo = corrige(original);
+    const completo = corrige(todo);
     text = this.#sinRuido(corrige(text));
     const fixes = [...cambios].map(([a, b]): [string, string] => [stem(a), stem(b.w)]);
     const qt = toks(text.replace(CODIGO, ' '));
-    if (!qt.length) return { qt, fixes, dm: null, head: [], text, completo, merc: null, seguridad: 1 };
+    if (!qt.length) return { qt, fixes, dm: null, head: [], text, completo, merc: null, seguridad: 1, soloEmpaque };
     const vehiculo = hablaDeVehiculo(text);
     let dm = this.#matchDict(qt, text, vehiculo);
     let merc = this.#reconocer(text);
@@ -1295,7 +1467,17 @@ export class Clasificador implements LectorDescripciones {
     // Un texto corregido nunca se muestra más seguro que el mismo texto bien escrito.
     let seguridad = 1;
     for (const { w, seguridad: s } of cambios.values()) seguridad = Math.min(seguridad, head.includes(stem(ABBR.get(w) ?? w)) ? s : Math.max(s, 0.9));
-    return { qt, fixes, dm, head, text, completo, merc, seguridad };
+    return { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque };
+  }
+
+  /** ¿Alguna palabra dice qué artículo es, bien o mal escrita? */
+  #algoConocido(text: string): boolean {
+    return text.split(/[^a-z0-9]+/).some((w) => {
+      if (w.length < 3 || /\d/.test(w) || STOP.has(w) || BRAND.has(w)) return false;
+      const t = stem(ABBR.get(w) ?? w);
+      if (GENERICAS.has(t)) return false;
+      return this.#existe(w) ? this.#idx.has(neutro(t)) || this.#dictStems.has(t) || this.#palabrasMercancia.has(neutro(t)) : this.#correctora.opciones(w).length > 0;
+    });
   }
 
   /**

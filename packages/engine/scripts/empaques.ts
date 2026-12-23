@@ -90,12 +90,12 @@ export function falta(texto: string, r: () => number): string {
   const cambia = (i: number, n: number, por: string) => texto.slice(0, i) + por + texto.slice(i + n);
   const tipo = elige(['letra', 'letra', 'letra', 'hache', 'tilde', 'pegada', 'doble', 'espacio']);
   if (tipo === 'letra') {
-    const donde = CONFUNDIDAS.flatMap(([re, por]) => [...texto.matchAll(re)].map((m) => [m.index, m[0].length, por] as const));
+    const donde = CONFUNDIDAS.flatMap(([re, por]) => [...texto.matchAll(re)].map((m) => [m.index, m[0].length, por] as [number, number, string]));
     return donde.length ? cambia(...elige(donde)) : texto;
   }
   if (tipo === 'hache') {
-    const donde = [...texto.matchAll(/(?<![a-záéíóúñ])h(?=[aeiouáéíóú])/g)].map((m) => [m.index, 1, ''] as const);
-    const sin = [...texto.matchAll(/(?<![a-záéíóúñ])(?=[aeiouáéíóú][a-záéíóúñ]{2})/g)].map((m) => [m.index, 0, 'h'] as const);
+    const donde = [...texto.matchAll(/(?<![a-záéíóúñ])h(?=[aeiouáéíóú])/g)].map((m) => [m.index, 1, ''] as [number, number, string]);
+    const sin = [...texto.matchAll(/(?<![a-záéíóúñ])(?=[aeiouáéíóú][a-záéíóúñ]{2})/g)].map((m) => [m.index, 0, 'h'] as [number, number, string]);
     const todas = [...donde, ...sin];
     return todas.length ? cambia(...elige(todas)) : texto;
   }

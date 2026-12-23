@@ -32,7 +32,7 @@ paccar mansfield hyva hyundai kia renault peugeot fiat ram dodge jeep chrysler a
 `;
 
 /** Palabras de factura y de uso diario: verbos, calificativos, tallas y trámites. */
-const COMUNES = `
+export const COMUNES = `
 abierto abierta ademas adicional agotado ahora alto alta amplio ancha ancho anejo antes apilable aproximado aproximadamente armado armada articulos asignacion asorted assorted autorizado baja barato basico basica bonito bonita bueno buena caducidad
 calidad cantidad caro central chicos cincuenta clasico clasica cliente color colores comodo completo completa compra compras concentrado condicion con contado contra credito cuarenta cuatro cuidado decorado decorada delgado delgada desarmado descuento
 descripcion deslactosada deslactosado diario diferente directo disponible diversos docena doce doble doblez economico economica embarque empacado empaque encargo entero entera entrega envio envios especial especiales especificacion estampado estilo etapa eventual
@@ -62,5 +62,33 @@ stretch wrap shrink film foam rubber metal steel brass iron copper nickel chrome
 model serial number brand type grade size color weight gross tare dozen pair pairs each per pack packed loose grade food industrial commercial household premium deluxe classic original regular slim fit wash smart plus mini micro ultra power turbo energy sport
 team star king queen royal gold golden sun moon home garden kitchen bath living room power tools tool hardware cleaning care health beauty fashion style shop store market center group company corp
 `;
+
+/** Palabras de factura que el catálogo no trae y a las que sí se corrige («hindustrial», «bufete»): además de las de arriba. */
+export const TAMBIEN_SE_CORRIGE = `
+vaquera vaquero vaqueras vaqueros bufet bufete buffet industrial reforzado reforzada acolchado acolchada prensado prensada compactado compactada triturado reciclado recuperado demolicion cantaloupe persa morado morada tapizado tapizada
+multigrado sintetico estructural corrugado corrugada sulfatada sulfatado sellada sellado sistemico sistemica optico optica continuo continua concentrado concentrada galvanizado galvanizada acanalado acanalada hidraulico hidraulica electrico electrica industriales comerciales naturales premium
+`;
+
+/** Palabras cortas: la ortografía no alcanza a corregirlas por sí solas, y así se escriben mal («rez», «toz», «gaz»). */
+export const CORTAS_COMUNES = 'sal res tos gas ajo cal ron pan uva luz pvc pet vino rin'.split(' ');
+
+/** Escritas así son otra palabra o una errata del propio catálogo, pero junto a estas dicen otra cosa. */
+export const CONFUNDIDAS: readonly [RegExp, string][] = [
+  [/\bcemilla(s?)\b/g, 'semilla$1'],
+  [/\bpbc\b/g, 'pvc'],
+  [/\baros(?= (?:super extra|integral|basmati|jazmin|precocido|morelos|grano|blanco entero))/g, 'arroz'],
+  [/\btuvo(s?)\b/g, 'tubo$1'],
+  [/\bbase vox\b/g, 'base box'],
+  [/\bmousse(?= (?:optico|inalambrico|gamer|usb|para (?:pc|computadora|laptop)))/g, 'mouse'],
+  [/\boya(s?)(?= (?:de (?:presion|barro|peltre|aluminio|acero)|expres|arrocera|electrica))/g, 'olla$1'],
+  [/(?<=[a-z] )deacero\b/g, 'de acero'],
+  [/(?<!alga )\bdulse(s?)\b/g, 'dulce$1'],
+  [/\bh?us[bv]\b/g, 'usb'],
+  [/\bcamara wev\b/g, 'camara web'],
+  [/\bmaya(?= (?:electro|ciclonica|sombra|mosquiter|metalica|galvaniz|de (?:acero|alambre)))/g, 'malla'],
+  [/\bloza(?= (?:prefabricad|de (?:concreto|cemento)|aligerad))/g, 'losa'],
+  [/\bbovina(?= de (?:papel|acero|lamina|plastic|polietileno|cable|alambre|ignicion|encendido))/g, 'bobina'],
+  [/\bliga(s?)(?= (?:al agua|de agua|para madera|para metal))/g, 'lija$1'],
+];
 
 export const PROTEGIDAS: ReadonlySet<string> = new Set(`${MARCAS} ${COMUNES} ${INGLES}`.split(/\s+/).filter(Boolean));
