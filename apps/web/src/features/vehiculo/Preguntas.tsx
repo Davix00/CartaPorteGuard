@@ -2,7 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Button, Callout, Card, cn } from '../../ui/index.ts';
 import { DibujoVehiculo } from './DibujoVehiculo.tsx';
 import { CONSULTA } from './reglas/modelos.ts';
-import { origen, type Caso, type IdPregunta, type Pregunta } from './reglas/preguntas.ts';
+import { etiqueta, origen, type Caso, type IdPregunta, type Pregunta } from './reglas/preguntas.ts';
 import type { Carroceria } from './reglas/remolques.ts';
 import { acciones } from './sesion.ts';
 
@@ -12,22 +12,22 @@ const SELECTOR = 'min-h-11 w-full rounded-control border border-line-strong/70 b
 
 export interface PreguntaActualProps {
   pregunta: Pregunta & { valor?: string };
-  numero: number;
-  total: number;
+  /** Lugar entre las preguntas que se hacen; `null` si se volvió a abrir un dato que ya se sabía. */
+  lugar: { numero: number; total: number } | null;
   /** Carrocería que mencionó el texto, para los dibujos de las opciones. */
   cajas: readonly Carroceria[];
   camioneta: boolean;
 }
 
 /** Una pregunta a la vez; tocar una opción responde y pasa a la siguiente. */
-export function PreguntaActual({ pregunta: p, numero, total, cajas, camioneta }: PreguntaActualProps) {
+export function PreguntaActual({ pregunta: p, lugar, cajas, camioneta }: PreguntaActualProps) {
   const botones = p.opciones.filter((o) => !o.extra);
   const extras = p.opciones.filter((o) => o.extra);
   const [extra, setExtra] = useState(extras.some((o) => o.valor === p.valor) ? (p.valor ?? '') : '');
   const conDibujo = botones.some((o) => o.dibujo);
   return (
     <Card as="section" tone="primary" aria-labelledby={ID_FOCO}>
-      <p className="text-sm font-medium text-ink-muted">{numero === total ? `Pregunta ${numero}` : `Pregunta ${numero} de ${total}`}</p>
+      <p className="text-sm font-medium text-ink-muted">{!lugar ? 'Cambiar un dato' : lugar.numero === lugar.total ? `Pregunta ${lugar.numero}` : `Pregunta ${lugar.numero} de ${lugar.total}`}</p>
       <h2 id={ID_FOCO} tabIndex={-1} className="mt-1 scroll-mt-40 text-xl font-semibold tracking-tight text-balance outline-none sm:text-2xl">
         {p.titulo}
       </h2>
@@ -160,7 +160,7 @@ function Bloque({ titulo, preguntas, children }: { titulo: string; preguntas: re
             <li key={p.id} className="flex items-center justify-between gap-3 py-1.5">
               <span className="min-w-0">
                 <span className="block text-sm text-ink-muted">{p.corta}</span>
-                <span className="block font-medium">{p.opciones.find((o) => o.valor === p.valor)?.etiqueta ?? 'Camión'}</span>
+                <span className="block font-medium">{etiqueta(p)}</span>
               </span>
               <Button variant="ghost" className="shrink-0 text-primary" aria-label={`Cambiar: ${p.corta}`} onClick={() => acciones.abrir(p.id)}>
                 Cambiar

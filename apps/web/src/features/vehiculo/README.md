@@ -19,14 +19,17 @@ La persona escribe su vehículo («np 300 con caja», «t 680 portacontenedor»)
 ## Reglas que no se rompen
 
 - **Nada se adivina.** Flete, carga útil y permiso siempre se preguntan. Sin una clave única no se muestra ninguna; si el catálogo no trae la combinación, se dice.
+- **El texto manda sobre la duda del modelo** («M2 torton» es torton), pero si contradice una ficha confirmada («NP300 torton») no se toma ninguno: `lectura.conflicto` lo explica y se pregunta.
+- **Una serie no es un modelo** («Hino 500», «ELF»): va con `serie(...)`, cede ante un modelo concreto y pregunta las ruedas.
+- **Las grúas** tienen claves sin ejes (GPLUT, GPLAT, OTROSG) y solo se llega a ellas por el texto. El tipo A a D está en la placa de especificaciones (NOM-053-SCT-2-2023); el permiso sale de lo que dice el propio permiso.
 - **Un modelo solo salta la pregunta de las ruedas** si `confirmado` es `true` y tiene una sola versión. Los tractocamiones siempre preguntan ejes.
 - **Placa, permiso, año y seguro no se guardan** en el navegador, no van en la dirección ni se envían.
 - **TPAF19** en un full solo se menciona como duda.
 
 ## Agregar un modelo
 
-Agrega una entrada a `MODELOS`. Usa `si(...)` solo con una ficha o catálogo que diga o muestre las ruedas de atrás, y escribe en `dice` qué se ve ahí. Si no, usa `pregunta(...)`. Al revisar todas las fuentes, actualiza `CONSULTA`.
+Agrega una entrada a `MODELOS`. Usa `si(...)` solo con una ficha o catálogo que diga o muestre las ruedas de atrás, y escribe en `dice` qué se ve ahí. Si no, usa `pregunta(...)`. Para un auto con fotos en My Car México basta `auto(...)`. Al revisar todas las fuentes, actualiza `CONSULTA`.
 
 ## Fuentes
 
-Catálogos c_ConfigAutotransporte, c_TipoPermiso y c_SubTipoRem; Instructivo de autotransporte 3.1; preguntas frecuentes 19, 21 y 58; LCPAF art. 40; NOM-012-SCT-2-2017 (4.26). Que la caja propia no es un remolque es una conclusión de esa NOM: el SAT no lo dice así.
+Catálogos c_ConfigAutotransporte, c_TipoPermiso y c_SubTipoRem; Instructivo de autotransporte 3.1; preguntas frecuentes 19, 21 y 58; LCPAF art. 40; NOM-012-SCT-2-2017 (4.26); NOM-053-SCT-2-2023 (tablas 1 y 2, 6.1.4.2). Que la caja propia no es un remolque es una conclusión de esa NOM: el SAT no lo dice así.

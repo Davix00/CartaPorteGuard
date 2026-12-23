@@ -25,6 +25,7 @@ export interface DibujoVehiculoProps {
 /** Vehículo visto de lado (y de arriba con `detalle`), dibujado desde su clave. Mira a la izquierda: se lee en el orden de la clave. */
 export function DibujoVehiculo({ clave, cajas = [], forma = 'chasis', aparte = false, camioneta = false, detalle = false, className }: DibujoVehiculoProps) {
   const g = geometria(clave, camioneta, aparte);
+  if (/^G|^OTROSG$/.test(clave)) return <Grua plataforma={clave.startsWith('GPLAT')} clave={clave} detalle={detalle} className={className} />;
   if (!g) return null;
   const { ejes, llantas } = contar(g);
   // El tractocamión no lleva carga: su primera caja es la del semirremolque.
@@ -62,6 +63,47 @@ export function DibujoVehiculo({ clave, cajas = [], forma = 'chasis', aparte = f
         )),
       )}
       {detalle ? g.unidades.map((u, i) => <DeArriba key={i} unidad={u} />) : null}
+    </svg>
+  );
+}
+
+/** Una grúa de pluma o de plataforma. Es ilustrativa: su clave no dice ejes ni llantas. */
+function Grua({ clave, plataforma, detalle, className }: { clave: string; plataforma: boolean; detalle: boolean; className: string | undefined }) {
+  return (
+    <svg
+      viewBox="0 10 176 84"
+      {...(detalle ? { role: 'img', 'aria-label': `Dibujo ilustrativo de una grúa (${clave})` } : { 'aria-hidden': true })}
+      strokeLinejoin="round"
+      strokeLinecap="round"
+      className={cn('block', className)}
+      style={detalle ? { maxWidth: 352 } : undefined}
+    >
+      <line x1="0" x2="176" y1={PISO + 1} y2={PISO + 1} className="stroke-line-strong" strokeWidth="1" />
+      <rect x="10" y="74" width="150" height="5" className="fill-ink" />
+      <path d="M8 78V54l6-24q1-4 5-4h31v52Z" className="fill-brand stroke-ink" strokeWidth="1.5" />
+      <path d="m14 52 5-18h15v18Z" className="fill-surface stroke-ink" strokeWidth="1.5" />
+      <rect x="28" y="20" width="12" height="6" rx="2" className="fill-ink" />
+      {plataforma ? (
+        <>
+          <rect x="56" y="66" width="114" height="7" className="fill-track stroke-ink" strokeWidth="1.5" />
+          <path d="M58 66V46" className="stroke-ink" strokeWidth="3" />
+          <path d="M74 60v-8q0-3 3-3l15-2 10-9q2-2 5-2h19q3 0 5 2l9 9 11 2q3 1 3 3v8Z" className="fill-surface-2 stroke-ink" strokeWidth="1.5" />
+          <circle cx="88" cy="60" r="6" className="fill-ink" />
+          <circle cx="138" cy="60" r="6" className="fill-ink" />
+        </>
+      ) : (
+        <>
+          <path d="M56 74V54h46l10 20Z" className="fill-surface-2 stroke-ink" strokeWidth="1.5" />
+          <path d="m76 54 76-30M100 54l24-19" className="stroke-ink" strokeWidth="4" fill="none" />
+          <path d="M152 24v26m0 0q8 0 6 7-4 5-9 1" className="stroke-ink" strokeWidth="2" fill="none" />
+        </>
+      )}
+      {[28, 128].map((x) => (
+        <g key={x}>
+          <circle cx={x} cy={PISO - RADIO} r={RADIO} className="fill-ink stroke-surface" strokeWidth="1.5" />
+          <circle cx={x} cy={PISO - RADIO} r="3.5" className="fill-surface" />
+        </g>
+      ))}
     </svg>
   );
 }

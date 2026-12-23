@@ -3,7 +3,7 @@ import { FUENTES } from '../../paginas/fuentes.ts';
 import { DibujoVehiculo } from './DibujoVehiculo.tsx';
 import { contar, geometria } from './geometria.ts';
 import { ID_FOCO } from './Preguntas.tsx';
-import { erroresComunes, porqueConfig, type ErrorComun, type Permiso } from './reglas/configurar.ts';
+import { erroresComunes, esGrua, porqueConfig, type ErrorComun, type Permiso } from './reglas/configurar.ts';
 import type { Forma } from './reglas/modelos.ts';
 import type { Carroceria } from './reglas/remolques.ts';
 
@@ -46,7 +46,7 @@ export function ClavePrincipal({ clave, descripcion, cajas, forma, camioneta, re
         </div>
         <figure className="min-w-0">
           <DibujoVehiculo clave={clave} cajas={cajas} forma={forma} aparte={aparte} camioneta={camioneta} detalle className="mx-auto w-full" />
-          <figcaption className="mt-3 text-center text-sm text-ink-muted">De lado y desde arriba, para contar las llantas.{aparte ? ' Los ejes del remolque son ilustrativos.' : ''}</figcaption>
+          <figcaption className="mt-3 text-center text-sm text-ink-muted">{esGrua(clave) ? 'Dibujo ilustrativo: la clave de una grúa no dice cuántos ejes tiene.' : 'De lado y desde arriba, para contar las llantas.'}{aparte ? ' Los ejes del remolque son ilustrativos.' : ''}</figcaption>
         </figure>
       </div>
     </Card>
@@ -57,7 +57,7 @@ export function ClavePrincipal({ clave, descripcion, cajas, forma, camioneta, re
 export function AvisoPermiso({ permiso }: { permiso: Permiso }) {
   if (permiso.clave) return null;
   return (
-    <Callout tone="advertencia" title="Falta un permiso antes de timbrar">
+    <Callout tone="advertencia" title={permiso.porElegir ? 'Falta saber la clave de tu permiso' : 'Falta un permiso antes de timbrar'}>
       {permiso.porque} No pongas TPXX00 para salir del paso: revísalo con tu gestor.
     </Callout>
   );
@@ -118,14 +118,21 @@ function ListaErrores({ errores }: { errores: readonly ErrorComun[] }) {
 
 const ENLACE = 'font-medium text-ink underline decoration-primary/60 underline-offset-3 hover:text-primary';
 
+const SIN_CLAVE = {
+  moto: 'No hay clave para motos ni bicicletas',
+  pasajeros: 'No hay clave para autobuses',
+  grua: 'Falta un dato para darte la clave de tu grúa',
+  ejes: 'El catálogo no trae una clave para esa combinación',
+} as const;
+
 /** El catálogo no trae una clave: se dice, sin ofrecer una parecida. */
-export function SinClave({ moto }: { moto: boolean }) {
+export function SinClave({ motivo }: { motivo: keyof typeof SIN_CLAVE }) {
   return (
     <Card as="section" tone="primary" aria-labelledby={ID_FOCO}>
       <h2 id={ID_FOCO} tabIndex={-1} className="scroll-mt-40 text-xl font-semibold tracking-tight text-balance outline-none sm:text-2xl">
-        {moto ? 'No hay clave para motos ni bicicletas' : 'El catálogo no trae una clave para esa combinación'}
+        {SIN_CLAVE[motivo]}
       </h2>
-      {moto ? (
+      {motivo === 'moto' ? (
         <>
           <p className="mt-2 max-w-[70ch]">
             El catálogo de configuraciones empieza en vehículos de cuatro llantas. El SAT dice que, si mueves la mercancía en bicicleta o motocicleta, no estás obligado a emitir la factura con complemento
@@ -141,6 +148,34 @@ export function SinClave({ moto }: { moto: boolean }) {
               pregunta frecuente 58
             </a>
             , que también cubre motocarros. Ambos citan la RMF 2024: confirma con tu contador que siga igual.
+          </p>
+        </>
+      ) : motivo === 'pasajeros' ? (
+        <>
+          <p className="mt-2 max-w-[70ch]">
+            Un autobús es un vehículo de pasajeros. El catálogo de configuraciones del SAT trae camiones, tractocamiones, grúas y vehículos ligeros de carga, pero ninguna clave de autobús. Si llevas mercancía
+            en uno, consulta a tu gestor: no uses la clave de un camión parecido.
+          </p>
+          <p className="mt-2 max-w-[70ch] text-sm text-ink-muted">
+            Lo revisé en los{' '}
+            <a href={FUENTES.catalogos.url} target="_blank" rel="noreferrer" className={ENLACE}>
+              catálogos de Carta Porte 3.1 (c_ConfigAutotransporte)
+            </a>
+            . Si en realidad es una van o un camión de carga, escribe su marca y modelo.
+          </p>
+        </>
+      ) : motivo === 'grua' ? (
+        <>
+          <p className="mt-2 max-w-[70ch]">
+            El catálogo trae grúas de pluma y de plataforma, cada una de tipo A, B, C o D, y «Servicio de Grúas». El tipo viene en la placa de especificaciones del equipo o en su constancia de fabricación. Si es
+            una grúa industrial, no hay una clave con ese nombre: consulta a tu gestor.
+          </p>
+          <p className="mt-2 max-w-[70ch] text-sm text-ink-muted">
+            Lo que debe decir la placa está en la{' '}
+            <a href="https://sidof.segob.gob.mx/notas/docFuente/5732999" target="_blank" rel="noreferrer" className={ENLACE}>
+              NOM-053-SCT-2-2023 (6.1.4.2)
+            </a>
+            .
           </p>
         </>
       ) : (

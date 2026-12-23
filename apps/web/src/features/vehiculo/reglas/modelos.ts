@@ -26,6 +26,8 @@ export interface Modelo {
   /** Número de modelo que solo cuenta si el texto también trae la marca. */
   numeros?: readonly string[];
   clase: Clase;
+  /** Nombre de una serie o familia con varios modelos: cede ante un modelo concreto y nunca lo sustituye. */
+  serie?: true;
   forma?: Forma;
   /** Versiones que existen según la fuente. Vacío: no se pudo comprobar. */
   atras: readonly Atras[];
@@ -56,6 +58,16 @@ const pregunta = (id: string, marca: string, nombre: string, alias: readonly str
   id, marca, nombre, alias, clase, forma, atras: [], confirmado: false, dice, ...(fuente ? { fuente } : {}), ...(numeros ? { numeros } : {}),
 });
 
+const serie = (id: string, marca: string, nombre: string, alias: readonly string[], clase: Clase, forma: Forma, dice: string, fuente?: Fuente, numeros?: readonly string[]): Modelo => ({
+  ...pregunta(id, marca, nombre, alias, clase, forma, dice, fuente, numeros), serie: true,
+});
+/** Auto cuyas fotos (de lado o de atrás) dejan ver una sola llanta por lado en el eje trasero. */
+const auto = (id: string, marca: string, nombre: string, anio: number, alias: readonly string[], numeros?: readonly string[]): Modelo =>
+  si(id, marca, nombre, alias, 'camioneta', 'auto', ['sencilla'], 'Las fotos muestran una llanta por lado atrás.', `Fotos del ${nombre} ${anio} en My Car México`, `https://my-car.mx/auto/${id}`, numeros);
+
+/** Autos cuyo nombre no es también una palabra común; los demás solo cuentan junto a su marca. */
+const INCONFUNDIBLES = new Set(['yaris', 'civic', 'tiida', 'aprio', 'platina']);
+
 const FORD_SD: Fuente = { titulo: 'Ford México, catálogo Super Duty Chasis 2026', url: `${MYCAR}/afb1cdbd/ford-super-duty-chasis-2026-catalogo-descargable.pdf` };
 const FORD_SD_DICE = 'El catálogo da dos anchos de rueda (interiores y exteriores), pero no dice «doble rodada».';
 const ELF_456: Fuente = { titulo: 'Isuzu México, ficha técnica ELF 400, 500 y 600', url: `${ISUZU}/ELF/ficha-tecnica-ELF-400-500-600%202026.pdf` };
@@ -69,9 +81,28 @@ export const MODELOS: readonly Modelo[] = [
   si('hiace', 'Toyota', 'Toyota Hiace', ['hiace'], 'camioneta', 'van', SENCILLA, 'Las fotos muestran una llanta por lado atrás.', 'Toyota México, ficha técnica Hiace 2026', `${MYCAR}/f688f53a/Hiace-2026.pdf`),
   si('saveiro', 'Volkswagen', 'Volkswagen Saveiro', ['saveiro'], 'camioneta', 'pickup', SENCILLA, 'La foto trasera muestra una llanta por lado.', 'Volkswagen México, catálogo Saveiro 2024', 'https://www.vw.com.mx/idhub/content/dam/onehub_pkw/importers/mx/catalogos/2024/catalogo_volkswagen_saveiro_mexico.pdf'),
   si('gol', 'Volkswagen', 'Volkswagen Gol', ['gol', 'golsedan'], 'camioneta', 'auto', SENCILLA, 'La foto trasera muestra una llanta por lado.', 'Volkswagen México, catálogo Gol Sedán 2018 (copia de archivo)', 'https://www.thesamba.com/vw/archives/lit/2018_gol_sedan_mexico/2018_Gol_Sedan_Catalog_Mexico.pdf'),
+  si('tsuru', 'Nissan', 'Nissan Tsuru', ['tsuru'], 'camioneta', 'auto', SENCILLA, 'Las fotos muestran una llanta por lado atrás.', 'Nissan, historia del Tsuru (2017)', 'https://usa.nissannews.com/media_storage/downloads/N1161_Tsuru.pdf'),
+  si('vento', 'Volkswagen', 'Volkswagen Vento', ['vento'], 'camioneta', 'auto', SENCILLA, 'Las fotos de lado y de atrás muestran una llanta por lado.', 'Volkswagen México, catálogo Vento 2018 (copia de archivo)', 'https://www.thesamba.com/vw/archives/lit/2018_vento_mexico/2018_Vento_Catalog_Mexico.pdf'),
+  auto('nissan-versa', 'Nissan', 'Nissan Versa', 2026, ['versa']),
+  auto('nissan-march', 'Nissan', 'Nissan March', 2026, ['march']),
+  auto('nissan-sentra', 'Nissan', 'Nissan Sentra', 2026, ['sentra']),
+  auto('nissan-v-drive', 'Nissan', 'Nissan V-Drive', 2026, ['vdrive']),
+  auto('chevrolet-aveo', 'Chevrolet', 'Chevrolet Aveo', 2026, ['aveo']),
+  auto('chevrolet-onix', 'Chevrolet', 'Chevrolet Onix', 2026, ['onix']),
+  auto('volkswagen-jetta', 'Volkswagen', 'Volkswagen Jetta', 2027, ['jetta']),
+  auto('volkswagen-virtus', 'Volkswagen', 'Volkswagen Virtus', 2027, ['virtus']),
+  auto('volkswagen-polo', 'Volkswagen', 'Volkswagen Polo', 2026, ['vwpolo', 'volkswagenpolo'], ['polo']),
+  auto('toyota-corolla', 'Toyota', 'Toyota Corolla', 2027, ['corolla']),
+  auto('hyundai-grand-i10', 'Hyundai', 'Hyundai Grand i10', 2027, ['grandi10', 'i10']),
+  auto('honda-city', 'Honda', 'Honda City', 2026, ['hondacity'], ['city']),
+  auto('mazda-2-sedan', 'Mazda', 'Mazda 2', 2026, ['mazda2']),
+  auto('mazda-3-sedan', 'Mazda', 'Mazda 3', 2027, ['mazda3']),
+  auto('dodge-attitude', 'Ram', 'Dodge Attitude', 2026, ['attitude']),
+  auto('renault-kwid', 'Renault', 'Renault Kwid', 2026, ['kwid']),
+  auto('seat-ibiza', 'Seat', 'Seat Ibiza', 2027, ['ibiza']),
   si('tornado-van', 'Chevrolet', 'Chevrolet Tornado Van', ['tornado', 'tornadovan'], 'camioneta', 'van', SENCILLA, 'Las fotos muestran una llanta por lado atrás.', 'Chevrolet México, ficha Tornado Van 2026', `${MYCAR}/9e6380d9/Tornado-Van-2026.pdf`),
   si('s10', 'Chevrolet', 'Chevrolet S10 Max', ['s10', 's10max'], 'camioneta', 'chasis', SENCILLA, 'La foto del chasis cabina muestra una llanta por lado atrás.', 'Chevrolet México, fotos de la S10 Max 2027 en My Car México', 'https://my-car.mx/auto/chevrolet-s10-max'),
-  si('silverado', 'Chevrolet', 'Chevrolet Silverado 1500', ['silverado', 'silverado1500'], 'camioneta', 'pickup', SENCILLA, 'Las fotos muestran una llanta por lado atrás.', 'Chevrolet México, ficha Silverado 2026', `${MYCAR}/bdb26dd4/Silverado-2026.pdf`),
+  si('silverado', 'Chevrolet', 'Chevrolet Silverado 1500', ['silverado1500'], 'camioneta', 'pickup', SENCILLA, 'Las fotos muestran una llanta por lado atrás.', 'Chevrolet México, ficha Silverado 2026', `${MYCAR}/bdb26dd4/Silverado-2026.pdf`),
   si('ram700', 'Ram', 'Ram 700', ['ram700'], 'camioneta', 'pickup', SENCILLA, 'Las fotos muestran una llanta por lado atrás.', 'Ram México, ficha Ram 700 2024', `${RAM}/ram-700-2024/2024%20RAM%20700.pdf`, ['700']),
   si('ram1500', 'Ram', 'Ram 1500', ['ram1500'], 'camioneta', 'pickup', SENCILLA, 'La foto muestra una llanta por lado atrás.', 'Ram México, ficha Ram 1500 2026', `${RAM}/ram-1500-2026/FT_RAM-1500-2026_13NOV2025.pdf`, ['1500']),
   si('f150', 'Ford', 'Ford F-150', ['f150'], 'camioneta', 'pickup', SENCILLA, 'Las fotos de lado y de atrás muestran una llanta por lado.', 'Ford México, catálogo F-150 2026', `${MYCAR}/35ae343c/ford-f-150-2026-catalogo-descargable.pdf`, ['150']),
@@ -100,29 +131,39 @@ export const MODELOS: readonly Modelo[] = [
   /* ---------- Sin confirmar: se pregunta ---------- */
   pregunta('cabstar', 'Nissan', 'Nissan Cabstar', ['cabstar'], 'camion', 'chasis'),
   pregunta('courier', 'Ford', 'Ford Transit Courier', ['courier', 'transitcourier'], 'camioneta', 'van'),
+  ...([
+    ['yaris', 'Toyota', 'Toyota Yaris'], ['fiesta', 'Ford', 'Ford Fiesta'], ['focus', 'Ford', 'Ford Focus'], ['figo', 'Ford', 'Ford Figo'], ['spark', 'Chevrolet', 'Chevrolet Spark'], ['beat', 'Chevrolet', 'Chevrolet Beat'],
+    ['platina', 'Nissan', 'Nissan Platina'], ['aprio', 'Nissan', 'Nissan Aprio'], ['tiida', 'Nissan', 'Nissan Tiida'], ['bora', 'Volkswagen', 'Volkswagen Bora'], ['golf', 'Volkswagen', 'Volkswagen Golf'],
+    ['civic', 'Honda', 'Honda Civic'], ['swift', 'Suzuki', 'Suzuki Swift'], ['logan', 'Renault', 'Renault Logan'], ['rio', 'Kia', 'Kia Rio'],
+  ] as const).map(([id, marca, nombre]) => pregunta(id, marca, nombre, [`${marca.toLowerCase()}${id}`, ...(INCONFUNDIBLES.has(id) ? [id] : [])], 'camioneta', 'auto', SIN_FICHA, undefined, [id])),
   pregunta('lobo', 'Ford', 'Ford Lobo', ['lobo', 'fordlobo'], 'camioneta', 'pickup'),
   pregunta('cheyenne', 'Chevrolet', 'Chevrolet Cheyenne', ['cheyenne'], 'camioneta', 'pickup'),
   pregunta('f350', 'Ford', 'Ford F-350', ['f350', 'f350superduty'], 'camioneta', 'chasis', FORD_SD_DICE, FORD_SD, ['350']),
   pregunta('f450', 'Ford', 'Ford F-450', ['f450', 'f450superduty'], 'camioneta', 'chasis', FORD_SD_DICE, FORD_SD, ['450']),
   pregunta('f550', 'Ford', 'Ford F-550', ['f550', 'f550superduty'], 'camioneta', 'chasis', FORD_SD_DICE, FORD_SD, ['550']),
+  serie('silverado-serie', 'Chevrolet', 'Chevrolet Silverado', ['silverado'], 'camioneta', 'pickup', 'Hay Silverado 1500, 2500 y 3500. La 1500 lleva rueda sencilla; de las otras no encontré ficha. Falta saber cuál es la tuya.'),
   pregunta('silverado3500', 'Chevrolet', 'Chevrolet Silverado 2500 o 3500', ['silverado2500', 'silverado3500', 'silveradohd'], 'camioneta', 'chasis', SIN_FICHA, undefined, ['3500']),
   pregunta('ram2500', 'Ram', 'Ram 2500', ['ram2500'], 'camioneta', 'pickup', SIN_FICHA, undefined, ['2500']),
-  pregunta('promaster', 'Ram', 'Ram ProMaster', ['promaster', 'promasterrapid'], 'camioneta', 'van'),
+  pregunta('promaster', 'Ram', 'Ram ProMaster', ['promaster'], 'camioneta', 'van'),
+  pregunta('promaster-rapid', 'Ram', 'Ram ProMaster Rapid', ['promasterrapid'], 'camioneta', 'van'),
   pregunta('crafter', 'Volkswagen', 'Volkswagen Crafter', ['crafter'], 'camioneta', 'van', 'La ficha lista llanta trasera «Super Single» y también otras medidas, según la versión.', { titulo: 'Volkswagen México, ficha Crafter Cargo Van 2026', url: `${MYCAR}/84f30a32/Crafter-Cargo-Van-2026.pdf` }),
   pregunta('transporter', 'Volkswagen', 'Volkswagen Transporter', ['transporter'], 'camioneta', 'van'),
-  pregunta('elf', 'Isuzu', 'Isuzu ELF', ['elf'], 'camion', 'chasis', 'La ELF 100 y la 200 llevan rueda sencilla y la 300, doble. Falta saber cuál es la tuya.', { titulo: 'Isuzu México, ficha ELF 200 y 300 2026', url: `${ISUZU}/ELF/ficha-tecnica-ELF-200-300%202026.pdf` }),
+  serie('elf', 'Isuzu', 'Isuzu ELF', ['elf'], 'camion', 'chasis', 'La ELF 100 y la 200 llevan rueda sencilla y la 300, doble. Falta saber cuál es la tuya.', { titulo: 'Isuzu México, ficha ELF 200 y 300 2026', url: `${ISUZU}/ELF/ficha-tecnica-ELF-200-300%202026.pdf` }),
   pregunta('elf400', 'Isuzu', 'Isuzu ELF 400, 500 o 600', ['elf400', 'elf500', 'elf600'], 'camion', 'chasis', 'La ficha da la medida de la llanta, pero no cuántas lleva atrás.', ELF_456),
-  pregunta('forward1400', 'Isuzu', 'Isuzu Forward 1400', ['forward1400', 'forward'], 'camion', 'chasis'),
-  pregunta('hino816', 'Hino', 'Hino 816 (serie 300)', ['hino816', 'hino300', 'hinoserie300', 'hino816hv'], 'camion', 'chasis', SIN_FICHA, undefined, ['816']),
-  pregunta('hino1018', 'Hino', 'Hino 1018 (serie 500)', ['hino1018', 'hino500', 'hinoserie500'], 'camion', 'chasis', SIN_FICHA, undefined, ['1018']),
+  pregunta('forward1400', 'Isuzu', 'Isuzu Forward 1400', ['forward1400'], 'camion', 'chasis'),
+  serie('forward', 'Isuzu', 'Isuzu Forward', ['forward'], 'camion', 'chasis', 'La Forward 800 y la 1100 llevan rueda doble; de la 1400 no encontré ficha. Falta saber cuál es la tuya.', { titulo: 'Isuzu México, ficha Forward 800 2026', url: `${ISUZU}/FORWARD/ficha-tecnica-FORWARD-800%202026.pdf` }),
+  pregunta('hino816', 'Hino', 'Hino 816 (serie 300)', ['hino816', 'hino816hv'], 'camion', 'chasis', SIN_FICHA, undefined, ['816']),
+  pregunta('hino1018', 'Hino', 'Hino 1018 (serie 500)', ['hino1018'], 'camion', 'chasis', SIN_FICHA, undefined, ['1018']),
+  serie('hino300', 'Hino', 'Hino serie 300', ['hino300', 'hinoserie300'], 'camion', 'chasis', 'Serie 300 es una familia, no un modelo. Falta saber cuál es el tuyo.'),
+  serie('hino500', 'Hino', 'Hino serie 500', ['hino500', 'hinoserie500'], 'camion', 'chasis', 'Serie 500 es una familia, no un modelo. Falta saber cuál es el tuyo.'),
   pregunta('fl1217', 'Freightliner', 'Freightliner FL 1217 R', ['fl1217', 'fl1217r', 'fl3601217', '1217r'], 'camion', 'chasis', SIN_FICHA, undefined, ['1217']),
   pregunta('fl1828', 'Freightliner', 'Freightliner FL 1828 R', ['fl1828', 'fl1828r', 'fl3601828', '1828r'], 'camion', 'chasis', SIN_FICHA, undefined, ['1828']),
   pregunta('fl1832', 'Freightliner', 'Freightliner FL360 1832', ['fl1832', 'fl3601832', '1832r', 'fl1832r'], 'camion', 'chasis', 'La ficha dice 4x2, un solo eje atrás, pero no si la rueda es doble.', { titulo: 'Freightliner México, ficha FL360 1832', url: `${FL}/1832-O_aBVdP-EazO.pdf` }, ['1832']),
-  pregunta('fl360', 'Freightliner', 'Freightliner FL360', ['fl360'], 'camion', 'chasis', 'El 715 y el 915 llevan rueda doble; el 2832, dos ejes atrás. Falta saber cuál es el tuyo.', { titulo: 'Freightliner México, folleto FL360 715 y 915', url: `${FL}/Brochure-360-915-715-28112025-compressed-6DmEAmUQ4LJp-mGazgswotCtk.pdf` }, ['360']),
+  serie('fl360', 'Freightliner', 'Freightliner FL360', ['fl360'], 'camion', 'chasis', 'El 715 y el 915 llevan rueda doble; el 2832, dos ejes atrás. Falta saber cuál es el tuyo.', { titulo: 'Freightliner México, folleto FL360 715 y 915', url: `${FL}/Brochure-360-915-715-28112025-compressed-6DmEAmUQ4LJp-mGazgswotCtk.pdf` }, ['360']),
   pregunta('jacx200', 'JAC', 'JAC X200', ['x200', 'jacx200'], 'camion', 'chasis', 'Una reseña menciona doble rodada, pero no encontré la ficha.', { titulo: 'Autocosmos México, JAC X200', url: 'https://www.autocosmos.com.mx/catalogo/vigente/jac/x200' }),
   pregunta('sunray', 'JAC', 'JAC Sunray', ['sunray'], 'camioneta', 'van'),
   pregunta('miler', 'Foton', 'Foton Miler', ['miler', 'fotonmiler', 'miller', 'fotonmiller'], 'camion', 'chasis'),
-  pregunta('fotons3', 'Foton', 'Foton S3', ['fotons3', 'fotons5', 'fotons6', 'fotonaumark', 'aumark'], 'camion', 'chasis'),
+  pregunta('fotons3', 'Foton', 'Foton Aumark S3, S5 o S6', ['fotons3', 'fotons5', 'fotons6', 'fotonaumark', 'aumark'], 'camion', 'chasis'),
   pregunta('canter', 'Fuso', 'Fuso Canter', ['canter', 'fusocanter'], 'camion', 'chasis'),
 
   /* ---------- Camión o tractocamión, según cómo venga armado ---------- */
@@ -156,4 +197,5 @@ export const MARCAS: Readonly<Record<string, string>> = {
   nissan: 'Nissan', toyota: 'Toyota', volkswagen: 'Volkswagen', vw: 'Volkswagen', chevrolet: 'Chevrolet', chevy: 'Chevrolet', gmc: 'GMC', ram: 'Ram', dodge: 'Ram', ford: 'Ford',
   mitsubishi: 'Mitsubishi', renault: 'Renault', peugeot: 'Peugeot', isuzu: 'Isuzu', jac: 'JAC', freightliner: 'Freightliner', mercedes: 'Mercedes-Benz', hino: 'Hino', foton: 'Foton', fuso: 'Fuso',
   kenworth: 'Kenworth', international: 'International', peterbilt: 'Peterbilt', volvo: 'Volvo', scania: 'Scania', man: 'MAN', mack: 'Mack', dina: 'Dina', hyundai: 'Hyundai', fiat: 'Fiat',
+  honda: 'Honda', mazda: 'Mazda', seat: 'Seat', kia: 'Kia', suzuki: 'Suzuki',
 };

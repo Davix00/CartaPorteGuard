@@ -8,6 +8,7 @@ import { REMOLQUES, type Carroceria } from './remolques.ts';
 
 export type IdPregunta =
   | 'tipo' | 'atras' | 'remolque' | 'ejesRem' | 'ejesTracto' | 'ejesSemi' | 'union' | 'ejesSegunda' | 'subTipo' | 'subTipo2'
+  | 'grua' | 'letra' | 'permisoGrua'
   | 'flete' | 'carga' | 'persona' | 'permiso';
 export type Respuestas = Partial<Record<IdPregunta, string>>;
 
@@ -58,6 +59,10 @@ const TIPOS: readonly Opcion[] = [
   { valor: 'full', etiqueta: 'Full', detalle: 'Jala dos cajas', dibujo: 'T3S2R4' },
 ];
 
+const GRUA: Opcion = { valor: 'grua', etiqueta: 'Grúa', detalle: 'Arrastra o carga otros vehículos', dibujo: 'GRUA' };
+/** Peso bruto de diseño del camión para cada tipo de grúa: tablas 1 y 2 de la NOM-053-SCT-2-2023. */
+const LETRAS: readonly (readonly [string, string])[] = [['A', 'De 5,800 a 7,499 kg'], ['B', 'De 7,500 a 11,999 kg'], ['C', 'De 12,000 a 16,999 kg'], ['D', '17,000 kg o más']];
+
 const ATRAS: Record<Atras, Opcion> = {
   sencilla: { valor: 'sencilla', etiqueta: 'Un eje, rueda sencilla', detalle: 'Una llanta por lado atrás: 4 en total', dibujo: 'VL' },
   doble: { valor: 'doble', etiqueta: 'Un eje, rueda doble', detalle: 'Dos llantas por lado atrás: 6 en total', dibujo: 'C2' },
@@ -69,6 +74,8 @@ const subTipos = (): Opcion[] => REMOLQUES.map((r) => ({ valor: r.clave, etiquet
 /** Valor vigente de una pregunta: la respuesta de la persona o, si no hay, lo que dijo el texto o la ficha. */
 export function valor(c: Caso, id: IdPregunta): string | undefined {
   if (c.respuestas[id] !== undefined) return c.respuestas[id];
+  // Los ejes de una caja que se escribió sola no dicen cuál de las dos de un full es.
+  if (id === 'ejesSemi' && c.respuestas.tipo === 'full' && c.lectura.dados.tipo?.valor !== 'full') return undefined;
   // «Kenworth con plataforma» que resulta ser un torton: la plataforma puede ir montada. Se pregunta.
   if (id === 'subTipo' && !c.lectura.remolqueSeguro && !ARRASTRA.has(valor(c, 'tipo') ?? '')) return undefined;
   return c.lectura.dados[id]?.valor;
@@ -88,7 +95,7 @@ function crear(c: Caso, id: IdPregunta): Pregunta {
   const full = v('tipo') === 'full';
   switch (id) {
     case 'tipo':
-      if (lectura.modelo?.clase === 'ambos') {
+      if (lectura.modelo?.clase === 'ambos' && lectura.dados.tipo?.valor !== 'grua' && !lectura.conflicto) {
         return {
           id, corta: 'Cómo está armado', titulo: `¿Cómo está armado tu ${lectura.modelo.nombre}?`, ayuda: 'Este modelo se vende de las dos formas y la clave cambia.',
           opciones: [
@@ -99,14 +106,15 @@ function crear(c: Caso, id: IdPregunta): Pregunta {
         };
       }
       return {
-        id, corta: 'Tipo de vehículo', opciones: TIPOS,
+        id, corta: 'Tipo de vehículo', opciones: lectura.dados.tipo?.valor === 'grua' ? [...TIPOS, GRUA] : TIPOS,
         titulo: lectura.soloRemolque ? '¿Qué vehículo lo mueve?' : '¿A cuál se parece?',
         ayuda: lectura.soloRemolque ? 'Lo que escribiste es la caja o el remolque. La clave depende también del vehículo que lo lleva.' : 'Fíjate en los ejes y en cuántas cajas jala.',
       };
     case 'atras': {
       const m = lectura.modelo;
       const deFicha = c.respuestas.tipo === undefined && m?.confirmado ? m.atras : [];
-      const lista: readonly Atras[] = deFicha.length > 1 ? deFicha : v('tipo') === 'camioneta' ? ['sencilla', 'doble'] : ['sencilla', 'doble', 'dos-ejes'];
+      const unEje = v('tipo') === 'camioneta' || (v('tipo') === 'camion' && lectura.ejes === 2);
+      const lista: readonly Atras[] = deFicha.length > 1 ? deFicha : unEje ? ['sencilla', 'doble'] : ['sencilla', 'doble', 'dos-ejes'];
       return {
         id, corta: 'Ruedas de atrás', titulo: '¿Cómo son las ruedas de atrás?', opciones: lista.map((a) => ATRAS[a]),
         ayuda: `${deFicha.length > 1 ? 'Este modelo existe en más de una versión y la clave cambia.' : m && !m.confirmado ? 'No pude confirmarlo en una ficha de este modelo.' : 'De esto depende la clave.'} Cuenta las llantas de un solo lado.`,
@@ -159,8 +167,45 @@ function crear(c: Caso, id: IdPregunta): Pregunta {
         opciones: ejes(unicos(FULLES.filter((k) => k.startsWith(inicio)).map((k) => k[5]!)), (n) => `${inicio}${n}`),
       };
     }
-    case 'subTipo':
+    case 'subTipo': {
+      const dudoso = lectura.remolqueDudoso;
+      if (dudoso && !full) {
+        const primero: Opcion[] = [
+          { valor: 'CTR014', etiqueta: 'Góndola madrina', detalle: 'Lleva autos' },
+          { valor: 'CTR031', etiqueta: 'Volteo', detalle: 'Descarga material inclinando la caja' },
+        ];
+        return {
+          id, corta: 'Tipo de remolque', titulo: `¿Qué tipo de ${dudoso} es?`, ayuda: `El catálogo no trae «${dudoso}» a secas. Elige el tipo que corresponde a tu remolque.`,
+          opciones: [...primero, ...subTipos().filter((o) => !primero.some((x) => x.valor === o.valor))],
+        };
+      }
       return { id, corta: full ? 'Tipo de la primera caja' : 'Tipo de remolque', titulo: full ? '¿De qué tipo es la primera caja?' : '¿Qué tipo de caja o remolque jala?', opciones: subTipos() };
+    }
+    case 'grua':
+      return {
+        id, corta: 'Clase de grúa', titulo: '¿Qué grúa es?', ayuda: 'El catálogo tiene claves propias para las grúas que arrastran o cargan vehículos.',
+        opciones: [
+          { valor: 'pluma', etiqueta: 'De pluma', detalle: 'Levanta un extremo del vehículo y lo arrastra', dibujo: 'GPLUTA' },
+          { valor: 'plataforma', etiqueta: 'De plataforma', detalle: 'Sube el vehículo completo', dibujo: 'GPLATA' },
+          { valor: 'servicio', etiqueta: 'Otra del servicio de grúas', detalle: 'No es de pluma ni de plataforma' },
+          { valor: OTRO, etiqueta: 'No sé, o es una grúa industrial' },
+        ],
+      };
+    case 'letra':
+      return {
+        id, corta: 'Tipo de grúa', titulo: '¿Qué tipo de grúa es: A, B, C o D?',
+        ayuda: 'Viene en la placa de especificaciones del equipo. Los kilos son el peso bruto de diseño del camión según la NOM-053-SCT-2-2023; si tu grúa es anterior, guíate por su placa.',
+        opciones: [...LETRAS.map(([l, detalle]): Opcion => ({ valor: l, etiqueta: `Tipo ${l}`, detalle })), { valor: OTRO, etiqueta: 'No sé' }],
+      };
+    case 'permisoGrua':
+      return {
+        id, corta: 'Servicio del permiso', titulo: '¿Para qué servicio es tu permiso?', ayuda: 'Lo dice el permiso de la SICT.',
+        opciones: [
+          { valor: 'TPAF12', etiqueta: 'Arrastre' },
+          { valor: 'TPAF13', etiqueta: 'Arrastre, arrastre y salvamento, y depósito de vehículos' },
+          { valor: OTRO, etiqueta: 'Otro, o no sé' },
+        ],
+      };
     case 'subTipo2':
       return {
         id, corta: 'Tipo de la segunda caja', titulo: '¿Y la segunda caja?',
@@ -214,22 +259,56 @@ export function motorUnitario(c: Caso): 'VL' | 'C2' | 'C3' | null {
   return a === 'sencilla' ? 'VL' : a === 'doble' ? 'C2' : null;
 }
 
+/** Lo que se sabe sin preguntar vale si es una opción, o un tipo que el texto dijo aunque ese modelo no lo pregunte así. */
+const TIPOS_DEL_TEXTO = new Set(['camion', 'rabon', 'torton', 'grua']);
+function sirve(c: Caso, p: Pregunta, actual: string | undefined): actual is string {
+  if (actual === undefined) return false;
+  return p.opciones.some((o) => o.valor === actual) || (p.id === 'tipo' && c.respuestas.tipo === undefined && TIPOS_DEL_TEXTO.has(actual));
+}
+
+/** Cómo se lee el valor vigente en la lista de respuestas. */
+export function etiqueta(p: Pregunta & { valor?: string }): string {
+  return (p.opciones.find((o) => o.valor === p.valor) ?? TIPOS.find((o) => p.id === 'tipo' && o.valor === p.valor))?.etiqueta ?? 'Camión';
+}
+
+/**
+ * Lugar de una pregunta entre las que de verdad se hacen. No cuentan las que ya contestó el texto, la ficha o
+ * el dibujo elegido, aunque se vuelvan a abrir: para esas es `null`.
+ */
+export function numeracion(c: Caso, preguntas: readonly Pregunta[], id: IdPregunta): { numero: number; total: number } | null {
+  const hechas = preguntas.filter((p) => {
+    if (p.id === 'tipo' && !c.lectura.texto) return false;
+    const { [p.id]: _, ...otras } = c.respuestas;
+    const antes: Caso = { lectura: c.lectura, respuestas: otras };
+    return !sirve(antes, crear(antes, p.id), valor(antes, p.id));
+  });
+  const i = hechas.findIndex((p) => p.id === id);
+  return i < 0 ? null : { numero: i + 1, total: hechas.length };
+}
+
 /** Preguntas que aplican con lo que se sabe hasta ahora, en orden y con su valor vigente (o sin él, si falta). */
 export function preguntasDe(c: Caso): (Pregunta & { valor?: string })[] {
-  if (c.lectura.moto) return [];
+  if (c.lectura.moto || c.lectura.pasajeros) return [];
   const lista: (Pregunta & { valor?: string })[] = [];
   /** Agrega la pregunta y devuelve su valor si es una de sus opciones. */
   const poner = (id: IdPregunta): string | undefined => {
     const p = crear(c, id);
     const actual = valor(c, id);
-    const sirve = p.opciones.some((o) => o.valor === actual) || (id === 'tipo' && c.respuestas.tipo === undefined && actual === 'camion');
-    lista.push({ ...p, ...(sirve && actual ? { valor: actual } : {}) });
-    return sirve ? actual : undefined;
+    const ok = sirve(c, p, actual);
+    lista.push({ ...p, ...(ok ? { valor: actual } : {}) });
+    return ok ? actual : undefined;
   };
 
   const tipo = poner('tipo');
   if (!tipo) return lista;
-  if (tipo === 'tracto' || tipo === 'full') {
+  if (tipo === 'grua') {
+    const g = poner('grua');
+    if (!g || g === OTRO) return lista;
+    if (g !== 'servicio') {
+      const l = poner('letra');
+      if (!l || l === OTRO) return lista;
+    }
+  } else if (tipo === 'tracto' || tipo === 'full') {
     const t = poner('ejesTracto');
     if (!t || t === OTRO) return lista;
     const s = poner('ejesSemi');
@@ -261,6 +340,6 @@ export function preguntasDe(c: Caso): (Pregunta & { valor?: string })[] {
     const carga = poner('carga');
     if (!carga || (carga === 'de4a8' && !poner('persona'))) return lista;
   }
-  poner('permiso');
+  if (poner('permiso') === 'sict' && tipo === 'grua' && flete === 'cobro') poner('permisoGrua');
   return lista;
 }

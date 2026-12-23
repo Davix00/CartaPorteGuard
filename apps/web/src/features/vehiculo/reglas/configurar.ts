@@ -1,7 +1,11 @@
 /** De las respuestas a los datos del nodo Autotransporte, cada uno con su motivo. */
 import { motorUnitario, OTRO, preguntasDe, valor, type Caso, type IdPregunta } from './preguntas.ts';
 
-const CONFIG: ReadonlySet<IdPregunta> = new Set(['tipo', 'atras', 'remolque', 'ejesRem', 'ejesTracto', 'ejesSemi', 'union', 'ejesSegunda']);
+const CONFIG: ReadonlySet<IdPregunta> = new Set(['tipo', 'atras', 'remolque', 'ejesRem', 'ejesTracto', 'ejesSemi', 'union', 'ejesSegunda', 'grua', 'letra']);
+const GRUA = /^(?:GPLUT|GPLAT)([A-D])$/;
+
+/** Las claves del servicio de grúas: no describen ejes ni admiten remolque. */
+export const esGrua = (k: string) => k === 'OTROSG' || GRUA.test(k);
 
 /** Clave de c_ConfigAutotransporte, o `null` si falta un dato o el catálogo no trae esa combinación. */
 export function clave(c: Caso): string | null {
@@ -9,6 +13,7 @@ export function clave(c: Caso): string | null {
   if (!ps.length || ps.some((p) => !p.valor || p.valor === OTRO)) return null;
   const tiene = (id: IdPregunta) => ps.find((p) => p.id === id)?.valor;
   const tipo = tiene('tipo');
+  if (tipo === 'grua') return tiene('grua') === 'servicio' ? 'OTROSG' : `${tiene('grua') === 'pluma' ? 'GPLUT' : 'GPLAT'}${tiene('letra')}`;
   if (tipo === 'tracto') return `T${tiene('ejesTracto')}S${tiene('ejesSemi')}`;
   if (tipo === 'full') return tiene('ejesSegunda') ? `T${tiene('ejesTracto')}S${tiene('ejesSemi')}${tiene('union') === 'dolly' ? 'R' : 'S'}${tiene('ejesSegunda')}` : null;
   const motor = motorUnitario(c);
@@ -18,7 +23,7 @@ export function clave(c: Caso): string | null {
 
 /** Ya se contestó todo lo de ejes y llantas, pero el catálogo no trae una clave para eso. */
 export function sinClave(c: Caso): boolean {
-  if (c.lectura.moto) return true;
+  if (c.lectura.moto || c.lectura.pasajeros) return true;
   const ps = preguntasDe(c);
   return ps.every((p) => p.valor) && clave(c) === null;
 }
@@ -35,7 +40,7 @@ export function posibles(c: Caso): string[] {
     }
     for (const o of falta.opciones) if (o.valor !== OTRO) explorar({ ...caso, respuestas: { ...caso.respuestas, [falta.id]: o.valor } });
   };
-  if (!c.lectura.moto) explorar(c);
+  if (!c.lectura.moto && !c.lectura.pasajeros) explorar(c);
   return [...hallo].sort();
 }
 
@@ -56,11 +61,13 @@ export const SIN_PERMISO = 'Permiso no contemplado en el catálogo';
 
 export interface Permiso {
   /** Clave de c_TipoPermiso, o `null` si con esas respuestas falta tramitar un permiso. */
-  clave: 'TPAF01' | 'TPAF02' | 'TPXX00' | null;
+  clave: 'TPAF01' | 'TPAF02' | 'TPAF12' | 'TPAF13' | 'TPXX00' | null;
   /** Frase fija para NumPermisoSCT; `null` si se escribe el número del permiso (o si no hay permiso). */
   frase: string | null;
   porque: string;
   porqueNumero: string;
+  /** Ya tiene permiso, pero falta saber cuál de las claves le toca. */
+  porElegir?: true;
   /** Algo que no pude confirmar y toca revisar con un gestor. */
   duda?: string;
 }
@@ -76,6 +83,20 @@ export function permiso(c: Caso): Permiso | null {
   if (propio && (!carga || (carga === 'de4a8' && !persona))) return null;
   const exento = propio && (carga === 'menos4' || (carga === 'de4a8' && persona === 'moral'));
 
+  const grua = valor(c, 'tipo') === 'grua';
+
+  if (tiene === 'sict' && grua && !propio) {
+    const servicio = valor(c, 'permisoGrua');
+    if (!servicio) return null;
+    if (servicio !== 'TPAF12' && servicio !== 'TPAF13') {
+      return {
+        clave: null, frase: null, porElegir: true,
+        porque: 'Para grúas el catálogo trae TPAF12 (arrastre) y TPAF13 (arrastre, salvamento y depósito). Busca en tu permiso para qué servicio es.',
+        porqueNumero: 'Es el número que viene en el permiso de la SICT.',
+      };
+    }
+    return { clave: servicio, frase: null, porque: 'Es la clave del servicio que dice tu permiso.', porqueNumero: 'Es el número que viene en el permiso de la SICT, no la placa.' };
+  }
   if (tiene === 'sict') {
     return {
       clave: propio ? 'TPAF02' : 'TPAF01',
@@ -108,7 +129,9 @@ export function permiso(c: Caso): Permiso | null {
     frase: null,
     porque: propio
       ? 'Por la carga útil, este traslado sí requiere permiso de transporte privado (TPAF02) en caminos federales.'
-      : 'Cobrar el flete en caminos federales requiere permiso de la SICT. Para carga general es TPAF01.',
+      : grua
+        ? 'Dar servicio de grúa en caminos federales requiere permiso de la SICT: TPAF12 o TPAF13, según el servicio.'
+        : 'Cobrar el flete en caminos federales requiere permiso de la SICT. Para carga general es TPAF01.',
     porqueNumero: 'Lo tendrás cuando la SICT te dé el permiso.',
   };
 }
@@ -116,6 +139,9 @@ export function permiso(c: Caso): Permiso | null {
 /** Por qué le toca esa configuración, en una línea. */
 export function porqueConfig(k: string): string {
   if (k === 'VL') return 'Tiene dos ejes y cuatro llantas: dos adelante y dos atrás.';
+  const tipo = GRUA.exec(k)?.[1];
+  if (tipo) return `Dijiste que es una grúa de ${k.startsWith('GPLUT') ? 'pluma' : 'plataforma'} tipo ${tipo}. Las grúas tienen su propia clave, sin contar ejes.`;
+  if (k === 'OTROSG') return 'Dijiste que da servicio de grúa, pero no es de pluma ni de plataforma.';
   const m = /^([CT])(\d)(?:([SR])(\d))?(?:([SR])(\d))?$/.exec(k);
   if (!m) return '';
   if (m[1] === 'C') {
@@ -137,7 +163,8 @@ export interface ErrorComun {
 /** Errores comunes; los de este vehículo van primero. */
 export function erroresComunes(k: string, remolques: number, sinPermiso: boolean): ErrorComun[] {
   const e: ErrorComun[] = [
-    { id: 'caja', tuCaso: remolques === 0, titulo: 'Capturar la caja propia como remolque', mal: 'Agregar un remolque por la caja montada en el chasis.', bien: 'Remolque es lo que se engancha y tiene su propia placa.' },
+    ...(esGrua(k) ? [{ id: 'grua', tuCaso: true, titulo: 'Capturar como remolque el vehículo que llevas', mal: 'Agregar el nodo Remolques con una clave de grúa: el SAT lo rechaza (CP184).', bien: 'El vehículo que arrastras o cargas es la mercancía.' }] : []),
+    { id: 'caja', tuCaso: remolques === 0 && !esGrua(k), titulo: 'Capturar la caja propia como remolque', mal: 'Agregar un remolque por la caja montada en el chasis.', bien: 'Remolque es lo que se engancha y tiene su propia placa.' },
     { id: 'falta-remolque', tuCaso: remolques > 0 && k !== 'VL', titulo: 'Olvidar el remolque', mal: 'Capturar la clave del conjunto sin el nodo Remolques. El SAT lo rechaza (CP184).', bien: `Agrega ${remolques > 1 ? 'los dos remolques' : 'el remolque'}, con su tipo y su placa.` },
     { id: 'misma-placa', tuCaso: remolques > 0, titulo: 'Repetir la placa', mal: 'Poner la misma placa en el vehículo y en el remolque.', bien: 'Cada uno lleva la suya: PlacaVM y Placa del remolque.' },
     { id: 'peso', tuCaso: true, titulo: 'Escribir el peso en kilos', mal: 'PesoBrutoVehicular = 2300', bien: 'PesoBrutoVehicular = 2.30 (toneladas)' },

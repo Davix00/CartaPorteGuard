@@ -7,8 +7,8 @@ import { DatosParaCapturar } from './Datos.tsx';
 import { Entrada } from './Entrada.tsx';
 import { ID_FOCO, PreguntaActual, RespuestasDadas } from './Preguntas.tsx';
 import { AvisoCaja, AvisoPermiso, ClavePrincipal, ErroresComunes, Notas, SinClave } from './Resultado.tsx';
-import { clave as claveDe, permiso as permisoDe, posibles, sinClave, subTipos } from './reglas/configurar.ts';
-import { preguntasDe, valor, type Caso } from './reglas/preguntas.ts';
+import { clave as claveDe, esGrua, permiso as permisoDe, posibles, sinClave, subTipos } from './reglas/configurar.ts';
+import { numeracion, preguntasDe, valor, type Caso } from './reglas/preguntas.ts';
 import { remolque } from './reglas/remolques.ts';
 import { acciones, useSesion } from './sesion.ts';
 
@@ -61,17 +61,17 @@ export function VehiculoTab() {
 
   const clave = claveDe(caso);
   const perm = permisoDe(caso);
-  const dadas = caso.lectura.moto ? null : <RespuestasDadas caso={caso} preguntas={preguntas} actual={actual?.id} posibles={actual ? posibles(caso) : []} />;
+  const dadas = caso.lectura.moto || caso.lectura.pasajeros ? null : <RespuestasDadas caso={caso} preguntas={preguntas} actual={actual?.id} posibles={actual ? posibles(caso) : []} />;
   const tipo = valor(caso, 'tipo');
-  const forma = (respuestas.tipo === undefined && caso.lectura.modelo?.forma) || (/\b(?:auto|coche|carro|sed[aá]n)\b/i.test(caso.lectura.texto) ? 'auto' : 'chasis');
+  const forma = (respuestas.tipo === undefined && caso.lectura.modelo?.forma) || (/\b(?:auto|coche|carro|sed[aá]n)\b/i.test(caso.lectura.texto) ? 'auto' : /\bvanet/i.test(caso.lectura.texto) ? 'van' : 'chasis');
 
   let cuerpo;
   if (actual) {
     cuerpo = (
       <>
-        {preguntas.length === 1 && actual.id === 'tipo' ? <AvisoEntrada caso={caso} /> : null}
+        {caso.lectura.conflicto?.id === actual.id || (preguntas.length === 1 && actual.id === 'tipo') ? <AvisoEntrada caso={caso} /> : null}
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)]">
-          <PreguntaActual key={actual.id} pregunta={actual} numero={i + 1} total={preguntas.length} cajas={[caso.lectura.carroceria]} camioneta={tipo === 'camioneta'} />
+          <PreguntaActual key={actual.id} pregunta={actual} lugar={numeracion(caso, preguntas, actual.id)} cajas={[caso.lectura.carroceria]} camioneta={tipo === 'camioneta'} />
           {dadas}
         </div>
       </>
@@ -79,7 +79,7 @@ export function VehiculoTab() {
   } else if (sinClave(caso)) {
     cuerpo = (
       <>
-        <SinClave moto={caso.lectura.moto} />
+        <SinClave motivo={caso.lectura.moto ? 'moto' : caso.lectura.pasajeros ? 'pasajeros' : tipo === 'grua' ? 'grua' : 'ejes'} />
         {dadas}
       </>
     );
@@ -104,7 +104,7 @@ export function VehiculoTab() {
           <DatosParaCapturar clave={clave} tipos={tipos} permiso={perm} catalogo={catalogo} campos={campos} />
           <div className="space-y-6">
             {dadas}
-            {remolques ? null : <AvisoCaja />}
+            {remolques || esGrua(clave) ? null : <AvisoCaja />}
             <ErroresComunes clave={clave} remolques={remolques} sinPermiso={perm.frase !== null} />
           </div>
         </div>
@@ -123,6 +123,13 @@ export function VehiculoTab() {
 
 /** Por qué se pregunta el tipo de vehículo, si el texto no alcanzó. */
 function AvisoEntrada({ caso: { lectura } }: { caso: Caso }) {
+  if (lectura.conflicto) {
+    return (
+      <Callout tone="advertencia" title="Hay algo que no coincide">
+        {lectura.conflicto.porque} No adivino cuál es: míralo en tu vehículo y contesta.
+      </Callout>
+    );
+  }
   if (lectura.soloRemolque) {
     return (
       <Callout tone="info" title="Eso es el remolque, no el vehículo">

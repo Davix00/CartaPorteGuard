@@ -2,7 +2,7 @@ import type { DatosAutotransporte } from '@ccp/engine';
 import { useId, useState, type ReactNode } from 'react';
 import { Badge, Button, Callout, Card, CardHeader, cn, CopyButton, Icon } from '../../ui/index.ts';
 import { avisos, paraCopiar, pesoDesdeKilos, type Aviso, type Campos, type IdCampo } from './reglas/campos.ts';
-import type { Permiso } from './reglas/configurar.ts';
+import { esGrua, type Permiso } from './reglas/configurar.ts';
 import { remolque } from './reglas/remolques.ts';
 import { acciones } from './sesion.ts';
 
@@ -157,12 +157,12 @@ export function DatosParaCapturar({ clave, tipos, permiso, catalogo, campos }: D
             nombre="Tipo de permiso"
             atributo="PermSCT"
             valor={permiso.clave}
-            sinValor="Falta el permiso"
+            sinValor={permiso.porElegir ? 'Falta saber cuál' : 'Falta el permiso'}
             descripcion={catalogo?.tipoPermiso.find((t) => t.clave === permiso.clave)?.descripcion}
             porque={permiso.porque}
           />
           {permiso.frase || !permiso.clave ? (
-            <Dato nombre="Número de permiso" atributo="NumPermisoSCT" valor={permiso.frase} sinValor="Todavía no hay número" texto porque={permiso.porqueNumero} />
+            <Dato nombre="Número de permiso" atributo="NumPermisoSCT" valor={permiso.frase} sinValor={permiso.porElegir ? 'Primero define la clave' : 'Todavía no hay número'} texto porque={permiso.porqueNumero} />
           ) : (
             <Campo {...campo('permiso')} nombre="Número de permiso" atributo="NumPermisoSCT" codigo porque={permiso.porqueNumero} />
           )}
@@ -189,7 +189,9 @@ export function DatosParaCapturar({ clave, tipos, permiso, catalogo, campos }: D
               valor={null}
               sinValor="Ninguno: no agregues este nodo"
               porque={
-                clave === 'VL'
+                esGrua(clave)
+                  ? `${clave} no admite remolque. Si lo agregas, el SAT lo rechaza (CP184).`
+                  : clave === 'VL'
                   ? 'Dijiste que no jala un remolque. VL admite uno, pero solo si de verdad lo llevas.'
                   : `Dijiste que no jala un remolque y ${clave} no lo admite. Si lo agregas, el SAT lo rechaza (CP184).`
               }
