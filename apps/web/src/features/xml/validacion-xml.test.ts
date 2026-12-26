@@ -227,13 +227,14 @@ describe('variantes: mercancías', () => {
     expect(buscar(v, 'mp-obligatorio').codigoSat).toBeUndefined();
   });
   it('"Sí" sin clave ONU → CP156; embalaje sin clave ONU → CP157', () => {
-    const v = validar(variante([M2, M2.replace('MaterialPeligroso="No"', 'MaterialPeligroso="Sí" Embalaje="4G"')]));
+    const v = validar(variante([M2, M2.replace('MaterialPeligroso="No"', 'MaterialPeligroso="Sí" Embalaje="4G"')], ['TPAF01', 'TPAF03']));
     expect(firmas(v)).toEqual(['cve-falta#2 CP156', 'embalaje-sobra#2 CP157', 'med-ambiente-falta CP182']);
   });
   it('clave ONU sin embalaje → CP157', () => {
     const v = validar(
       variante(
         [M2, M2.replace('MaterialPeligroso="No"', 'MaterialPeligroso="Sí" CveMaterialPeligroso="2794"')],
+        ['TPAF01', 'TPAF03'],
         ['PolizaRespCivil="RC000123"', 'PolizaRespCivil="RC000123" AseguraMedAmbiente="AMBIENTAL DE PRUEBA" PolizaMedAmbiente="MA0001"'],
       ),
     );
@@ -294,6 +295,7 @@ describe('variantes: autotransporte', () => {
     const v = validar(
       variante(
         ['BienesTransp="25174002" Descripcion="RADIADOR DE MOTOR" Cantidad="1" ClaveUnidad="H87" MaterialPeligroso="No" PesoEnKg="18"', peligrosa],
+        ['TPAF01', 'TPAF03'],
         ['PolizaRespCivil="RC000123"', 'PolizaRespCivil="RC000123" AseguraMedAmbiente="AMBIENTAL DE PRUEBA"'],
       ),
     );

@@ -4,10 +4,13 @@
  *
  * Fuentes: XSD CartaPorte31.xsd, Matriz de errores CCP 3.1 (CP182, CP183,
  * CP184, CP193, CP194, CP196) e Instructivo de llenado de autotransporte 3.1 del SAT.
- * Lo que no viene de esas fuentes es advertencia, nunca error (ver README de xml).
+ * Permiso y peso según el vehículo: Reglamento de Autotransporte Federal, NOM-011-1-SCT-2-2022
+ * y NOM-012-SCT-2-2017; los datos están en datos-vehiculo.ts.
+ * Lo que no rechaza el SAT es advertencia, nunca error (ver README de xml).
  */
+import { esGrua, esPermisoGrua, PERMISO_CON_PELIGROSOS, PERMISOS_AJENOS_A_GRUA, PERMISOS_SIN_TOPE_NOM012, RANGO_PBV } from './datos-vehiculo.ts';
 import type { CatalogosXml, DocumentoCartaPorte, Hallazgo } from './tipos.ts';
-import { decimales, numero, vacio } from './util.ts';
+import { decimales, numero, redondear3, vacio } from './util.ts';
 
 /** Peso bruto vehicular máximo creíble en toneladas (regla del original: más de 80 casi siempre es kg). */
 export const PBV_MAXIMO_T = 80;
@@ -53,6 +56,7 @@ const limpiarPlaca = (v: string) => v.replace(/[\s-]/g, '').toUpperCase();
 export function reglasAutotransporte(doc: DocumentoCartaPorte, cat: CatalogosXml, anioReferencia: number): Hallazgo[] {
   const at = doc.autotransporte;
   if (!at) return [];
+  const permiso = at.permSCT?.trim() ?? '';
   const out: Hallazgo[] = [];
   const h = (x: Omit<Hallazgo, 'seccion'>) => out.push({ seccion: 'vehiculo', ...x });
 
@@ -66,7 +70,7 @@ export function reglasAutotransporte(doc: DocumentoCartaPorte, cat: CatalogosXml
       correccion: 'Agrega PermSCT con la clave del permiso del camión (p. ej. TPAF01, carga general), o TPXX00 si el permiso es local o estatal.',
     });
   } else {
-    const p = (at.permSCT as string).trim();
+    const p = permiso;
     const perm = cat.autotransporte.tipoPermiso.find((x) => x.clave === p);
     if (!perm) {
       h({
@@ -86,6 +90,9 @@ export function reglasAutotransporte(doc: DocumentoCartaPorte, cat: CatalogosXml
         detalle: `${perm.descripcion.replace(/\.?$/, '.')} El catálogo lo asigna a otro medio de transporte.`,
         correccion: 'Usa el permiso de la SICT que corresponde al camión (TPAF01 a TPAF20) o TPXX00 si es un permiso local o estatal.',
       });
+    } else {
+      const cruce = permisoContraVehiculo(doc, cat, p, perm.descripcion) ?? permisoContraCarga(doc, cat, p, perm.descripcion);
+      if (cruce) h(cruce);
     }
   }
   if (vacio(at.numPermisoSCT)) {
@@ -180,6 +187,8 @@ export function reglasAutotransporte(doc: DocumentoCartaPorte, cat: CatalogosXml
           const p = numero(m.pesoEnKg);
           return Number.isNaN(p) ? a : a + p;
         }, 0);
+        // La NOM-012 no aplica a las grúas de arrastre: con su permiso no se usa el rango de la configuración.
+        const rango = esPermisoGrua(permiso) ? undefined : RANGO_PBV.get(c);
         if (kg > pbv * 1000) {
           h({
             regla: 'pbv-menor-que-carga',
@@ -188,6 +197,27 @@ export function reglasAutotransporte(doc: DocumentoCartaPorte, cat: CatalogosXml
             titulo: 'La mercancía pesa más que el peso bruto vehicular',
             detalle: `Mercancías: ${formatoKg(kg)} kg (${+(kg / 1000).toFixed(3)} t). PesoBrutoVehicular: ${pbvTexto} t. El peso bruto vehicular es el peso del vehículo más la carga, así que debe ser mayor.`,
             correccion: 'Revisa PesoBrutoVehicular (en toneladas) y los PesoEnKg de las mercancías (en kilogramos).',
+          });
+        } else if (rango && pbv > rango.max && !PERMISOS_SIN_TOPE_NOM012.has(permiso)) {
+          h({
+            regla: 'pbv-mayor-que-maximo',
+            severidad: 'advertencia',
+            donde: { nodo: VEH, atributo: 'PesoBrutoVehicular' },
+            titulo: `PesoBrutoVehicular = ${pbvTexto} t es demasiado para un ${c}`,
+            detalle: `En caminos federales, lo más que la NOM-012-SCT-2-2017 llega a permitir para ${c} son ${rango.max} t, con el vehículo y la carga.`,
+            correccion: 'Revisa si PesoBrutoVehicular está bien escrito (en toneladas) y si ConfigVehicular es la del vehículo.',
+          });
+        } else if (rango && redondear3(pbv * 1000) < redondear3(rango.min * 1000 + kg)) {
+          const soloVacio = pbv < rango.min;
+          h({
+            regla: 'pbv-menor-que-vacio',
+            severidad: 'advertencia',
+            donde: { nodo: VEH, atributo: 'PesoBrutoVehicular' },
+            titulo: soloVacio ? `PesoBrutoVehicular = ${pbvTexto} t es muy poco para un ${c}` : `PesoBrutoVehicular = ${pbvTexto} t parece no incluir el peso del vehículo`,
+            detalle: soloVacio
+              ? `Un ${c} vacío suele pesar bastante más de ${rango.min} t. El peso bruto vehicular es el peso del vehículo más la carga.`
+              : `La mercancía pesa ${formatoKg(kg)} kg y solo quedan ${formatoKg(redondear3(pbv * 1000 - kg))} kg para el vehículo; un ${c} vacío suele pesar bastante más de ${rango.min} t.`,
+            correccion: 'Revisa si PesoBrutoVehicular lleva la suma del vehículo vacío más la carga, en toneladas, y si ConfigVehicular es la del vehículo.',
           });
         }
       }
@@ -464,6 +494,64 @@ export function reglasAutotransporte(doc: DocumentoCartaPorte, cat: CatalogosXml
   });
 
   return out;
+}
+
+type SinSeccion = Omit<Hallazgo, 'seccion'>;
+const EN_PERMISO = { nodo: 'Autotransporte', atributo: 'PermSCT' };
+const sinPunto = (s: string) => s.replace(/\.$/, '');
+
+/**
+ * Permiso de arrastre sin grúa, o grúa con un permiso de otro servicio.
+ * El instructivo pide que PermSCT corresponda con el vehículo que se usa.
+ */
+function permisoContraVehiculo(doc: DocumentoCartaPorte, cat: CatalogosXml, permiso: string, descripcion: string): SinSeccion | null {
+  const clave = doc.autotransporte?.identificacion?.configVehicular?.trim() ?? '';
+  const config = cat.autotransporte.configAutotransporte.find((x) => x.clave === clave);
+  // OTROEVGP no dice qué vehículo es: no se puede descartar una grúa.
+  if (!config || clave === 'OTROEVGP') return null;
+  if (esPermisoGrua(permiso) && !esGrua(clave)) {
+    return {
+      regla: 'perm-grua-sin-grua',
+      severidad: 'advertencia',
+      donde: EN_PERMISO,
+      titulo: `El permiso ${permiso} es de grúas, pero la configuración ${clave} no es de grúa`,
+      detalle: `${permiso} = ${sinPunto(descripcion)}. ${clave} = ${sinPunto(config.descripcion)}.`,
+      correccion: 'Si el vehículo es una grúa, revisa si ConfigVehicular debe ser GPLUT, GPLAT (con su tipo, A a D) u OTROSG. Si no lo es, revisa si PermSCT es el permiso de este vehículo.',
+    };
+  }
+  if (esGrua(clave) && PERMISOS_AJENOS_A_GRUA.has(permiso)) {
+    return {
+      regla: 'grua-sin-perm-grua',
+      severidad: 'advertencia',
+      donde: EN_PERMISO,
+      titulo: `La configuración ${clave} es de grúa, pero el permiso ${permiso} es de otro servicio`,
+      detalle: `${clave} = ${sinPunto(config.descripcion)}. ${permiso} = ${sinPunto(descripcion)}.`,
+      correccion: 'Revisa en el permiso de la SICT para qué servicio es: los de arrastre son TPAF12 y TPAF13. Si el vehículo no es una grúa, corrige ConfigVehicular.',
+    };
+  }
+  return null;
+}
+
+/** Leyenda o número con que el SAT pide declarar las cantidades que no requieren el permiso (NOM-011-1-SCT-2-2022). */
+const NOM_011 = /NOM[\s-]*0?11(?!\d)|\b0?11122022\b/i;
+
+/** Material peligroso con un permiso que no lo menciona. */
+function permisoContraCarga(doc: DocumentoCartaPorte, cat: CatalogosXml, permiso: string, descripcion: string): SinSeccion | null {
+  const otro = PERMISO_CON_PELIGROSOS.get(permiso);
+  if (!otro) return null;
+  const seg = doc.autotransporte?.seguros;
+  if (NOM_011.test(seg?.aseguraMedAmbiente ?? '') || NOM_011.test(seg?.polizaMedAmbiente ?? '')) return null;
+  const n = doc.mercancias.filter((m) => m.materialPeligroso === 'Sí' && !NOM_011.test(m.descripcion ?? '')).map((m) => m.renglon);
+  if (!n.length) return null;
+  const nombre = cat.autotransporte.tipoPermiso.find((x) => x.clave === otro)?.descripcion ?? '';
+  return {
+    regla: 'perm-sin-peligrosos',
+    severidad: 'advertencia',
+    donde: EN_PERMISO,
+    titulo: `El permiso ${permiso} no menciona materiales peligrosos y la carga sí los lleva`,
+    detalle: `${n.length === 1 ? `La mercancía ${n[0]} lleva` : `Las mercancías ${n.join(', ')} llevan`} MaterialPeligroso="Sí". ${permiso} = ${sinPunto(descripcion)}.`,
+    correccion: `Revisa si tu permiso ampara materiales peligrosos; la clave podría ser ${otro} (${sinPunto(nombre)}). Si van en cantidades exentas por la NOM-011-1-SCT-2-2022, no se requiere ese permiso: decláralo como indica el instructivo del SAT.`,
+  };
 }
 
 function longitud(h: (x: Omit<Hallazgo, 'seccion'>) => void, valor: string, atributo: string, max: number) {
