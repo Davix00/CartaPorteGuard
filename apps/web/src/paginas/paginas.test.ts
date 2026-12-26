@@ -119,6 +119,19 @@ describe('metadatos y estructura', () => {
     expect(portada).toContain('Buscador de claves SAT para Carta Porte 3.1</h1>');
   });
 
+  it('la portada trae el menú de tres secciones con «Uno por uno» abierto', () => {
+    const pestanas = [...portada.matchAll(/<button[^>]*role="tab"[^>]*aria-selected="(true|false)"[\s\S]*?<\/button>/g)].map((m) => [texto(m[0]), m[1]]);
+    expect(pestanas).toEqual([
+      ['Artículos', 'true'],
+      ['Vehículos', 'false'],
+      ['XML', 'false'],
+      ['Uno por uno', 'true'],
+      ['Lista completa', 'false'],
+    ]);
+    // El estilo previo de index.html quita la marca de «Artículos» por este id.
+    expect(portada).toContain('id="principal-tab-articulos"');
+  });
+
   it('los enlaces internos llevan a páginas que existen y la portada las enlaza todas', () => {
     const rutas = new Set(['/', ...paginas.map((p) => p.ruta)]);
     const internos = (html: string) => [...html.matchAll(/href="(\/[^"]*)"/g)].map((m) => m[1]!.split('#')[0]!);
