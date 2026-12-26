@@ -25,6 +25,7 @@ síncrono (útil en pruebas y en Node).
 | `leer.ts` | Convierte el árbol en `DocumentoCartaPorte`. Ubica el complemento por espacio de nombres. |
 | `reglas-mercancias.ts` | Totales y reglas por mercancía. |
 | `reglas-autotransporte.ts` | Permiso, vehículo, remolques, seguros y operador. |
+| `datos-vehiculo.ts` | Grúas, permisos y peso creíble por configuración. Lo usa también la pestaña Vehículo. |
 | `validar.ts` | Orquesta reglas, ordena hallazgos y calcula el resumen. |
 | `__fixtures__/` | XML sintéticos (RFC de prueba `EKU9003173C9`); uno por regla principal. |
 
@@ -76,10 +77,15 @@ Fuentes: `CartaPorte31.xsd`, `Matriz_Errores_CCP_V31.xls` e
 | `perm-falta`, `num-perm-falta` | Error | XSD (obligatorios) |
 | `perm-no-existe` | Error | c_TipoPermiso |
 | `perm-no-autotransporte` | Adv. | c_TipoPermiso (descripción); por confirmar |
+| `perm-sin-peligrosos` (TPAF01, 02, 08 o 10 con `MaterialPeligroso="Sí"`) | Adv. | [1] art. 5; [2] arts. 9, 10 y 41; exención en [3] 1.2 |
+| `perm-grua-sin-grua` (TPAF12 o TPAF13 con una configuración que no es de grúa) | Adv. | [4] PermSCT; [5] sección Autotransporte, pregunta 14 |
+| `grua-sin-perm-grua` (grúa con TPAF01, 03, 04, 08, 09, 10, 14 o 20) | Adv. | [2] arts. 6 y 11; [5] sección Autotransporte, pregunta 14 |
 | `ident-falta`, `config-falta`, `config-no-existe` | Error | XSD / c_ConfigAutotransporte |
 | `pbv-falta`, `pbv-cero`, `pbv-decimales` (> 2) | Error | XSD (toneladas, `minInclusive 0.01`) |
 | `pbv-en-kg` (> 80 t) | Adv. | Heurística |
 | `pbv-menor-que-carga` (carga kg > PBV × 1000) | Adv. | Instructivo: PBV = vehículo + carga |
+| `pbv-mayor-que-maximo` (PBV > máximo de la configuración) | Adv. | [6] tabla B-2, 6.1.2.2 y 6.5.2.2.1.2 |
+| `pbv-menor-que-vacio` (PBV < mínimo de la configuración + carga) | Adv. | [4] y [6] 4.22 (PBV = vehículo + carga); mínimo propio a partir de [7] |
 | `placa-falta`, `placa-formato` (sin guiones ni espacios, 5–7) | Error | XSD `[^(?!.*\s)-]{5,7}` |
 | `anio-falta`, `anio-formato` | Error | XSD `(19\|20)\d{2}` |
 | `anio-futuro` (> año del CFDI + 1), `anio-antiguo` (< 1960) | Adv. | Heurística |
@@ -114,3 +120,58 @@ Se verificó contra todo el catálogo: toda clave que sigue el patrón y tiene
   `Remolques`, `'0'` lo prohíbe y `'0,1'` (VL, OTROEVGP) admite ambos.
 - La cantidad (`remolques-cantidad`) es advertencia porque la guía no la fija
   de forma explícita.
+
+### Permiso según el vehículo y la carga
+
+La matriz de errores no compara `PermSCT` con nada, así que todo es advertencia. El instructivo solo
+pide que el permiso corresponda con el vehículo que se usa.
+
+- Sale un solo aviso de permiso: el de la grúa gana al de material peligroso.
+- La NOM-011-1-SCT-2-2022 exime del permiso a ciertas cantidades. Si el seguro ambiental o la
+  descripción citan esa norma, como pide el instructivo (apéndices, nota 7), no se avisa.
+- No se revisa, por falta de fuente: TPAF19 en un full, y cuál de TPAF12 o TPAF13 lleva una grúa.
+  Tampoco se avisa por un permiso de peligrosos sin carga peligrosa.
+- El XML no trae marca ni modelo: ningún aviso dice cuál es el vehículo real.
+
+### Peso bruto creíble por configuración
+
+Toneladas. De los avisos de peso sale solo uno, en este orden: `pbv-en-kg`, `pbv-menor-que-carga`,
+`pbv-mayor-que-maximo`, `pbv-menor-que-vacio`.
+
+| Clave | Mín. | Máx. | Clave | Mín. | Máx. |
+| --- | --- | --- | --- | --- | --- |
+| `C2` | 2 | 19 | `T2S1R2` | 5 | 52 |
+| `C3` | 3 | 31 | `T2S1R3` | 5 | 60 |
+| `C2R2` | 2 | 37.5 | `T2S2R2` | 6 | 60 |
+| `C2R3` | 2 | 44.5 | `T3S1R2` | 5 | 60.5 |
+| `C3R2` | 3 | 44.5 | `T3S1R3` | 5 | 67.5 |
+| `C3R3` | 3 | 51.5 | `T3S2R2` | 8 | 67.5 |
+| `T2S1` | 5 | 30 | `T3S2R3` | 8 | 71 |
+| `T2S2` | 6 | 38 | `T3S2R4` | 12 | 75.5 |
+| `T2S3` | 6 | 45.5 | `T2S2S2` | 6 | 57 |
+| `T3S1` | 5 | 38.5 | `T3S2S2` | 8 | 65.5 |
+| `T3S2` | 8 | 46.5 | `T3S3S2` | 9 | 68 |
+| `T3S3` | 9 | 54 | | | |
+
+- **Máximo**: columna ET y A de la tabla B-2 [6], la más alta. Los fulls suman 1.5 t por eje motriz y
+  1 t por eje de carga (6.1.2.2). `C3` usa las 31 t de una revolvedora (6.5.2.2.1.2); los demás
+  C3 llegan a 27.5 t, así que entre 27.5 y 31 no se avisa.
+- **Mínimo**: criterio propio, no un límite legal. Es la mitad del peso promedio en vacío que midió el
+  IMT [7], sin decimales. Las configuraciones con pocas mediciones toman el de una más chica.
+- **Sin rango**: `VL` (la NOM-012 define el camión desde seis llantas), grúas (la NOM-012 las excluye y la
+  NOM-053-SCT-2-2023 habla del peso de diseño, no del peso al circular) y `OTROEVGP`.
+- **Sin máximo**: permisos TPAF05, 06, 11 y 15, por la NOM-040-SCT-2 de objetos de gran peso.
+
+### Enlaces
+
+Consultados el 26 de diciembre de 2026.
+
+1. [Reglamento para el Transporte Terrestre de Materiales y Residuos Peligrosos](https://www.ordenjuridico.gob.mx/Documentos/Federal/html/wo88960.html)
+2. [Reglamento de Autotransporte Federal y Servicios Auxiliares](https://www.ordenjuridico.gob.mx/Documentos/Federal/html/wo88294.html)
+3. [NOM-011-1-SCT-2-2022](https://platiica.economia.gob.mx/wp-content/uploads/sites/2/PDF_Normas_Publicas/011-1sct22022.pdf)
+4. [Instructivo de llenado, autotransporte 3.1 (SAT)](http://omawww.sat.gob.mx/tramitesyservicios/paginas/documentos/Instructivo_ComplementoCartaPorte_Autotransporte_31.pdf)
+5. [Preguntas frecuentes de autotransporte (SAT)](https://www.sat.gob.mx/minisitio/CartaPorte/documentos/PreguntasFrecuentes_Autotransporte.pdf)
+6. [NOM-012-SCT-2-2017 (DOF, 26 de diciembre de 2017)](https://www.dof.gob.mx/nota_detalle.php?codigo=5508944&fecha=26/12/2017)
+7. [Instituto Mexicano del Transporte, Documento Técnico 71, tablas 2.9 y 3.7](https://imt.mx/archivos/Publicaciones/DocumentoTecnico/dt71.pdf)
+
+[Matriz de errores 3.1 (SAT)](http://omawww.sat.gob.mx/tramitesyservicios/Paginas/documentos/Matriz_Errores_CCP_V31.xls)
