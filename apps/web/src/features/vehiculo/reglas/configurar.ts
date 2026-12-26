@@ -1,11 +1,10 @@
 /** De las respuestas a los datos del nodo Autotransporte, cada uno con su motivo. */
+import { esGrua, esPermisoGrua, tipoDeGrua, type PermisoGrua } from '@ccp/engine';
 import { motorUnitario, OTRO, preguntasDe, valor, type Caso, type IdPregunta } from './preguntas.ts';
 
 const CONFIG: ReadonlySet<IdPregunta> = new Set(['tipo', 'atras', 'remolque', 'ejesRem', 'ejesTracto', 'ejesSemi', 'union', 'ejesSegunda', 'grua', 'letra']);
-const GRUA = /^(?:GPLUT|GPLAT)([A-D])$/;
 
-/** Las claves del servicio de grúas: no describen ejes ni admiten remolque. */
-export const esGrua = (k: string) => k === 'OTROSG' || GRUA.test(k);
+export { esGrua };
 
 /** Clave de c_ConfigAutotransporte, o `null` si falta un dato o el catálogo no trae esa combinación. */
 export function clave(c: Caso): string | null {
@@ -62,7 +61,7 @@ export const SIN_PERMISO = 'Permiso no contemplado en el catálogo';
 
 export interface Permiso {
   /** Clave de c_TipoPermiso, o `null` si con esas respuestas falta tramitar un permiso. */
-  clave: 'TPAF01' | 'TPAF02' | 'TPAF12' | 'TPAF13' | 'TPXX00' | null;
+  clave: 'TPAF01' | 'TPAF02' | PermisoGrua | 'TPXX00' | null;
   /** Frase fija para NumPermisoSCT; `null` si se escribe el número del permiso (o si no hay permiso). */
   frase: string | null;
   porque: string;
@@ -89,7 +88,7 @@ export function permiso(c: Caso): Permiso | null {
   if (tiene === 'sict' && grua && !propio) {
     const servicio = valor(c, 'permisoGrua');
     if (!servicio) return null;
-    if (servicio !== 'TPAF12' && servicio !== 'TPAF13') {
+    if (!esPermisoGrua(servicio)) {
       return {
         clave: null, frase: null, porElegir: true,
         porque: 'Para grúas el catálogo trae TPAF12 (arrastre) y TPAF13 (arrastre, salvamento y depósito). Busca en tu permiso para qué servicio es.',
@@ -140,7 +139,7 @@ export function permiso(c: Caso): Permiso | null {
 /** Por qué le toca esa configuración, en una línea. */
 export function porqueConfig(k: string): string {
   if (k === 'VL') return 'Tiene dos ejes y cuatro llantas: dos adelante y dos atrás.';
-  const tipo = GRUA.exec(k)?.[1];
+  const tipo = tipoDeGrua(k);
   if (tipo) return `Dijiste que es una grúa de ${k.startsWith('GPLUT') ? 'pluma' : 'plataforma'} tipo ${tipo}. Las grúas tienen su propia clave, sin contar ejes.`;
   if (k === 'OTROSG') return 'Dijiste que da servicio de grúa, pero no es de pluma ni de plataforma.';
   const m = /^([CT])(\d)(?:([SR])(\d))?(?:([SR])(\d))?$/.exec(k);

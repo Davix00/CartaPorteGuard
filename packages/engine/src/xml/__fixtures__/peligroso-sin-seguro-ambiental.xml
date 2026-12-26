@@ -22,7 +22,7 @@
         <cartaporte31:Mercancia BienesTransp="40161505" Descripcion="FILTRO DE AIRE PRIMARIO" Cantidad="2" ClaveUnidad="H87" PesoEnKg="6.2"/>
         <cartaporte31:Mercancia BienesTransp="25171708" Descripcion="BALATA DE FRENO TRASERA" Cantidad="8" ClaveUnidad="H87" PesoEnKg="22.3"/>
         <cartaporte31:Mercancia BienesTransp="31211507" Descripcion="PINTURA EN AEROSOL COLOR NEGRO" Cantidad="24" ClaveUnidad="H87" MaterialPeligroso="Sí" CveMaterialPeligroso="1950" Embalaje="4G" PesoEnKg="9.6"/>
-        <cartaporte31:Autotransporte PermSCT="TPAF01" NumPermisoSCT="PERMISO0001">
+        <cartaporte31:Autotransporte PermSCT="TPAF03" NumPermisoSCT="PERMISO0001">
           <cartaporte31:IdentificacionVehicular ConfigVehicular="T3S2" PesoBrutoVehicular="41.5" PlacaVM="71AB2C" AnioModeloVM="2021"/>
           <cartaporte31:Seguros AseguraRespCivil="ASEGURADORA DE PRUEBA SA DE CV" PolizaRespCivil="RC000123" AseguraCarga="ASEGURADORA DE PRUEBA SA DE CV" PolizaCarga="CG000456"/>
           <cartaporte31:Remolques>

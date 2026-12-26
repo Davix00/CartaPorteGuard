@@ -14,7 +14,7 @@ La persona escribe su vehículo («np 300 con caja», «t 680 portacontenedor»)
 | `geometria.ts`, `DibujoVehiculo.tsx` | Dibujo armado desde la clave |
 | `VehiculoTab.tsx`, `Entrada.tsx`, `Preguntas.tsx`, `Resultado.tsx`, `Datos.tsx` | Pantalla |
 
-`reglas/` no usa React. Reutiliza `remolquesDeConfiguracion`, `problemaPlaca` y `PBV_MAXIMO_T` del validador de XML, y `reglas.test.ts` pasa por ese validador un XML con cada resultado posible.
+`reglas/` no usa React. Reutiliza `esGrua`, `esPermisoGrua`, `remolquesDeConfiguracion`, `problemaPlaca` y `PBV_MAXIMO_T` del validador de XML, y `reglas.test.ts` pasa por ese validador un XML con cada resultado posible.
 
 ## Reglas que no se rompen
 

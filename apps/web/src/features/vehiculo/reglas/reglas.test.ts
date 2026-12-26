@@ -1,4 +1,4 @@
-import { Clasificador, remolquesDeConfiguracion, validarTextoXml, type DatosAutotransporte, type DatosPeligrosos, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
+import { Clasificador, RANGO_PBV, remolquesDeConfiguracion, validarTextoXml, type DatosAutotransporte, type DatosPeligrosos, type EntradaDiccionario, type FilaCatalogo } from '@ccp/engine';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { aNumero, avisos, CAMPOS_VACIOS, paraCopiar, pesoDesdeKilos, type Campos } from './campos.ts';
@@ -81,7 +81,7 @@ describe('XML armado con cada resultado', () => {
 
   function xml(c: Caso): string {
     const p = permiso(c)!;
-    const campos: Campos = { ...CAMPOS_VACIOS, permiso: 'PERMISO0001', placa: 'aaa111b', anio: '2021', vacio: '1,480', carga: '820', placa1: 'BBB222C', placa2: 'CCC333D', aseguradora: 'ASEGURADORA DE PRUEBA', poliza: 'RC000123' };
+    const campos: Campos = { ...CAMPOS_VACIOS, permiso: 'PERMISO0001', placa: 'aaa111b', anio: '2021', vacio: String((RANGO_PBV.get(clave(c)!)?.min ?? 0.74) * 2000), carga: '820', placa1: 'BBB222C', placa2: 'CCC333D', aseguradora: 'ASEGURADORA DE PRUEBA', poliza: 'RC000123' };
     campos.peso = pesoDesdeKilos(campos)!;
     const st = subTipos(c);
     const a = avisos(campos, { remolques: st.length, sinNumero: p.frase !== null, anioActual: 2026 });
