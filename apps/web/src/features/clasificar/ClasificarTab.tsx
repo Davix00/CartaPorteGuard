@@ -1,5 +1,5 @@
 /**
- * Pestaña "Clasificar artículo": escribe la descripción y obtén la clave
+ * Artículos, modo «Uno por uno»: escribe la descripción y obtén la clave
  * c_ClaveProdServCP, por qué se eligió y qué exige el XML de material peligroso.
  *
  * Clasifica mientras escribes (350 ms después de la última tecla, desde 3
@@ -57,7 +57,7 @@ export function ClasificarTab() {
   const temporizador = useRef<number | undefined>(undefined);
   const primeraVez = useRef(true);
 
-  // Recordar el estado al cambiar de pestaña (el shell desmonta esta).
+  // Recordar el estado al cambiar de pantalla (el shell desmonta esta).
   useEffect(() => {
     Object.assign(memoria, { texto, eleccion, peligroso: selPeligroso, desgloseAbierto } satisfies MemoriaClasificar);
   }, [texto, eleccion, selPeligroso, desgloseAbierto]);

@@ -1,5 +1,5 @@
 /**
- * Reglas de "Validar lista" (port de `check()` del original) con un semáforo
+ * Reglas de «Lista completa» (port de `check()` del original) con un semáforo
  * por fila y observaciones en lenguaje simple.
  *
  * Dos medidas distintas: el porcentaje dice qué tan confiable es una clave y los
@@ -196,8 +196,8 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
     obs.push({
       tono: 'advertencia',
       texto: top
-        ? `Confianza baja: la mejor sugerencia solo tiene ${pct(top.score)}. Revisa la descripción o usa «Clasificar artículo».`
-        : 'No encontramos claves parecidas: revisa la descripción o usa «Clasificar artículo».',
+        ? `Confianza baja: la mejor sugerencia solo tiene ${pct(top.score)}. Revisa la descripción o búscalo en «Uno por uno».`
+        : 'No encontramos claves parecidas: revisa la descripción o búscalo en «Uno por uno».',
     });
   if (!clave && empate.length && !confianzaBaja) obs.push({ tono: 'advertencia', texto: `${textoEmpate([top as Candidato, ...empate])}: elige tú la que mejor describa el artículo.` });
   if (!clave && top && !confianzaBaja) {

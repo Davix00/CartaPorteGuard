@@ -187,7 +187,7 @@ describe('confirmaciones en la lista', () => {
     const s = sesionConEjemplo();
     await s.validar(c.api, { versionConfirmaciones: c.version() });
     const v = c.version();
-    c.servicio.confirmar([{ descripcion: 'AMORTIGUADOR DELANTERO', clave: '25172003' }]); // p. ej. desde «Clasificar artículo»
+    c.servicio.confirmar([{ descripcion: 'AMORTIGUADOR DELANTERO', clave: '25172003' }]); // p. ej. desde «Uno por uno»
     await s.elegir(1, '40161504');
     expect(s.obtener().versionConfirmaciones).toBe(v);
     expect(c.version()).toBeGreaterThan(v);

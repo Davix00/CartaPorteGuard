@@ -134,7 +134,7 @@ export function ListaConfirmaciones({ onAviso }: { onAviso(a: Aviso | null): voi
             <EmptyState
               icon="check"
               title="Aún no tienes confirmaciones"
-              description="Usa «Confirmar esta clave» o «Usar esta» en Clasificar artículo, «Usar» en Validar lista, o importa un CSV o JSON."
+              description="Usa «Confirmar esta clave» o «Usar esta» al buscar uno por uno, «Usar» en la lista completa, o importa un CSV o JSON."
               className="rounded-card border border-line"
             />
           )

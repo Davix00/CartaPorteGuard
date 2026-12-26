@@ -1,7 +1,7 @@
 /**
- * Estado de "Validar XML" fuera de React: así los resultados siguen ahí al
+ * Estado de la sección «XML» fuera de React: así los resultados siguen ahí al
  * cambiar de pestaña (el shell desmonta la pestaña inactiva) y una validación
- * en curso termina aunque el usuario se vaya a otra pestaña.
+ * en curso termina aunque el usuario se vaya a otra sección.
  */
 import {
   clavesDelDocumento,

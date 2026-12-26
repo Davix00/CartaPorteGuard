@@ -60,7 +60,7 @@ Blanco sobre el coral de marca `#E94F37` da 3.7:1 (no pasa AA para texto de 15 p
 
 Como el principal es rojo-coral, el error usa un **carmesí frambuesa** (matiz ~341°, más oscuro en claro y más rosado en oscuro), no un rojo puro: un rojo como `#C62828` queda a ΔE2000 4.7 del coral profundo (indistinguible). Con `#A31440` / `#FF6B8E` la diferencia es ΔE2000 17.5 (claro) y 16.0 (oscuro). Además el error **siempre** lleva ícono ✕ y texto («Clave incorrecta», «Con errores»), y su fondo `error-soft` es rosado frente al durazno de `primary-soft`.
 
-Semáforo de «Validar lista» (7 estados → 5 tonos): incorrecta, inexistente y material peligroso = `error` (✕); dudosa = `warn` (⚠); sin clave = `info` azul (ⓘ); servicio = neutral gris (○); correcta = `ok` verde agua (✓). Diferencia mínima entre tonos: ΔE2000 21.7 (claro) y 24.5 (oscuro).
+Semáforo de «Lista completa» (7 estados → 5 tonos): incorrecta, inexistente y material peligroso = `error` (✕); dudosa = `warn` (⚠); sin clave = `info` azul (ⓘ); servicio = neutral gris (○); correcta = `ok` verde agua (✓). Diferencia mínima entre tonos: ΔE2000 21.7 (claro) y 24.5 (oscuro).
 
 ### Contraste verificado (WCAG 2.1 AA)
 
@@ -84,7 +84,7 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 
 - **Dónde:** contenedores — `Card` (por omisión), encabezado fijo, aviso de carga y toasts. **Nunca** en filas, celdas o elementos repetidos. Uso: `vidrio border border-glass-line` (o `vidrio-fuerte` para lo que pasa sobre texto: encabezado y toasts).
 - **Receta:** fondo translúcido (`--glass`), `backdrop-filter: blur(20px) saturate(1.4)` (`--glass-filter`), borde de 1 px translúcido y `shadow-card`.
-- **Tablas largas:** `<Card surface="solid">` (p. ej. resultados de «Validar lista»): superficie opaca para no recalcular el desenfoque detrás de cientos de filas. La tabla misma siempre es `bg-surface`.
+- **Tablas largas:** `<Card surface="solid">` (p. ej. resultados de «Lista completa»): superficie opaca para no recalcular el desenfoque detrás de cientos de filas. La tabla misma siempre es `bg-surface`.
 - **Fondo (solo modo claro):** `.fondo-manchas` (en `App.tsx`) pinta tres manchas fijas con degradados radiales: coral arriba a la izquierda, verde agua a la derecha y carbón abajo. **No se animan**: cualquier movimiento detrás de `backdrop-filter` obliga a recalcular el desenfoque en cada cuadro.
 - **Modo oscuro:** negro limpio, sin manchas ni tintes. El vidrio se nota solo por un velo neutro (blanco 6 %), el borde fino (blanco 10 %) y el desenfoque del encabezado y los avisos cuando pasan sobre contenido.
 - **Accesibilidad:** con `prefers-reduced-transparency: reduce` los tokens de vidrio se vuelven sólidos (`surface` / `line`), sin desenfoque, y las manchas se ocultan. Sin soporte de `backdrop-filter` también se usan superficies sólidas.
@@ -95,7 +95,7 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 - **Pista:** `bg-track`, siempre visible frente a la tarjeta; nunca `surface-2` (se perdía en el vidrio).
 - **Relleno:** color por nivel (`ok-fill` alta, `warn-fill` media, `error` baja; `primary` en el desglose y la carga) con ancho real (no `scaleX`), así el final es un semicírculo claro; un ancho mínimo igual al alto evita puntas a valores bajos.
 - **Umbrales:** el medidor de «Clave sugerida» marca 60 % y 80 % con rayitas finas (`line-strong`) **debajo** de la pista y las etiquetas Baja / Media / Alta; nada corta el relleno.
-- Usan la pista: `Medidor` (Clasificar), las barras de «Otras claves posibles» y del desglose, la distribución de «Validar lista» y `ProgressBar`.
+- Usan la pista: `Medidor` (Uno por uno), las barras de «Otras claves posibles» y del desglose, la distribución de «Lista completa» y `ProgressBar`.
 
 ### Tipografía
 
@@ -115,7 +115,7 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 |---|---|
 | `aparecer` (`oculto` → `visible` → `salida`) | Bloques de resultados |
 | `escalonar` | Contenedor de listas que aparecen en cascada (40 ms) |
-| `panel` | Cambio de pestaña (ya aplicado en `App.tsx`) |
+| `panel` | Cambio de sección o de modo (ya aplicado en `App.tsx`) |
 | `transicionSuave` / `transicionRapida` | 220 / 140 ms, curva `cubic-bezier(.2,.8,.2,1)` |
 
 `<MotionConfig reducedMotion="user">` (en `main.tsx`) y una regla CSS global respetan `prefers-reduced-motion`.
@@ -139,9 +139,9 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 | `EmptyState` | Qué falta y qué hacer | `icon`, `title`, `description`, `action` |
 | `ProgressBar` | Avance determinado (0–1) o indeterminado | `role="progressbar"` |
 | `TextInput`, `TextArea` | Campos con etiqueta, ayuda y error | `size="lg"` para la búsqueda; `mono` para XML |
-| `Tabs`, `TabPanel` | Pestañas WAI-ARIA (flechas, Inicio, Fin); en celular, ícono arriba del nombre (`App.tsx`) | Activa: `primary-soft` + texto `primary` |
+| `Tabs`, `TabPanel` | Pestañas WAI-ARIA (flechas, Inicio, Fin). `variant="secundaria"` para un segundo nivel dentro de una pestaña (modos de Artículos) | Principal activa: `primary-soft` + texto `primary`. Secundaria: subrayado `primary` + texto `ink`, sin fondo, para que no parezca otro menú |
 | `SegmentedControl` | Una opción entre pocas (radiogroup): tema, filtros | `iconOnly` conserva el nombre accesible |
 | `ToastProvider` / `useToast()` | Avisos breves abajo al centro | `notify({ message, tone })`, máx. 3 |
 | `Icon` | Íconos de línea propios (24 px, trazo 1.75) | Decorativos: acompáñalos de texto o `aria-label` |
 
-Patrones de copy: verbos en infinitivo para acciones ("Clasificar", "Validar lista", "Copiar clave"), segunda persona en ayudas ("Arrastra tu archivo…"), números con `toLocaleString('es-MX')`, porcentajes como `95 %`.
+Patrones de copy: verbos en infinitivo para acciones ("Clasificar", "Validar", "Copiar clave"), segunda persona en ayudas ("Arrastra tu archivo…"), números con `toLocaleString('es-MX')`, porcentajes como `95 %`.

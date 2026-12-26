@@ -1,4 +1,4 @@
-/** Pestaña «Vehículo»: del vehículo que escribe o elige la persona a los datos del nodo Autotransporte. */
+/** Sección «Vehículos»: del vehículo que escribe o elige la persona a los datos del nodo Autotransporte. */
 import { remolquesDeConfiguracion, type DatosAutotransporte } from '@ccp/engine';
 import { useEffect, useRef, useState } from 'react';
 import { Button, Callout } from '../../ui/index.ts';
@@ -12,7 +12,7 @@ import { esAuto, numeracion, preguntasDe, valor, type Caso } from './reglas/preg
 import { remolque } from './reglas/remolques.ts';
 import { acciones, useSesion } from './sesion.ts';
 
-/** Descripciones oficiales del catálogo; sin ellas la pestaña funciona igual. */
+/** Descripciones oficiales del catálogo; sin ellas la sección funciona igual. */
 function useDescripciones(): DatosAutotransporte | null {
   const { api, listo } = useCatalogo();
   const [datos, setDatos] = useState<DatosAutotransporte | null>(null);

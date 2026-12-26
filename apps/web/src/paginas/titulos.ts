@@ -1,29 +1,29 @@
 /**
- * Título de la página y del documento según la pestaña. El de «Clasificar» es el de la portada: es el que
- * queda escrito en el HTML del build, y su título de documento es MARCA.titulo.
+ * Título y frase de cada sección (qué haces y qué obtienes) y título del documento de cada pantalla.
+ * Los de Artículos son los de la portada: quedan escritos en el HTML del build. Valen para sus dos modos,
+ * así el selector no se mueve al cambiar; el título de documento de «Uno por uno» es MARCA.titulo.
  */
 import { MARCA } from '../app/marca.ts';
-import type { IdPestana } from '../app/pestanas.ts';
+import type { IdPestana, IdSeccion } from '../app/pestanas.ts';
 
-export const TITULOS: Record<IdPestana, { titulo: string; texto: string; documento: string }> = {
-  clasificar: {
+export const TITULOS: Record<IdSeccion, { titulo: string; texto: string }> = {
+  articulos: {
     titulo: 'Buscador de claves SAT para Carta Porte 3.1',
-    texto: 'Encuentra la clave c_ClaveProdServCP de tu mercancía, revisa listas completas y valida tu XML antes de timbrar.',
-    documento: MARCA.titulo,
+    texto: 'Escribe un artículo o sube tu lista y obtén la clave c_ClaveProdServCP de cada mercancía y si se declara como material peligroso.',
   },
-  lista: {
-    titulo: 'Validar una lista de claves para Carta Porte 3.1',
-    texto: 'Sube tu Excel o CSV y revisa la clave de cada artículo.',
-    documento: `Validar lista de claves para Carta Porte 3.1 | ${MARCA.nombre}`,
+  vehiculos: {
+    titulo: 'Configurar vehículo para Carta Porte 3.1',
+    texto: 'Dinos qué vehículo usas y obtén la configuración, el permiso, el peso y los remolques que van en tu carta porte, con el motivo de cada dato.',
   },
   xml: {
     titulo: 'Validar un XML de Carta Porte 3.1',
-    texto: 'Revisa mercancías, pesos, seguros, vehículo y operador antes de timbrar.',
-    documento: `Validar XML de Carta Porte 3.1 | ${MARCA.nombre}`,
+    texto: 'Sube tu XML antes de timbrar y te decimos qué está mal, dónde y cómo corregirlo: claves, pesos, material peligroso, vehículo, seguros y operador.',
   },
-  vehiculo: {
-    titulo: 'Configurar vehículo para Carta Porte 3.1',
-    texto: 'Configuración, permiso, peso, placas, remolques y seguro, con el motivo de cada dato.',
-    documento: `Configurar vehículo para Carta Porte 3.1 | ${MARCA.nombre}`,
-  },
+};
+
+export const DOCUMENTOS: Record<IdPestana, string> = {
+  clasificar: MARCA.titulo,
+  lista: `Validar lista de claves para Carta Porte 3.1 | ${MARCA.nombre}`,
+  xml: `Validar XML de Carta Porte 3.1 | ${MARCA.nombre}`,
+  vehiculo: `Configurar vehículo para Carta Porte 3.1 | ${MARCA.nombre}`,
 };

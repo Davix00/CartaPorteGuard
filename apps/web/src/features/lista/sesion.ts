@@ -1,5 +1,5 @@
 /**
- * Estado de la pestaña "Validar lista" fuera de React: sobrevive al cambio de
+ * Estado de «Lista completa» fuera de React: sobrevive al cambio de
  * pestaña (la validación sigue en segundo plano) y se prueba sin navegador.
  * Nada se guarda en disco: vive solo en la memoria de esta pestaña del navegador.
  */
@@ -25,7 +25,7 @@ export interface ApiLista {
   confirmar?(cambios: CambioConfirmacion[]): Promise<ResultadoConfirmar>;
 }
 
-/** Opciones del original para "Validar lista": 80 candidatas, top 3 y la clave actual siempre evaluada. */
+/** Opciones del original para «Lista completa»: 80 candidatas, top 3 y la clave actual siempre evaluada. */
 export const OPCIONES_LOTE: OpcionesLote = { limite: 80, top: 3, forzarClave: true };
 
 export type Fase = 'inicio' | 'leyendo' | 'columnas' | 'validando' | 'resultados';

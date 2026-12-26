@@ -1,4 +1,4 @@
-/** Estados del semáforo de "Validar lista": texto, tono y orden. */
+/** Estados del semáforo de «Lista completa»: texto, tono y orden. */
 
 export type Estado = 'incorrecta' | 'inexistente' | 'peligroso' | 'dudosa' | 'sin-clave' | 'servicio' | 'correcta' | 'confirmada';
 

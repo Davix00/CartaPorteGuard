@@ -1,14 +1,14 @@
 /** Portada: el título de la página (sobre la herramienta) y, debajo, qué hace y las guías. */
 import { MARCA } from '../app/marca.ts';
-import type { IdPestana } from '../app/pestanas.ts';
+import type { IdSeccion } from '../app/pestanas.ts';
 import { Card } from '../ui/index.ts';
 import { CARGAS, LISTA_GUIAS, RUTA_CLAVES, rutaCarga } from './rutas.ts';
 import { TITULOS } from './titulos.ts';
 
 const ENLACE = 'font-medium text-ink underline decoration-primary/60 decoration-1 underline-offset-3 hover:text-primary hover:decoration-primary';
 
-export function TituloPortada({ pestana }: { pestana: IdPestana }) {
-  const t = TITULOS[pestana];
+export function TituloPortada({ seccion }: { seccion: IdSeccion }) {
+  const t = TITULOS[seccion];
   return (
     <div className="mb-5">
       <h1 className="text-xl leading-tight font-bold tracking-tight text-balance sm:text-2xl">{t.titulo}</h1>
@@ -21,12 +21,12 @@ export function TituloPortada({ pestana }: { pestana: IdPestana }) {
 
 const USOS = [
   {
-    titulo: 'Un artículo',
+    titulo: 'Artículos, uno por uno',
     texto: 'Escribe la descripción y recibe la clave sugerida, otras opciones, el motivo y si debes declarar material peligroso.',
   },
-  { titulo: 'Una lista completa', texto: 'Sube un Excel o CSV con tus artículos y claves actuales para ver cuáles revisar.' },
-  { titulo: 'Un XML', texto: 'Revisa mercancías, pesos, seguros, vehículo y operador antes de mandar a timbrar.' },
-  { titulo: 'Un vehículo', texto: 'Dinos qué manejas y arma la configuración, el permiso, el peso y los remolques del complemento.' },
+  { titulo: 'Artículos, lista completa', texto: 'Sube un Excel o CSV con tus artículos y claves actuales para ver cuáles revisar.' },
+  { titulo: 'Vehículos', texto: 'Dinos qué manejas y arma la configuración, el permiso, el peso y los remolques del complemento.' },
+  { titulo: 'XML', texto: 'Revisa mercancías, pesos, seguros, vehículo y operador antes de mandar a timbrar.' },
 ];
 
 export function Presentacion() {

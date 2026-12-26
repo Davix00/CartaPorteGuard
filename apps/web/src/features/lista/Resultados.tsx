@@ -41,7 +41,7 @@ export function Resultados({ estado }: { estado: EstadoSesion }) {
   const elegidas = useMemo(() => contarElegidas(filas), [filas]);
   const sugeribles = useMemo(() => filas.filter(sugerenciaSegura).length, [filas]);
   const confirmadas = conteo.confirmada ?? 0;
-  // Otra pestaña, «Clasificar artículo» o una importación cambiaron las confirmaciones después de validar.
+  // Otra pestaña, «Uno por uno» o una importación cambiaron las confirmaciones después de validar.
   const desactualizada = confirmaciones.cargadas && estado.versionConfirmaciones !== null && confirmaciones.version !== estado.versionConfirmaciones;
   const avisar = useCallback((message: string) => notify({ message, tone: 'error' }), [notify]);
   const visibles = useMemo(() => filtrarFilas(filas, filtro, busqueda, estado.fijas), [filas, filtro, busqueda, estado.fijas]);
@@ -335,7 +335,7 @@ function CeldaActual({ fila, avisar }: CeldaProps) {
 function CeldaSugeridas({ fila, avisar }: CeldaProps) {
   const { articulo: a, resultado, revision } = fila;
   const enUso = claveFinal(fila);
-  if (!resultado.top.length) return <span className="text-sm text-ink-muted">Sin coincidencias: usa «Clasificar artículo».</span>;
+  if (!resultado.top.length) return <span className="text-sm text-ink-muted">Sin coincidencias: búscalo en «Uno por uno».</span>;
   return (
     <div className="w-full min-w-0">
       <p className="mb-1.5 text-xs font-medium text-ink-muted md:hidden">Claves sugeridas</p>

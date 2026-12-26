@@ -4,15 +4,15 @@ Lo que la persona confirma (descripción → clave) se guarda **solo en su naveg
 
 ## Cómo se confirma
 
-- **Clasificar artículo**: «Confirmar esta clave» en el resultado principal o «Usar esta» en otra clave.
-- **Validar lista**: «Usar» en una fila o «Usar la sugerida en N» en bloque. «Deshacer» regresa la confirmación que había antes (o la borra si no había).
+- **Uno por uno**: «Confirmar esta clave» en el resultado principal o «Usar esta» en otra clave.
+- **Lista completa**: «Usar» en una fila o «Usar la sugerida en N» en bloque. «Deshacer» regresa la confirmación que había antes (o la borra si no había).
 - **Importar** un CSV o JSON desde el panel.
 
 ## Qué cambia en los resultados
 
 - **Misma descripción** (idéntica sin contar mayúsculas, acentos ni espacios): la clave confirmada va primero con «Confirmada por ti». En la lista, la fila queda en el estado «Confirmada por ti»; si la clave actual es otra, sale como incorrecta con «Confirmaste K para esta descripción: cámbiala». Material peligroso y claves inexistentes siguen teniendo prioridad.
 - **Otra descripción que se lee como la misma pieza** (mismas palabras útiles para el motor, p. ej. «AMORTIGUADOR TRASERO PARA CAMION» si confirmaste «AMORTIGUADOR DELANTERO PARA CAMION»): su clave también va primero, pero se presenta como «Parecida a una que confirmaste: «…»», con «Confirmar esta clave» en lugar de «Quitar confirmación». En la lista sigue las reglas normales y solo se explica por qué va primero.
-- **Filas iguales y parecidas en Validar lista**: al usar una clave en una fila (o en bloque), se vuelven a clasificar en el momento las demás filas con la misma descripción y las que el motor considera parecidas a ella, sin aplicarles la clave por su cuenta. Las iguales quedan «Confirmada por ti» si ya traen esa clave o piden cambiarla si traen otra; en las parecidas la clave sube (o va primero si se leen igual) y se explica como parecida. Solo esas filas se reclasifican: el criterio es el del motor (`IndiceConfirmaciones` sobre las lecturas que ya trae cada fila, en `lista/afectadas.ts`), así que con miles de filas no se traba. Si eso falla, aparece «Tus confirmaciones cambiaron: volver a validar».
+- **Filas iguales y parecidas en Lista completa**: al usar una clave en una fila (o en bloque), se vuelven a clasificar en el momento las demás filas con la misma descripción y las que el motor considera parecidas a ella, sin aplicarles la clave por su cuenta. Las iguales quedan «Confirmada por ti» si ya traen esa clave o piden cambiarla si traen otra; en las parecidas la clave sube (o va primero si se leen igual) y se explica como parecida. Solo esas filas se reclasifican: el criterio es el del motor (`IndiceConfirmaciones` sobre las lecturas que ya trae cada fila, en `lista/afectadas.ts`), así que con miles de filas no se traba. Si eso falla, aparece «Tus confirmaciones cambiaron: volver a validar».
 - **Descripción parecida** (misma pieza y al menos la mitad de las palabras en común): la clave sube hasta 20 puntos y lo explica «Por qué esta clave» («Parecida a una que confirmaste: «…»»).
 - Una confirmación con una clave que ya no está en el catálogo se ignora y se avisa.
 - Sin confirmaciones todo queda igual que antes.

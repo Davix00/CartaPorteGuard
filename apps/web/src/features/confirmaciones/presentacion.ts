@@ -1,6 +1,6 @@
 /**
  * Cómo se presenta la confirmación que influyó en una clave. Regla única para
- * Clasificar y Validar lista:
+ * «Uno por uno» y «Lista completa»:
  *
  * - «Confirmada por ti» solo para la **misma descripción**: idéntica después de
  *   ignorar mayúsculas, acentos y espacios (`por: 'texto'` en el motor).

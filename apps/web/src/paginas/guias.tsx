@@ -247,7 +247,7 @@ export function GuiaXml({ migas }: PropsGuia) {
       <Seccion titulo="Cómo se usa">
         <ol className="max-w-[72ch] list-decimal space-y-2 pl-5 marker:font-semibold marker:text-primary">
           <li>
-            Abre la pestaña <A href="/#xml">Validar XML</A>.
+            Abre la sección <A href="/#xml">XML</A>.
           </li>
           <li>Arrastra uno o varios archivos, elígelos o pega el texto del XML.</li>
           <li>Lee los hallazgos: cada uno dice dónde está, qué pasa y cómo corregirlo.</li>

@@ -31,8 +31,8 @@ export function Entrada({ texto, elegido }: EntradaProps) {
   return (
     <Card as="section" aria-labelledby="vehiculo-titulo">
       <CardHeader
-        title={<span id="vehiculo-titulo">Configurar vehículo</span>}
-        description="Escribe marca, modelo y qué trae atrás. Te digo qué va en el complemento Carta Porte 3.1 y por qué."
+        title={<span id="vehiculo-titulo">¿Qué vehículo usas?</span>}
+        description="Escribe marca, modelo y qué trae atrás, como lo dirías tú."
       />
       <form ref={forma} onSubmit={enviar} role="search" aria-label="Configurar vehículo" className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="relative min-w-0 flex-1">

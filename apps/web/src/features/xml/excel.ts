@@ -1,4 +1,4 @@
-/** Descarga del reporte de "Validar XML" en Excel (SheetJS, cargado solo al usarlo; ver app/sheetjs.ts). */
+/** Descarga del reporte de la sección «XML» en Excel (SheetJS, cargado solo al usarlo; ver app/sheetjs.ts). */
 import { cargarSheetJS } from '../../app/sheetjs.ts';
 import { COLUMNAS_ARCHIVOS, COLUMNAS_HALLAZGOS, filasArchivos, filasHallazgos, type ReporteArchivo } from './reporte.ts';
 

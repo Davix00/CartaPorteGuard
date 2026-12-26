@@ -1,5 +1,5 @@
 /**
- * Pestaña "Validar XML": revisa uno o varios CFDI con complemento Carta Porte 3.1
+ * Sección «XML»: revisa uno o varios CFDI con complemento Carta Porte 3.1
  * (mercancías y autotransporte) antes de timbrar. Todo ocurre en el navegador.
  * Reglas en `@ccp/engine` (packages/engine/src/xml); aquí solo la interfaz.
  */
@@ -59,10 +59,7 @@ export function XmlTab() {
   return (
     <div className="space-y-6">
       <Card as="section">
-        <CardHeader
-          title="Validar XML de Carta Porte"
-          description="Revisa el XML antes de timbrar: claves de producto, material peligroso, pesos, vehículo, remolques y seguros. Te decimos qué está mal, dónde y cómo corregirlo."
-        />
+        <CardHeader title="Sube o pega tu XML" />
         <EntradaXml compacta={v.archivos.length > 0} onArchivos={(f) => void v.agregarArchivos(f).then(avisarRepetidos)} onTexto={pegar} />
       </Card>
 

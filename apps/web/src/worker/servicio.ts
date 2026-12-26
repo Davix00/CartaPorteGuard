@@ -83,7 +83,7 @@ export class ServicioCatalogo {
     return this.motor.classify(descripcion, limite, forzar, this.#indice());
   }
 
-  /** Clasifica un artículo de un lote (misma lógica que "Validar lista" / "Validar XML" del original). */
+  /** Clasifica un artículo de un lote (misma lógica que «Lista completa» y «XML»). */
   clasificarArticulo(item: EntradaLote, { limite = 8, top = 3, forzarClave = true, conCabeza = false }: OpcionesLote = {}): ResultadoLote {
     const clave = item.clave?.trim() || '';
     const r = this.motor.classify(item.descripcion, limite, clave && forzarClave ? clave : undefined, this.#indice());

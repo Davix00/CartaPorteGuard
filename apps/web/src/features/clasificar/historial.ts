@@ -1,5 +1,5 @@
 /**
- * Búsquedas recientes de "Clasificar artículo", guardadas solo en este
+ * Búsquedas recientes de «Uno por uno», guardadas solo en este
  * navegador (localStorage). Toda lectura y escritura va con try/catch: en modo
  * privado o con el almacenamiento lleno la pestaña sigue funcionando, solo sin
  * recordar.

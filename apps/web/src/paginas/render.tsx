@@ -95,7 +95,7 @@ export function paginas(filas: readonly FilaCatalogo[]): PaginaEstatica[] {
 }
 
 /**
- * La app como se ve al abrirla por primera vez (catálogo cargando, pestaña Clasificar). El
+ * La app como se ve al abrirla por primera vez (catálogo cargando, Artículos, uno por uno). El
  * navegador la muestra de inmediato y main.tsx la sustituye por la app viva en un solo paso.
  */
 export function portada(): string {

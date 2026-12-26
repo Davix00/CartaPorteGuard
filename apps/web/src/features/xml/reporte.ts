@@ -1,5 +1,5 @@
 /**
- * Textos del reporte de "Validar XML": encabezado legible, ubicación de cada
+ * Textos del reporte de la sección «XML»: encabezado legible, ubicación de cada
  * hallazgo, reporte en texto (para copiar) y filas para Excel. Sin React ni DOM.
  */
 import type { DocumentoCartaPorte, Hallazgo, Severidad, UbicacionCartaPorte, ValidacionXml } from '@ccp/engine';

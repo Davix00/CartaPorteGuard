@@ -1,5 +1,5 @@
 /**
- * Reglas de "Validar XML" (packages/engine/src/xml) con los XML sintéticos de
+ * Reglas de la sección «XML» (packages/engine/src/xml) con los XML sintéticos de
  * packages/engine/src/xml/__fixtures__ y los catálogos reales de public/data.
  *
  * Viven aquí porque Vitest del motor solo busca en packages/engine/test y su

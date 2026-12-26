@@ -41,7 +41,7 @@ export function PasoValidando({ estado }: { estado: EstadoSesion }) {
               </>
             )}
           </p>
-          <p className="mt-1 text-sm text-ink-muted">Puedes cambiar de pestaña mientras tanto; la revisión sigue.</p>
+          <p className="mt-1 text-sm text-ink-muted">Puedes ir a otra sección mientras tanto; la revisión sigue.</p>
           <Button
             className="mt-4"
             icon="cerrar"

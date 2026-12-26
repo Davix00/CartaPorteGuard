@@ -6,7 +6,11 @@
 
 Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Todo se procesa en el navegador**: los archivos no se suben a ningún servidor.
 
-Cuatro pestañas: **Clasificar artículo**, **Validar lista**, **Validar XML** y **Vehículo** (configuración, permiso, peso, placas, remolques y seguro; ver [`features/vehiculo`](apps/web/src/features/vehiculo/README.md)).
+El menú tiene tres secciones:
+
+- **Artículos**, con dos modos: **Uno por uno** (`#clasificar`) y **Lista completa** (`#lista`).
+- **Vehículos** (`#vehiculo`): configuración, permiso, peso, placas, remolques y seguro; ver [`features/vehiculo`](apps/web/src/features/vehiculo/README.md).
+- **XML** (`#xml`): revisión antes de timbrar.
 
 ## Requisitos y comandos
 
@@ -42,24 +46,25 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   scripts/og/               Plantillas HTML + generar.ts de las imágenes para compartir (npm run og)
   scripts/paginas/          Plugin de Vite: portada ya pintada en el HTML, páginas estáticas, sitemap.xml y robots.txt
   src/paginas/              Guías y claves por mercancía (ver «Páginas para buscadores»)
-  src/app/                  Shell: encabezado, tema, pestañas, carga, pie; marca.ts (nombre y textos del producto); sheetjs.ts (Excel bajo demanda)
+  src/app/                  Shell: encabezado, tema, menú, carga, pie; marca.ts (nombre y textos del producto); sheetjs.ts (Excel bajo demanda)
   src/ui/                   Sistema de diseño (ver DESIGN.md)
   src/worker/               Catálogo en Web Worker + cliente tipado + useCatalogo() + confirmaciones en IndexedDB
-  src/features/clasificar/  Pestaña "Clasificar artículo"
+  src/features/clasificar/  Artículos, modo «Uno por uno»
   src/features/confirmaciones/  Panel "Mis confirmaciones" (importar, exportar, buscar y borrar)
-  src/features/lista/       Pestaña "Validar lista"
-  src/features/xml/         Pestaña "Validar XML"
+  src/features/lista/       Artículos, modo «Lista completa»
+  src/features/xml/         Sección «XML»
+  src/features/vehiculo/    Sección «Vehículos»
 ```
 
 ### Quién toca qué (fase 2)
 
-| Pestaña | Carpeta propia | Puede usar (sin modificar) |
+| Pantalla | Carpeta propia | Puede usar (sin modificar) |
 |---|---|---|
-| Clasificar artículo | `apps/web/src/features/clasificar/` | `ui/`, `worker/`, `@ccp/engine` |
-| Validar lista | `apps/web/src/features/lista/` | `ui/`, `worker/`, `@ccp/engine`, `xlsx` |
-| Validar XML | `apps/web/src/features/xml/` | `ui/`, `worker/`, `@ccp/engine` |
+| Artículos, uno por uno | `apps/web/src/features/clasificar/` | `ui/`, `worker/`, `@ccp/engine` |
+| Artículos, lista completa | `apps/web/src/features/lista/` | `ui/`, `worker/`, `@ccp/engine`, `xlsx` |
+| XML | `apps/web/src/features/xml/` | `ui/`, `worker/`, `@ccp/engine` |
 
-Cada pestaña exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`, `VehiculoTab`) que `App.tsx` ya monta. `VehiculoTab` se descarga al abrirla. El título de la página y del documento de cada pestaña están en `src/paginas/titulos.ts`; una pestaña nueva también va en `src/app/pestanas.ts` y en el script de `index.html`. Si una pestaña necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pestaña van junto a su código como `*.test.ts` (Vitest las encuentra solas).
+Cada pantalla exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`, `VehiculoTab`) que `App.tsx` ya monta. `VehiculoTab` se descarga al abrirla. El título y la frase de cada sección, y el título del documento de cada pantalla, están en `src/paginas/titulos.ts`; una pantalla nueva también va en `src/app/pestanas.ts` y en el script de `index.html`. Los hash de las pantallas no se renombran: hay enlaces publicados que los usan. Si una pantalla necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pantalla van junto a su código como `*.test.ts` (Vitest las encuentra solas).
 
 ## Vista previa al compartir
 
@@ -154,7 +159,7 @@ await api.exportarConfirmaciones('csv' | 'json');
 
 El worker carga las confirmaciones de IndexedDB en paralelo con el catálogo y las aplica en `classify` y `classifyMany`. Los cambios se escriben en orden y se avisan a las otras pestañas abiertas (BroadcastChannel). Si IndexedDB no está disponible (p. ej. navegación privada estricta), funcionan solo mientras la página siga abierta y el panel lo avisa.
 
-Las llamadas se pueden hacer desde el primer render: el worker las atiende al terminar de cargar. `classifyMany` informa avance cada 250 artículos y se cancela con un `AbortSignal`. Para "Validar XML", el original usaba `limite: 5` sin forzar la clave actual (`forzarClave: false`) y `conCabeza: true` para detectar la misma pieza con claves distintas.
+Las llamadas se pueden hacer desde el primer render: el worker las atiende al terminar de cargar. `classifyMany` informa avance cada 250 artículos y se cancela con un `AbortSignal`. Para la sección «XML», el original usaba `limite: 5` sin forzar la clave actual (`forzarClave: false`) y `conCabeza: true` para detectar la misma pieza con claves distintas.
 
 ## Pruebas de paridad
 

@@ -1,4 +1,4 @@
-# Pestaña "Clasificar artículo"
+# Artículos, modo «Uno por uno»
 
 Escribe la descripción de un artículo y obtén la clave c_ClaveProdServCP, por qué se eligió y qué exige el XML de material peligroso.
 
@@ -14,7 +14,7 @@ Escribe la descripción de un artículo y obtén la clave c_ClaveProdServCP, por
 - **Por qué esta clave** explica los puntos, no el porcentaje. Va plegado; el encabezado ya dice lo principal en una frase («Es la pieza que leí y el diccionario la recomienda»).
 - **Material peligroso**: con "0,1" se pregunta «¿Es material peligroso?» (por omisión «No», como el original) y solo con «Sí» aparecen los buscadores de clave ONU y embalaje. Sin texto, el buscador de ONU sugiere materiales que coinciden con las palabras del artículo, sin elegir ninguno. Las clases 1.x (explosivos) llevan advertencia.
 - **Atributos XML**: se muestran tal cual se copian. En Carta Porte 3.1 la clave va en `BienesTransp` (no en `ClaveProdServ`, que es del Concepto del CFDI y usa otro catálogo).
-- Al cambiar de pestaña y volver se conserva la búsqueda, la clave elegida y lo elegido de material peligroso (memoria del módulo, sin almacenamiento).
+- Al cambiar de pantalla y volver se conserva la búsqueda, la clave elegida y lo elegido de material peligroso (memoria del módulo, sin almacenamiento).
 
 ## Archivos
 

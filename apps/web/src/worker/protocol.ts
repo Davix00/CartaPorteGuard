@@ -39,11 +39,11 @@ export interface EntradaLote {
 }
 
 export interface OpcionesLote {
-  /** Candidatas que se evalúan por artículo (80 en "Validar lista", 5 en "Validar XML"). */
+  /** Candidatas que se evalúan por artículo (80 en «Lista completa», 5 en «XML»). */
   limite?: number;
   /** Candidatas que se devuelven en `top` (por omisión 3). */
   top?: number;
-  /** Forzar la evaluación de la clave actual (por omisión `true`, como "Validar lista"). */
+  /** Forzar la evaluación de la clave actual (por omisión `true`, como en «Lista completa»). */
   forzarClave?: boolean;
   /** Incluir `cabeza` (pieza principal según `headOf`), para detectar la misma pieza con claves distintas. */
   conCabeza?: boolean;

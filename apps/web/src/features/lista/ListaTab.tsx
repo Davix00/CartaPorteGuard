@@ -1,8 +1,8 @@
 /**
- * Pestaña "Validar lista": revisa muchos artículos a la vez y dice cuáles
+ * Artículos, modo «Lista completa»: revisa muchos artículos a la vez y dice cuáles
  * tienen la clave mal. Pasos: entrada (archivo o pegado) → columnas (vista
  * previa) → validación en el worker (con avance y cancelar) → resultados.
- * El estado vive en `sesionLista` y sobrevive al cambio de pestaña.
+ * El estado vive en `sesionLista` y sobrevive al cambio de pantalla.
  */
 import { AnimatePresence, motion } from 'motion/react';
 import { aparecer } from '../../ui/index.ts';

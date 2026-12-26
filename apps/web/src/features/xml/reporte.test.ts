@@ -1,4 +1,4 @@
-/** Reporte en texto y filas de Excel de "Validar XML". */
+/** Reporte en texto y filas de Excel de la sección «XML». */
 import { Clasificador, validarTextoXml, type DatosAutotransporte, type DatosPeligrosos, type EntradaDiccionario, type FilaCatalogo, type ValidacionXml } from '@ccp/engine';
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';

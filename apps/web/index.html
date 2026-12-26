@@ -50,8 +50,9 @@
       })();
     </script>
     <script>
-      // El HTML ya trae pintada la pestaña «Clasificar». Si toca abrir otra (hash o última visita),
-      // se oculta hasta que la app la muestre. Debe coincidir con src/app/pestanas.ts.
+      // El HTML ya trae pintada la pantalla «Artículos, uno por uno». Si toca abrir otra (hash o última
+      // visita), se oculta hasta que la app la muestre; si además es de otra sección, el menú no marca
+      // «Artículos» mientras tanto. Debe coincidir con src/app/pestanas.ts.
       (function () {
         var p = location.hash.slice(1);
         if (!/^(clasificar|lista|xml|vehiculo)$/.test(p)) {
@@ -60,10 +61,18 @@
           } catch (e) {}
         }
         if (p === 'lista' || p === 'xml' || p === 'vehiculo') document.documentElement.classList.add('otra-pestana');
+        if (p === 'xml' || p === 'vehiculo') document.documentElement.classList.add('otra-seccion');
       })();
     </script>
     <style>
       .otra-pestana main {
+        visibility: hidden;
+      }
+      .otra-seccion #principal-tab-articulos,
+      .otra-seccion #principal-tab-articulos svg {
+        color: var(--ink-muted);
+      }
+      .otra-seccion #principal-tab-articulos > [aria-hidden] {
         visibility: hidden;
       }
     </style>

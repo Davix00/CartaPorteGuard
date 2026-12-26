@@ -1,4 +1,4 @@
-# Pestaña «Vehículo»
+# Sección «Vehículos»
 
 La persona escribe su vehículo («np 300 con caja», «t 680 portacontenedor») o elige un dibujo, contesta lo que falta y recibe los datos del nodo `Autotransporte` de Carta Porte 3.1, cada uno con su motivo. Se descarga al abrirla (`lazy` en `App.tsx`).
 

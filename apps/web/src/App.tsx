@@ -4,17 +4,17 @@ import { CargaCatalogo } from './app/CargaCatalogo.tsx';
 import { EstadoCatalogo } from './app/EstadoCatalogo.tsx';
 import { Logo } from './app/Logo.tsx';
 import { MARCA } from './app/marca.ts';
-import { PESTANAS, usePestanaActiva, type IdPestana } from './app/pestanas.ts';
+import { MODOS_ARTICULOS, SECCIONES, abrirPestana, abrirSeccion, seccionDe, usePestanaActiva, type IdPestana } from './app/pestanas.ts';
 import { PiePagina } from './app/PiePagina.tsx';
 import { SelectorTema } from './app/SelectorTema.tsx';
 import { ClasificarTab } from './features/clasificar/ClasificarTab.tsx';
 import { ListaTab } from './features/lista/ListaTab.tsx';
 import { XmlTab } from './features/xml/XmlTab.tsx';
 import { Presentacion, TituloPortada } from './paginas/Presentacion.tsx';
-import { TITULOS } from './paginas/titulos.ts';
+import { DOCUMENTOS } from './paginas/titulos.ts';
 import { Button, Callout, TabPanel, Tabs, panel } from './ui/index.ts';
 
-/** Si el archivo de la pestaña no baja (sin conexión, o se publicó otra versión), se dice y se puede recargar. */
+/** Si el archivo de la sección no baja (sin conexión, o se publicó otra versión), se dice y se puede recargar. */
 function SinPestana() {
   return (
     <Callout tone="error" title="No se pudo abrir esta herramienta">
@@ -42,18 +42,25 @@ const CONTENIDO: Record<IdPestana, ComponentType> = {
 };
 
 const ID = 'principal';
+const ID_MODO = 'articulos';
 
-/** En celular el ícono va arriba del nombre: así caben las cuatro. */
-const PESTANAS_CELULAR =
-  'w-full sm:w-auto max-sm:[&_button]:px-1 max-sm:[&_button]:py-1.5 max-sm:[&_button]:text-xs max-sm:[&_button>span:last-child]:flex-col max-sm:[&_button>span:last-child]:gap-0.5';
+/** Ancho parejo: al cambiar de sección el menú no se mueve. */
+const MENU = 'w-full sm:w-auto max-sm:[&_button]:px-1 sm:[&_button]:min-w-36';
 
 export function App() {
-  const [activa, cambiar] = usePestanaActiva();
+  const activa = usePestanaActiva();
+  const seccion = seccionDe(activa);
   const Contenido = CONTENIDO[activa];
 
   useEffect(() => {
-    document.title = TITULOS[activa].documento;
+    document.title = DOCUMENTOS[activa];
   }, [activa]);
+
+  const contenido = (
+    <Suspense fallback={<p className="py-10 text-center text-ink-muted">Abriendo…</p>}>
+      <Contenido />
+    </Suspense>
+  );
 
   return (
     <div className="flex min-h-dvh flex-col text-ink">
@@ -91,20 +98,32 @@ export function App() {
           </div>
         </div>
         <nav aria-label="Herramientas" className="mx-auto max-w-6xl px-4 pb-3 sm:px-6">
-          <Tabs items={PESTANAS} value={activa} onChange={cambiar} label="Herramientas" idPrefix={ID} className={PESTANAS_CELULAR} />
+          <Tabs items={SECCIONES} value={seccion} onChange={abrirSeccion} label="Herramientas" idPrefix={ID} className={MENU} />
         </nav>
       </header>
 
       <main id="contenido" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 outline-none sm:px-6 sm:py-8">
-        <TituloPortada pestana={activa} />
+        <TituloPortada seccion={seccion} />
         <CargaCatalogo />
         <AnimatePresence mode="wait" initial={false}>
-          <motion.div key={activa} variants={panel} initial="oculto" animate="visible" exit="salida">
-            <TabPanel id={activa} idPrefix={ID}>
-              <Suspense fallback={<p className="py-10 text-center text-ink-muted">Abriendo…</p>}>
-                <Contenido />
-              </Suspense>
-            </TabPanel>
+          <motion.div key={seccion} variants={panel} initial="oculto" animate="visible" exit="salida">
+            {activa === 'clasificar' || activa === 'lista' ? (
+              // El selector queda fuera de lo que se anima al cambiar de modo: conserva el foco del teclado.
+              <TabPanel id={seccion} idPrefix={ID} enfocable={false}>
+                <Tabs items={MODOS_ARTICULOS} value={activa} onChange={abrirPestana} label="Cómo revisar tus artículos" idPrefix={ID_MODO} variant="secundaria" className="mb-5" />
+                <AnimatePresence mode="wait" initial={false}>
+                  <motion.div key={activa} variants={panel} initial="oculto" animate="visible" exit="salida">
+                    <TabPanel id={activa} idPrefix={ID_MODO}>
+                      {contenido}
+                    </TabPanel>
+                  </motion.div>
+                </AnimatePresence>
+              </TabPanel>
+            ) : (
+              <TabPanel id={seccion} idPrefix={ID}>
+                {contenido}
+              </TabPanel>
+            )}
           </motion.div>
         </AnimatePresence>
         <Presentacion />
