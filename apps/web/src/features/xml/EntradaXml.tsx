@@ -41,7 +41,16 @@ export function EntradaXml({ onArchivos, onTexto, compacta }: EntradaXmlProps) {
         onText={onTexto}
       />
       <div>
-        <Button variant="ghost" size="sm" icon="copiar" aria-expanded={pegando} aria-controls="xml-pegar" onClick={() => setPegando((v) => !v)}>
+        {/* Bajo 360 px el texto no cabe en una línea y ensanchaba la página. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="copiar"
+          aria-expanded={pegando}
+          aria-controls="xml-pegar"
+          onClick={() => setPegando((v) => !v)}
+          className="max-[359px]:py-1.5 max-[359px]:text-left max-[359px]:whitespace-normal"
+        >
           {pegando ? 'Cerrar el cuadro de texto' : '¿Tienes el XML como texto? Pégalo aquí'}
         </Button>
         <div id="xml-pegar">

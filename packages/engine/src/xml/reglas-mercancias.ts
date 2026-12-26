@@ -96,7 +96,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
         severidad: 'error',
         donde: donde('BienesTransp'),
         titulo: 'Falta la clave de producto (BienesTransp)',
-        correccion: sugerida ? `Agrega BienesTransp; la clave sugerida es ${sugerida.code} · ${sugerida.desc}.` : 'Agrega BienesTransp con la clave de c_ClaveProdServCP (búscala en «Clasificar artículo»).',
+        correccion: sugerida ? `Agrega BienesTransp; la clave sugerida es ${sugerida.code} · ${sugerida.desc}.` : 'Agrega BienesTransp con la clave de c_ClaveProdServCP (búscala en Artículos, «Uno por uno»).',
       });
     } else if (!fila) {
       h({
@@ -105,7 +105,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
         donde: donde('BienesTransp'),
         titulo: `La clave ${bt} no existe o no está vigente en el catálogo de Carta Porte`,
         detalle: 'BienesTransp debe ser una clave vigente de c_ClaveProdServCP.',
-        correccion: sugerida ? `Cámbiala; la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} %).` : 'Busca la clave correcta en la pestaña «Clasificar artículo».',
+        correccion: sugerida ? `Cámbiala; la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} %).` : 'Busca la clave correcta en Artículos, «Uno por uno».',
       });
     }
 
@@ -189,7 +189,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
           donde: donde('CveMaterialPeligroso'),
           titulo: `La clave ONU ${cve} no existe en el catálogo del SAT`,
           detalle: 'CveMaterialPeligroso debe ser una clave de c_MaterialPeligroso.',
-          correccion: 'Revisa el número ONU en la hoja de seguridad del producto (sección 14) y búscalo en «Clasificar artículo».',
+          correccion: 'Revisa el número ONU en la hoja de seguridad del producto (sección 14) y búscalo en Artículos, «Uno por uno».',
         });
       }
       const datosOnu = cve ? onu.get(cve) : undefined;
