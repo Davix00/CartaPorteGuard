@@ -1,22 +1,24 @@
 /**
- * Menú de la app en dos niveles: tres secciones (Artículos, Vehículos y XML) y, dentro de
+ * Menú de la app en dos niveles: cuatro secciones (Artículos, Vehículos, XML y Reportar) y, dentro de
  * Artículos, dos modos (uno por uno y lista completa).
  *
  * Lo que se abre es una pantalla. Se refleja en el hash de la URL (#clasificar, #lista, #xml,
- * #vehiculo) para poder compartir el enlace, y se recuerda en localStorage para la siguiente
- * visita. Esos cuatro nombres no cambian: hay enlaces y navegadores que ya los tienen guardados.
+ * #vehiculo, #reportar) para poder compartir el enlace, y se recuerda en localStorage para la
+ * siguiente visita, salvo «Reportar»: quien vuelve viene a usar la herramienta. Esos nombres no
+ * cambian: hay enlaces y navegadores que ya los tienen guardados.
  */
 import { useSyncExternalStore } from 'react';
 import type { TabItem } from '../ui/index.ts';
 
 export type ModoArticulos = 'clasificar' | 'lista';
-export type IdPestana = ModoArticulos | 'xml' | 'vehiculo';
-export type IdSeccion = 'articulos' | 'vehiculos' | 'xml';
+export type IdPestana = ModoArticulos | 'xml' | 'vehiculo' | 'reportar';
+export type IdSeccion = 'articulos' | 'vehiculos' | 'xml' | 'reportar';
 
 export const SECCIONES: readonly TabItem<IdSeccion>[] = [
   { id: 'articulos', label: 'Artículos', icon: 'caja' },
   { id: 'vehiculos', label: 'Vehículos', icon: 'camion' },
   { id: 'xml', label: 'XML', icon: 'xml' },
+  { id: 'reportar', label: 'Reportar', icon: 'bandera' },
 ];
 
 export const MODOS_ARTICULOS: readonly TabItem<ModoArticulos>[] = [
@@ -24,7 +26,7 @@ export const MODOS_ARTICULOS: readonly TabItem<ModoArticulos>[] = [
   { id: 'lista', label: 'Lista completa', icon: 'lista' },
 ];
 
-const SECCION: Record<IdPestana, IdSeccion> = { clasificar: 'articulos', lista: 'articulos', vehiculo: 'vehiculos', xml: 'xml' };
+const SECCION: Record<IdPestana, IdSeccion> = { clasificar: 'articulos', lista: 'articulos', vehiculo: 'vehiculos', xml: 'xml', reportar: 'reportar' };
 export const seccionDe = (id: IdPestana): IdSeccion => SECCION[id];
 
 const CLAVE = 'ccp-pestana';
@@ -52,7 +54,7 @@ export function leerPestana(): IdPestana {
   const hash = window.location.hash.slice(1);
   if (esPestana(hash)) return hash;
   const ultima = guardado(CLAVE);
-  return esPestana(ultima) ? ultima : 'clasificar';
+  return esPestana(ultima) && ultima !== 'reportar' ? ultima : 'clasificar';
 }
 
 /** Último modo de Artículos abierto en esta página; el guardado solo cuenta al llegar. */
@@ -89,13 +91,13 @@ export function suscribirPestana(fn: () => void) {
 /** Abre una pantalla: cambia el hash, la recuerda y avisa. */
 export function abrirPestana(id: IdPestana) {
   history.replaceState(null, '', `#${id}`);
-  guardar(CLAVE, id);
+  if (id !== 'reportar') guardar(CLAVE, id);
   for (const fn of oyentes) fn();
 }
 
 /** Abre una sección del menú; Artículos vuelve al último modo usado. */
 export function abrirSeccion(id: IdSeccion) {
-  abrirPestana(id === 'articulos' ? ultimoModo() : id === 'vehiculos' ? 'vehiculo' : 'xml');
+  abrirPestana(id === 'articulos' ? ultimoModo() : id === 'vehiculos' ? 'vehiculo' : id);
 }
 
 /** Pantalla abierta. */

@@ -5,6 +5,7 @@ import { Badge, Button, Callout, Card, copiarTexto, EmptyState, Icon, Pagination
 import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
 import { BotonConfirmaciones, recortar } from '../confirmaciones/index.ts';
 import { ETIQUETA_IDENTICA, presentar } from '../confirmaciones/presentacion.ts';
+import { BotonReportar } from '../reportar/index.ts';
 import { descargarConXlsx } from './archivo.ts';
 import { EncabezadoPaso } from './EncabezadoPaso.tsx';
 import { deOrigen, ESTADOS, type Estado } from './estados.ts';
@@ -328,6 +329,15 @@ function CeldaActual({ fila, avisar }: CeldaProps) {
         {enCatalogo ? <span className={`text-xs font-semibold tabular-nums ${TEXTO_TONO[confianza(compat).tono]}`}>{compat} %</span> : null}
       </p>
       <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{enCatalogo ? enCatalogo.desc : 'No existe en el catálogo'}</p>
+      {enCatalogo ? null : (
+        <BotonReportar
+          datos={{ tipo: 'catalogo', catalogo: 'c_ClaveProdServCP', valor: a.clave, problema: 'falta' }}
+          className="-ml-3 text-xs"
+          aria-label={`¿Sí existe? Reportar la clave ${a.clave}`}
+        >
+          ¿Sí existe?
+        </BotonReportar>
+      )}
     </div>
   );
 }
@@ -335,7 +345,24 @@ function CeldaActual({ fila, avisar }: CeldaProps) {
 function CeldaSugeridas({ fila, avisar }: CeldaProps) {
   const { articulo: a, resultado, revision } = fila;
   const enUso = claveFinal(fila);
-  if (!resultado.top.length) return <span className="text-sm text-ink-muted">Sin coincidencias: búscalo en «Uno por uno».</span>;
+  // Solo donde la herramienta pudo fallar: sin coincidencias o con una clave dudosa.
+  const reportar =
+    revision.estado === 'servicio' || (resultado.top.length && revision.estado !== 'dudosa') ? null : (
+      <BotonReportar
+        datos={{ tipo: 'clasificacion', descripcion: a.descripcion, dada: resultado.top[0]?.code ?? '' }}
+        className="-ml-3 text-xs"
+        aria-label={`Reportar «${recortar(a.descripcion, 60)}»`}
+      >
+        Reportar
+      </BotonReportar>
+    );
+  if (!resultado.top.length)
+    return (
+      <div>
+        <p className="text-sm text-ink-muted">Sin coincidencias: búscalo en «Uno por uno».</p>
+        {reportar}
+      </div>
+    );
   return (
     <div className="w-full min-w-0">
       <p className="mb-1.5 text-xs font-medium text-ink-muted md:hidden">Claves sugeridas</p>
@@ -391,6 +418,7 @@ function CeldaSugeridas({ fila, avisar }: CeldaProps) {
           );
         })}
       </ol>
+      {reportar}
     </div>
   );
 }

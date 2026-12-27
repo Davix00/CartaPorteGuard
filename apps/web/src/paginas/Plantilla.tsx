@@ -154,7 +154,7 @@ export function AbrirHerramienta({ ejemplos }: { ejemplos?: readonly string[] })
           <p className="font-semibold">Busca la clave de tu artículo</p>
           <p className="mt-0.5 text-sm text-ink-muted">
             Escribe la descripción como la tienes en tu sistema
-            {ejemplos?.length ? <>, por ejemplo {ejemplos.map((e) => `«${e}»`).join(' o ')}</> : null}. Todo se procesa en tu navegador.
+            {ejemplos?.length ? <>, por ejemplo {ejemplos.map((e) => `«${e}»`).join(' o ')}</> : null}. Se busca en tu navegador, sin enviarla.
           </p>
         </div>
         <a href="/#clasificar" className={BOTON}>

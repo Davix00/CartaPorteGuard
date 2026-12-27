@@ -77,7 +77,7 @@ export function PasoEntrada({ estado }: { estado: EstadoSesion }) {
         <EncabezadoPaso
           id="lista-entrada"
           titulo="Validar lista de artículos"
-          descripcion="Revisa cientos o miles de artículos a la vez: te decimos cuáles tienen la clave mal y cuál conviene usar. Todo se procesa en tu navegador; tu archivo no se sube a ningún lado."
+          descripcion="Revisa cientos o miles de artículos a la vez: te decimos cuáles tienen la clave mal y cuál conviene usar. Se revisa en tu navegador; tu archivo no se sube a ningún lado."
           acciones={<BotonConfirmaciones />}
         />
         <div className="grid gap-4 lg:grid-cols-2">

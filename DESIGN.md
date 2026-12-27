@@ -10,7 +10,7 @@ Todo vive en `apps/web/src/ui/` (componentes) y `apps/web/src/index.css` (tokens
 - **Una sola fuente:** `apps/web/src/app/marca.ts` (`MARCA`): nombre, subtítulo, descripción, autor, año y enlaces. El encabezado y el pie la importan; `vite.config.ts` la inyecta en `index.html` (`<title>`, descripción, Open Graph) con los marcadores `%MARCA_…%` (un marcador sin valor detiene el build). «Clasificador» ya no es el nombre del producto; sí se usa como verbo («Clasificar artículo») y en el código (`Clasificador` del motor, paquetes y repo no cambian).
 - **Logo y favicon:** escudo coral (`fill-brand`, mitad derecha en `brand-deep` para darle volumen) con una palomita blanca; SVG propio en `src/app/Logo.tsx` y `public/favicon.svg` (mismo trazo). Palomita sobre el escudo ≥ 3.7:1; no lleva letras.
 - **Imagen para compartir:** `public/og.png` (1200×627, la proporción de LinkedIn) y `public/apple-touch-icon.png` (180×180, fondo opaco) salen de las plantillas de `apps/web/scripts/og/` con `npm run og`, que toman los tokens y las manchas del tema claro de `index.css`. En la imagen: logotipo, el lema con «sin sustos» en `primary`, una tarjeta de vidrio con la clave sugerida y la barra de compatibilidad, y dos chips discretos (Carta Porte 3.1 · SAT, Código abierto). Márgenes de 60 px y texto grande: se ve chica en el feed. El porcentaje va junto a la barra, no junto a la clave, para que no se lea como parte del número.
-- **Pie:** privacidad, versión de los catálogos y «© 2026 David Galavíz García» con enlaces a portafolio, GitHub y al código (AGPL-3.0).
+- **Pie:** privacidad, versión de los catálogos, enlace a «Reportar» y «© 2026 David Galavíz García» con enlaces a portafolio, GitHub y al código (AGPL-3.0).
 
 - **Páginas de guías y mercancías:** usan los mismos tokens y clases, pero son HTML estático (`src/paginas/Plantilla.tsx`). Siguen el tema guardado en la app o, si no hay, el del sistema. Un H1 por página; en móvil las tablas se leen como fichas.
 
@@ -20,7 +20,7 @@ Todo vive en `apps/web/src/ui/` (componentes) y `apps/web/src/index.css` (tokens
 2. **Semáforo con palabras.** Verde agua = ok, ámbar = advertencia, carmesí = error (azul = información); siempre con ícono y texto (`<Badge tone="error">CP155</Badge>`).
 3. **Sin sorpresas.** Las animaciones son de 140–220 ms, solo opacidad y desplazamientos cortos; con "reducir movimiento" se quitan los desplazamientos.
 4. **Teclado completo.** Todo control es alcanzable con Tab, tiene foco visible (contorno primario de 2 px) y un objetivo táctil de 44 px.
-5. **Nada sale del navegador.** Ningún componente carga recursos externos (sin fuentes web ni CDN).
+5. **Lo que se analiza no sale del navegador.** Solo sale un reporte de error, cuando la persona lo ve completo y lo envía. Ningún componente carga recursos externos (sin fuentes web ni CDN).
 
 ## Tokens
 
@@ -139,7 +139,7 @@ El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su
 | `EmptyState` | Qué falta y qué hacer | `icon`, `title`, `description`, `action` |
 | `ProgressBar` | Avance determinado (0–1) o indeterminado | `role="progressbar"` |
 | `TextInput`, `TextArea` | Campos con etiqueta, ayuda y error | `size="lg"` para la búsqueda; `mono` para XML |
-| `Tabs`, `TabPanel` | Pestañas WAI-ARIA (flechas, Inicio, Fin). `variant="secundaria"` para un segundo nivel dentro de una pestaña (modos de Artículos) | Principal activa: `primary-soft` + texto `primary`. Secundaria: subrayado `primary` + texto `ink`, sin fondo, para que no parezca otro menú |
+| `Tabs`, `TabPanel` | Pestañas WAI-ARIA (flechas, Inicio, Fin). En el teléfono el menú principal pone el icono arriba del nombre, para que quepan cuatro apartados a 320 px. `variant="secundaria"` para un segundo nivel dentro de una pestaña (modos de Artículos) | Principal activa: `primary-soft` + texto `primary`. Secundaria: subrayado `primary` + texto `ink`, sin fondo, para que no parezca otro menú |
 | `SegmentedControl` | Una opción entre pocas (radiogroup): tema, filtros | `iconOnly` conserva el nombre accesible |
 | `ToastProvider` / `useToast()` | Avisos breves abajo al centro | `notify({ message, tone })`, máx. 3 |
 | `Icon` | Íconos de línea propios (24 px, trazo 1.75) | Decorativos: acompáñalos de texto o `aria-label` |

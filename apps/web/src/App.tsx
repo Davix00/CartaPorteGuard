@@ -8,6 +8,7 @@ import { MODOS_ARTICULOS, SECCIONES, abrirPestana, abrirSeccion, seccionDe, useP
 import { PiePagina } from './app/PiePagina.tsx';
 import { SelectorTema } from './app/SelectorTema.tsx';
 import { ClasificarTab } from './features/clasificar/ClasificarTab.tsx';
+import { DialogoReportar, ReportarTab } from './features/reportar/index.ts';
 import { ListaTab } from './features/lista/ListaTab.tsx';
 import { XmlTab } from './features/xml/XmlTab.tsx';
 import { Presentacion, TituloPortada } from './paginas/Presentacion.tsx';
@@ -39,13 +40,14 @@ const CONTENIDO: Record<IdPestana, ComponentType> = {
   lista: ListaTab,
   xml: XmlTab,
   vehiculo: VehiculoTab,
+  reportar: ReportarTab,
 };
 
 const ID = 'principal';
 const ID_MODO = 'articulos';
 
 /** Ancho parejo: al cambiar de sección el menú no se mueve. */
-const MENU = 'w-full sm:w-auto max-sm:[&_button]:px-1 sm:[&_button]:min-w-36';
+const MENU = 'w-full sm:w-auto sm:[&_button]:min-w-36';
 
 export function App() {
   const activa = usePestanaActiva();
@@ -55,6 +57,12 @@ export function App() {
   useEffect(() => {
     document.title = DOCUMENTOS[activa];
   }, [activa]);
+
+  const irAReportar = () => {
+    abrirPestana('reportar');
+    window.scrollTo({ top: 0 });
+    document.getElementById('contenido')?.focus({ preventScroll: true });
+  };
 
   const contenido = (
     <Suspense fallback={<p className="py-10 text-center text-ink-muted">Abriendo…</p>}>
@@ -129,7 +137,8 @@ export function App() {
         <Presentacion />
       </main>
 
-      <PiePagina />
+      <PiePagina onReportar={irAReportar} />
+      <DialogoReportar />
     </div>
   );
 }

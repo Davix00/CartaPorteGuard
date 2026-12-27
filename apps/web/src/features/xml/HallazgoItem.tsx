@@ -1,6 +1,8 @@
-import type { Hallazgo, Severidad } from '@ccp/engine';
+import type { DocumentoCartaPorte, Hallazgo, Severidad } from '@ccp/engine';
 import { motion } from 'motion/react';
 import { Icon, aparecer, cn, type NombreIcono } from '../../ui/index.ts';
+import { BotonReportar } from '../reportar/index.ts';
+import { reporteDeHallazgo } from './reportable.ts';
 import { ETIQUETA_SEVERIDAD, ubicacionLegible } from './reporte.ts';
 
 const ESTILO: Record<Severidad, { icono: NombreIcono; color: string; borde: string }> = {
@@ -10,7 +12,8 @@ const ESTILO: Record<Severidad, { icono: NombreIcono; color: string; borde: stri
 };
 
 /** Un hallazgo: qué está mal, dónde y cómo corregirlo. */
-export function HallazgoItem({ h }: { h: Hallazgo }) {
+export function HallazgoItem({ h, doc }: { h: Hallazgo; doc: DocumentoCartaPorte }) {
+  const reporte = reporteDeHallazgo(h, doc);
   const e = ESTILO[h.severidad];
   const donde = ubicacionLegible(h).split(' › ');
   return (
@@ -48,17 +51,22 @@ export function HallazgoItem({ h }: { h: Hallazgo }) {
             </span>
           ))}
         </p>
+        {reporte ? (
+          <BotonReportar datos={reporte} className="-ml-3 text-ink-muted" aria-label={`¿No es así? Repórtalo: ${h.titulo}`}>
+            ¿No es así? Repórtalo
+          </BotonReportar>
+        ) : null}
       </div>
     </motion.li>
   );
 }
 
 /** Lista animada de hallazgos. */
-export function ListaHallazgos({ items, className }: { items: readonly Hallazgo[]; className?: string }) {
+export function ListaHallazgos({ items, doc, className }: { items: readonly Hallazgo[]; doc: DocumentoCartaPorte; className?: string }) {
   return (
     <motion.ul variants={{ visible: { transition: { staggerChildren: 0.03 } } }} initial="oculto" animate="visible" className={cn('space-y-2', className)}>
       {items.map((h, i) => (
-        <HallazgoItem key={`${h.regla}-${h.donde.renglon ?? 0}-${h.donde.atributo ?? ''}-${i}`} h={h} />
+        <HallazgoItem key={`${h.regla}-${h.donde.renglon ?? 0}-${h.donde.atributo ?? ''}-${i}`} h={h} doc={doc} />
       ))}
     </motion.ul>
   );

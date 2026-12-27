@@ -112,7 +112,7 @@ function Contenido({ v, descripciones, varios }: { v: ValidacionXml; descripcion
         {rechazos.length ? `Lo marcado con ${rechazos.join(', ')} lo rechazaría el PAC al timbrar.` : v.resumen.estado === 'ok' ? 'Claves, material peligroso, pesos, vehículo, remolques y seguros en orden.' : null}
       </Callout>
 
-      {delDocumento.length ? <ListaHallazgos items={delDocumento} /> : null}
+      {delDocumento.length ? <ListaHallazgos doc={v.documento} items={delDocumento} /> : null}
 
       <div className="space-y-3">
         <SeccionPlegable
@@ -184,13 +184,13 @@ function Mercancias({ v, hallazgos }: { v: ValidacionXml; hallazgos: readonly Ha
       {generales.length ? (
         <div>
           <h4 className="mb-2 text-sm font-semibold text-ink">Totales</h4>
-          <ListaHallazgos items={generales} />
+          <ListaHallazgos doc={v.documento} items={generales} />
         </div>
       ) : null}
       {[...conObservaciones, ...soloNotas].map((m) => (
         <div key={m.renglon}>
           <EncabezadoMercancia m={m} />
-          <ListaHallazgos items={porRenglon.get(m.renglon) ?? []} />
+          <ListaHallazgos doc={v.documento} items={porRenglon.get(m.renglon) ?? []} />
         </div>
       ))}
       {limpias.length ? (
@@ -280,7 +280,7 @@ function Vehiculo({ v, hallazgos, descripciones }: { v: ValidacionXml; hallazgos
           <Dato etiqueta="Operador">{operador ? (operador.nombre ?? operador.rfc ?? 'Sin nombre') : '—'}</Dato>
         </dl>
       ) : null}
-      {hallazgos.length ? <ListaHallazgos items={hallazgos} /> : null}
+      {hallazgos.length ? <ListaHallazgos doc={v.documento} items={hallazgos} /> : null}
       {at && !visibles.length ? (
         <p className="flex items-center gap-2 text-sm text-ok">
           <Icon name="ok" size={18} />

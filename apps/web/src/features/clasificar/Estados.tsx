@@ -1,5 +1,6 @@
 /** Estados de la pestaña sin resultado: inicio, espera del catálogo, sin coincidencias y errores. */
 import { Button, Callout, Card, EmptyState, Icon, Spinner } from '../../ui/index.ts';
+import { BotonReportar } from '../reportar/index.ts';
 import { PRUEBA_CON } from './textos.ts';
 
 const PASOS = [
@@ -90,13 +91,18 @@ export function SinResultados({ texto, motivo, compacto, onProbar }: SinResultad
           )
         }
         action={
-          <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
-            <span className="text-ink-muted">Prueba con:</span>
-            {PRUEBA_CON.map((p) => (
-              <Button key={p} size="sm" variant="ghost" className="border border-line font-normal" onClick={() => onProbar(p)}>
-                {p}
-              </Button>
-            ))}
+          <div className="space-y-4">
+            <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
+              <span className="text-ink-muted">Prueba con:</span>
+              {PRUEBA_CON.map((p) => (
+                <Button key={p} size="sm" variant="ghost" className="border border-line font-normal" onClick={() => onProbar(p)}>
+                  {p}
+                </Button>
+              ))}
+            </div>
+            <BotonReportar datos={{ tipo: 'clasificacion', descripcion: texto }} variant="secondary">
+              Reportar que no se clasifica
+            </BotonReportar>
           </div>
         }
       />

@@ -47,7 +47,7 @@ const PANTALLAS = [
 ] as const;
 
 describe('enlaces y pantalla recordada', () => {
-  it.each(PANTALLAS)('#%s abre su pantalla en la sección %s', async (id, seccion) => {
+  it.each([...PANTALLAS, ['reportar', 'reportar']] as const)('#%s abre su pantalla en la sección %s', async (id, seccion) => {
     guardado.set('ccp-pestana', id === 'xml' ? 'lista' : 'xml'); // el enlace manda sobre lo guardado
     const m = await abrir(`#${id}`);
     expect(m.leerPestana()).toBe(id);
@@ -57,6 +57,15 @@ describe('enlaces y pantalla recordada', () => {
   it.each(PANTALLAS)('sin hash, ccp-pestana = %s se respeta', async (id) => {
     guardado.set('ccp-pestana', id);
     expect((await abrir()).leerPestana()).toBe(id);
+  });
+
+  it('«Reportar» se abre desde el menú, pero no se recuerda para la siguiente visita', async () => {
+    const m = await abrir('#xml');
+    m.abrirPestana('xml');
+    m.abrirSeccion('reportar');
+    expect([hash, m.leerPestana(), guardado.get('ccp-pestana')]).toEqual(['#reportar', 'reportar', 'xml']);
+    guardado.set('ccp-pestana', 'reportar');
+    expect((await abrir()).leerPestana()).toBe('clasificar');
   });
 
   it('un hash o un valor desconocido abre Artículos, uno por uno', async () => {
@@ -124,8 +133,8 @@ describe('último modo de Artículos', () => {
 describe('script de index.html (antes de que cargue la app)', () => {
   const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
   const script = /<script>((?:(?!<\/script>)[\s\S])*ccp-pestana[\s\S]*?)<\/script>/.exec(html)![1]!;
-  const HASHES = ['', '#clasificar', '#lista', '#xml', '#vehiculo', '#otro'];
-  const GUARDADAS = [null, 'clasificar', 'lista', 'xml', 'vehiculo', 'otra'];
+  const HASHES = ['', '#clasificar', '#lista', '#xml', '#vehiculo', '#reportar', '#otro'];
+  const GUARDADAS = [null, 'clasificar', 'lista', 'xml', 'vehiculo', 'reportar', 'otra'];
 
   it.each(HASHES.flatMap((h) => GUARDADAS.map((g) => [h, g] as const)))('hash «%s» y guardada «%s»: oculta lo mismo que la app va a cambiar', async (h, g) => {
     if (g) guardado.set('ccp-pestana', g);

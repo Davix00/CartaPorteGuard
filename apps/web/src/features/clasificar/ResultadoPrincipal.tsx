@@ -1,10 +1,13 @@
 import { confianza, mpInfo, type Candidato, type ConfirmacionExacta } from '@ccp/engine';
 import { Badge, Button, Callout, Card, CopyButton } from '../../ui/index.ts';
 import { esIdentica, ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, lineaConfirmacion, presentar } from '../confirmaciones/presentacion.ts';
+import { BotonReportar, type Datos } from '../reportar/index.ts';
 import { Medidor } from './Medidor.tsx';
 import { ID_TITULO_RESULTADO } from './textos.ts';
 
 export interface ResultadoPrincipalProps {
+  /** Lo que se clasificó (para llenar un reporte de error). */
+  texto: string;
   /** Clave que se muestra como principal (la sugerida o la elegida). */
   candidato: Candidato;
   /** Primera del motor; si es distinta de `candidato`, la persona eligió otra. */
@@ -37,6 +40,7 @@ const MAX_EMPATADAS = 3;
 
 /** Tarjeta del resultado: clave, descripción SAT, compatibilidad y cómo se leyó el artículo. */
 export function ResultadoPrincipal({
+  texto,
   candidato: c,
   sugerida,
   empatadas,
@@ -61,6 +65,9 @@ export function ResultadoPrincipal({
   // Lo que confirmaste para esta descripción no compite: sin avisos de empate ni de compatibilidad baja.
   const empate = !elegida && !identica ? empatadas : [];
   const primeras = empate.slice(0, MAX_EMPATADAS);
+  const baja = c.score < 60 && !identica && !empate.length;
+  // La herramienta dio la sugerida; si la persona ya eligió otra, esa es la que esperaba.
+  const reporte: Partial<Datos> = { tipo: 'clasificacion', descripcion: texto, dada: sugerida.code, ...(elegida ? { esperada: c.code } : {}) };
 
   return (
     <Card as="section" tone="primary" aria-labelledby={ID_TITULO_RESULTADO}>
@@ -151,9 +158,12 @@ export function ResultadoPrincipal({
             {empate.length > primeras.length ? <p className="mt-2">Hay más en «Otras claves posibles», o agrega un detalle a la descripción (material, uso o tipo).</p> : null}
           </Callout>
         ) : null}
-        {c.score < 60 && !identica && !empate.length ? (
+        {baja ? (
           <Callout tone="advertencia" title="Compatibilidad baja">
-            El nombre no deja clara la pieza. Revisa las otras claves o empieza la descripción con el nombre genérico de la pieza.
+            <p>El nombre no deja clara la pieza. Revisa las otras claves o empieza la descripción con el nombre genérico de la pieza.</p>
+            <BotonReportar datos={reporte} variant="secondary" className="mt-2">
+              Reportar esta clave
+            </BotonReportar>
           </Callout>
         ) : null}
       </div>
@@ -180,6 +190,12 @@ export function ResultadoPrincipal({
             ? 'Al confirmarla queda guardada también para esta descripción, solo en este navegador.'
             : 'Al confirmarla se guarda solo en este navegador y la próxima vez irá primero.'}
       </p>
+      {/* Con confianza baja el botón ya está en el aviso; una clave que confirmaste no se reporta. */}
+      {baja || identica ? null : (
+        <BotonReportar datos={reporte} className="mt-2 -ml-3 text-ink-muted">
+          ¿No es la correcta? Repórtalo
+        </BotonReportar>
+      )}
     </Card>
   );
 }

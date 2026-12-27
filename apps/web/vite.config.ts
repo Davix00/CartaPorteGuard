@@ -24,7 +24,11 @@ function marcaEnHtml(): Plugin {
   };
 }
 
-const define = { __DATOS__: JSON.stringify(datos) };
+/** Versión que va en los reportes de error. Vercel da el commit publicado; en local queda solo la de package.json. */
+const { version } = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string };
+const commit = process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7);
+
+const define = { __DATOS__: JSON.stringify(datos), __VERSION__: JSON.stringify(commit ? `${version} (${commit})` : version) };
 
 export default defineConfig({
   // Rutas relativas: la app funciona servida desde la raíz o desde una subcarpeta.

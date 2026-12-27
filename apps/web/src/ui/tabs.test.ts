@@ -8,7 +8,7 @@ import { pestanaConTecla } from './teclado.ts';
 
 describe('teclado', () => {
   it.each([
-    ['tres secciones', 3],
+    ['cuatro secciones', 4],
     ['dos modos', 2],
   ])('%s: flechas dan la vuelta; Inicio y Fin van a los extremos', (_, n) => {
     expect(pestanaConTecla('ArrowRight', 0, n)).toBe(1);
@@ -28,7 +28,7 @@ describe('marcado', () => {
     renderToStaticMarkup(createElement(Tabs<K>, { items, value, onChange: vi.fn(), label: 'Prueba', idPrefix: 'p', variant }));
 
   it.each([
-    ['principal', pintar(SECCIONES, 'vehiculos'), 'vehiculos', 3],
+    ['principal', pintar(SECCIONES, 'vehiculos'), 'vehiculos', 4],
     ['secundaria', pintar(MODOS_ARTICULOS, 'lista', 'secundaria'), 'lista', 2],
   ] as const)('%s: solo la activa está seleccionada y en el orden de tabulación', (_, html, activa, total) => {
     const botones = html.match(/<button[^>]*>/g)!;

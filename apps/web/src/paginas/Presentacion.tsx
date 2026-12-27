@@ -38,7 +38,7 @@ export function Presentacion() {
         </h2>
         <p className="mt-2 max-w-[75ch]">
           {MARCA.nombre} busca en las {__DATOS__.conteos.claves.toLocaleString('es-MX')} claves del catálogo del SAT que se usan en el atributo BienesTransp. Es gratis,
-          no pide registro y todo se procesa en tu navegador.
+          no pide registro y lo que escribes o abres se analiza en tu navegador.
         </p>
         <ul className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           {USOS.map((u) => (

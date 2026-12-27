@@ -9,7 +9,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "og": "node scripts/og/generar.ts",
-    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json"
+    "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.node.json && tsc -p api/tsconfig.json"
   },
   "dependencies": {
     "@ccp/engine": "*",

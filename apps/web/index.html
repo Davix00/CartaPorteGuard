@@ -55,13 +55,14 @@
       // «Artículos» mientras tanto. Debe coincidir con src/app/pestanas.ts.
       (function () {
         var p = location.hash.slice(1);
-        if (!/^(clasificar|lista|xml|vehiculo)$/.test(p)) {
+        if (!/^(clasificar|lista|xml|vehiculo|reportar)$/.test(p)) {
           try {
             p = localStorage.getItem('ccp-pestana');
+            if (p === 'reportar') p = null;
           } catch (e) {}
         }
-        if (p === 'lista' || p === 'xml' || p === 'vehiculo') document.documentElement.classList.add('otra-pestana');
-        if (p === 'xml' || p === 'vehiculo') document.documentElement.classList.add('otra-seccion');
+        if (p === 'lista' || p === 'xml' || p === 'vehiculo' || p === 'reportar') document.documentElement.classList.add('otra-pestana');
+        if (p === 'xml' || p === 'vehiculo' || p === 'reportar') document.documentElement.classList.add('otra-seccion');
       })();
     </script>
     <style>

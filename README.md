@@ -4,13 +4,14 @@
 
 **Clasifica, valida y timbra sin sustos.**
 
-Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Todo se procesa en el navegador**: los archivos no se suben a ningún servidor.
+Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Lo que analizas se queda en el navegador**: los artículos, las listas y los XML no se suben a ningún servidor. Lo único que sale es un reporte de error, si la persona lo revisa y lo envía.
 
-El menú tiene tres secciones:
+El menú tiene cuatro secciones:
 
 - **Artículos**, con dos modos: **Uno por uno** (`#clasificar`) y **Lista completa** (`#lista`).
 - **Vehículos** (`#vehiculo`): configuración, permiso, peso, placas, remolques y seguro; ver [`features/vehiculo`](apps/web/src/features/vehiculo/README.md).
 - **XML** (`#xml`): revisión antes de timbrar.
+- **Reportar** (`#reportar`): avisar de una clave equivocada o un catálogo desactualizado. Llega por correo y necesita dos variables en Vercel; ver [`features/reportar`](apps/web/src/features/reportar/README.md).
 
 ## Requisitos y comandos
 
@@ -54,6 +55,8 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   src/features/lista/       Artículos, modo «Lista completa»
   src/features/xml/         Sección «XML»
   src/features/vehiculo/    Sección «Vehículos»
+  src/features/reportar/    Sección «Reportar» y diálogo junto a los resultados
+  api/reportar.ts           Función de Vercel que manda los reportes por correo
 ```
 
 ### Quién toca qué (fase 2)
@@ -64,7 +67,7 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
 | Artículos, lista completa | `apps/web/src/features/lista/` | `ui/`, `worker/`, `@ccp/engine`, `xlsx` |
 | XML | `apps/web/src/features/xml/` | `ui/`, `worker/`, `@ccp/engine` |
 
-Cada pantalla exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`, `VehiculoTab`) que `App.tsx` ya monta. `VehiculoTab` se descarga al abrirla. El título y la frase de cada sección, y el título del documento de cada pantalla, están en `src/paginas/titulos.ts`; una pantalla nueva también va en `src/app/pestanas.ts` y en el script de `index.html`. Los hash de las pantallas no se renombran: hay enlaces publicados que los usan. Si una pantalla necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pantalla van junto a su código como `*.test.ts` (Vitest las encuentra solas).
+Cada pantalla exporta un componente sin props (`ClasificarTab`, `ListaTab`, `XmlTab`, `VehiculoTab`, `ReportarTab`) que `App.tsx` ya monta. `VehiculoTab` se descarga al abrirla. El título y la frase de cada sección, y el título del documento de cada pantalla, están en `src/paginas/titulos.ts`; una pantalla nueva también va en `src/app/pestanas.ts` y en el script de `index.html`. Los hash de las pantallas no se renombran: hay enlaces publicados que los usan. Si una pantalla necesita algo nuevo en `ui/` o en el worker, mejor proponerlo que editarlo en paralelo. Las pruebas de lógica de cada pantalla van junto a su código como `*.test.ts` (Vitest las encuentra solas).
 
 ## Vista previa al compartir
 

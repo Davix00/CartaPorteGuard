@@ -28,6 +28,7 @@ const TRAZOS = {
   archivo: 'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8l-5-5Zm0 0v5h5',
   camion: 'M3 6h11v10H3zM14 9h4l3 3.5V16h-7M7 19a2 2 0 1 0 0-4 2 2 0 0 0 0 4Zm10 0a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z',
   descargar: 'M12 4v11m0 0-4.5-4.5M12 15l4.5-4.5M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3',
+  bandera: 'M5 21V4m0 1h12.5l-2.5 4 2.5 4H5',
   circulo: 'M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10Z',
 } as const;
 

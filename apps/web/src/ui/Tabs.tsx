@@ -76,7 +76,9 @@ export function Tabs<K extends string>({ items, value, onChange, label, idPrefix
             tabIndex={activa ? 0 : -1}
             onClick={() => onChange(t.id)}
             className={cn(
-              'relative flex min-h-11 items-center justify-center gap-2 rounded-[calc(var(--radius-control)-2px)] px-3 text-sm font-medium transition-colors duration-150 sm:px-4',
+              'relative flex min-h-11 items-center justify-center gap-2 rounded-[calc(var(--radius-control)-2px)] font-medium transition-colors duration-150 sm:px-4',
+              // En el teléfono el icono va arriba: cuatro apartados en una fila no caben con el icono al lado.
+              secundaria ? 'px-3 text-sm' : 'px-1 py-1.5 text-xs sm:py-0 sm:text-sm',
               // El subrayado va sobre el lienzo, donde el texto solo puede ser ink o ink-muted (DESIGN.md).
               activa ? cn('font-semibold', secundaria ? 'text-ink' : 'text-primary') : 'text-ink-muted hover:text-ink',
             )}
@@ -92,7 +94,7 @@ export function Tabs<K extends string>({ items, value, onChange, label, idPrefix
                 aria-hidden="true"
               />
             ) : null}
-            <span className="relative flex items-center gap-2">
+            <span className={cn('relative flex items-center', secundaria ? 'gap-2' : 'flex-col gap-0.5 sm:flex-row sm:gap-2')}>
               {t.icon ? <Icon name={t.icon} size={18} className={activa ? 'text-primary' : undefined} /> : null}
               {t.shortLabel ? (
                 <>

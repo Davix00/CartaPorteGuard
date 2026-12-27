@@ -226,6 +226,7 @@ export function ClasificarTab() {
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-6">
             <ResultadoPrincipal
+              texto={resultado.texto}
               candidato={principal}
               sugerida={sugerida}
               empatadas={empatadas(r.list)}

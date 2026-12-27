@@ -19,6 +19,10 @@ export const TITULOS: Record<IdSeccion, { titulo: string; texto: string }> = {
     titulo: 'Validar un XML de Carta Porte 3.1',
     texto: 'Sube tu XML antes de timbrar y te decimos qué está mal, dónde y cómo corregirlo: claves, pesos, material peligroso, vehículo, seguros y operador.',
   },
+  reportar: {
+    titulo: 'Reportar un error',
+    texto: 'Dinos si una clave no es correcta, si un artículo no se clasifica o si un catálogo del SAT ya cambió. Ves lo que se envía antes de enviarlo.',
+  },
 };
 
 export const DOCUMENTOS: Record<IdPestana, string> = {
@@ -26,4 +30,5 @@ export const DOCUMENTOS: Record<IdPestana, string> = {
   lista: `Validar lista de claves para Carta Porte 3.1 | ${MARCA.nombre}`,
   xml: `Validar XML de Carta Porte 3.1 | ${MARCA.nombre}`,
   vehiculo: `Configurar vehículo para Carta Porte 3.1 | ${MARCA.nombre}`,
+  reportar: `Reportar un error | ${MARCA.nombre}`,
 };

@@ -63,6 +63,7 @@ describe('ResultadoPrincipal con confirmaciones', () => {
         ToastProvider,
         null,
         createElement(ResultadoPrincipal, {
+          texto: descripcion,
           candidato: c,
           sugerida: c,
           empatadas: empatadas(r.list),

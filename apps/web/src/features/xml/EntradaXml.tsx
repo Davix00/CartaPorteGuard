@@ -36,7 +36,7 @@ export function EntradaXml({ onArchivos, onTexto, compacta }: EntradaXmlProps) {
         pasteScope="document"
         compact={compacta}
         title={compacta ? 'Agregar más XML: arrastra o haz clic' : 'Arrastra tus XML aquí o haz clic para elegirlos'}
-        hint="Puedes subir varios a la vez o pegar el XML con Ctrl+V. Nada sale de tu computadora."
+        hint="Puedes subir varios a la vez o pegar el XML con Ctrl+V. Tu XML no sale de tu computadora."
         onFiles={onArchivos}
         onText={onTexto}
       />
