@@ -3,7 +3,7 @@ import { Badge, Button, Callout, Card, CopyButton } from '../../ui/index.ts';
 import { esIdentica, ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, lineaConfirmacion, presentar } from '../confirmaciones/presentacion.ts';
 import { BotonReportar, type Datos } from '../reportar/index.ts';
 import { Medidor } from './Medidor.tsx';
-import { ID_TITULO_RESULTADO } from './textos.ts';
+import { etiquetaUsar, ID_TITULO_RESULTADO, USAR_ESTA } from './textos.ts';
 
 export interface ResultadoPrincipalProps {
   /** Lo que se clasificó (para llenar un reporte de error). */
@@ -149,8 +149,8 @@ export function ResultadoPrincipal({
                   <span className="min-w-0 text-ink">
                     <span className="font-mono font-semibold">{x.code}</span> · {x.desc} <span className="whitespace-nowrap">({x.score} %)</span>
                   </span>
-                  <Button size="sm" className="shrink-0" onClick={() => onElegir(x.code)} aria-label={`Usar la clave ${x.code}, ${x.desc}, y confirmarla para esta descripción`}>
-                    Usar esta
+                  <Button size="sm" className="shrink-0" onClick={() => onElegir(x.code)} aria-label={etiquetaUsar(x.code, x.desc)}>
+                    {USAR_ESTA}
                   </Button>
                 </li>
               ))}
