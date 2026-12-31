@@ -50,7 +50,7 @@ describe('SesionLista', () => {
     const s = sesionConEjemplo();
     const llamadas: { opciones?: unknown } = {};
     await s.validar(apiLocal(llamadas));
-    expect(llamadas.opciones).toEqual({ limite: 80, top: 3, forzarClave: true });
+    expect(llamadas.opciones).toEqual({ limite: 80, top: 3, forzarClave: true, conCabeza: true });
     const e = s.obtener();
     expect(e.fase).toBe('resultados');
     expect(e.presentes).toEqual({ codigo: true, onu: true, embalaje: true });
@@ -364,7 +364,7 @@ describe('filas parecidas', () => {
   it('«Usar» actualiza al momento solo las filas parecidas, como «Parecida a una que confirmaste»', async () => {
     const c = apiContando();
     const s = await validada(c.api, c.version());
-    expect(fila(s, 1)?.revision.estado).toBe('incorrecta');
+    expect(fila(s, 1)?.resultado.top[0]?.code).not.toBe('25172011');
     const sinCambio = [3, 4, 5].map((id) => fila(s, id));
 
     await s.elegir(0, '25172011');

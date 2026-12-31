@@ -2,10 +2,13 @@
  * Reglas de «Lista completa» (port de `check()` del original) con un semáforo
  * por fila y observaciones en lenguaje simple.
  *
- * Dos medidas distintas: el porcentaje dice qué tan confiable es una clave y los
- * puntos del motor sirven para comparar dos claves entre sí. Clave actual
- * dudosa: < 65 puntos; cambiar si la sugerida tiene ≥ 70 % y saca ≥ 8 puntos a
- * la actual (o la actual no está entre las 3 primeras); confianza baja: < 60 %.
+ * La clave actual se juzga con `juzgarClave` del motor, la misma regla de «Validar
+ * XML»: las dos pantallas dicen lo mismo de la misma clave. «Clave incorrecta» es
+ * «Posible clave equivocada» del XML; una general de la que hay otra más
+ * específica es correcta y se avisa; una que vale lo mismo que la sugerida,
+ * también. Lo que aquí se agrega es qué tan seguro está el motor: «Clave dudosa»
+ * si la sugerida tiene < 60 %, o si no alcanza el 75 % para corregir y la actual
+ * tiene < 65 puntos.
  *
  * Empates: si varias claves quedan a menos de `PUNTOS_EMPATE` puntos, cada una
  * tiene un porcentaje bajo aunque entre todas sean confiables. Una clave actual
@@ -24,15 +27,15 @@
  * propia para el producto, tampoco se propone cambiarla: se dice qué es y se
  * pide confirmar una de las aproximadas.
  */
-import { consejoGeneral, empatadas, fold, fraseGeneral, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
+import { CANDIDATAS_COMPARADAS, consejoGeneral, empatadas, fold, fraseGeneral, juzgarClave, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
 import type { ResultadoLote } from '../../worker/protocol.ts';
 import { esIdentica, presentar } from '../confirmaciones/presentacion.ts';
 import type { Articulo } from './columnas.ts';
 import { ESTADOS, type Estado } from './estados.ts';
 
 export const UMBRAL_COMPATIBLE = 65;
-export const UMBRAL_CAMBIO = 70;
-export const DIFERENCIA_CAMBIO = 8;
+/** Desde este porcentaje se ofrece usar la sugerida en bloque. */
+export const UMBRAL_USAR = 70;
 export const UMBRAL_CONFIANZA = 60;
 
 /** Descripciones que son servicios (no se transportan). */
@@ -55,7 +58,7 @@ export interface Revision {
   clave: string;
   /** Fila del catálogo de la clave evaluada. */
   enCatalogo: Clave | null;
-  /** Compatibilidad de la clave evaluada (0 si no quedó entre las 80 candidatas); `null` sin clave o con una descripción demasiado general. */
+  /** Compatibilidad de la clave evaluada (0 si no quedó entre las 80 candidatas); `null` sin clave, con una descripción demasiado general o si la clave vale por otra razón que su parecido con el texto. */
   compat: number | null;
   observaciones: Observacion[];
 }
@@ -97,7 +100,7 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   const confirmada = confirmadaAqui ?? (esIdentica(r.confirmada) && top?.code === r.confirmada.clave ? r.confirmada.clave : null);
   const { enCatalogo: cur, candidato } = clave ? datosClave(r, clave) : { enCatalogo: null, candidato: null };
   // Si no se sabe qué es el artículo, tampoco qué tanto le queda la clave.
-  const compat = clave && !(r.general && !confirmada) ? (candidato?.score ?? 0) : null;
+  let compat = clave && !(r.general && !confirmada) ? (candidato?.score ?? 0) : null;
   const obs: Observacion[] = [];
   const salida = (estado: Estado, etiqueta = ESTADOS[estado].etiqueta): Revision => ({ estado, etiqueta, clave, enCatalogo: cur, compat, observaciones: obs });
 
@@ -168,11 +171,25 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   const sinJuicio = !!general || aproximada;
   const empate = confirmada || sinJuicio ? [] : empatadas([...r.top, ...actual]);
   const enEmpate = empate.length > 0 && (pos === 0 || empate.some((c) => c.code === clave));
-  const baja = !confirmada && !sinJuicio && !enEmpate && !!(clave && cur && top && top.code !== clave && (candidato?.puntos ?? 0) < UMBRAL_COMPATIBLE);
-  const cambiar = confirmada
-    ? !!clave && !esConfirmada
-    : !sinJuicio && !!(clave && top && top.code !== clave && top.score >= UMBRAL_CAMBIO && (pos < 0 || top.puntos - (r.top[pos] as Candidato).puntos >= DIFERENCIA_CAMBIO));
-  const confianzaBaja = !confirmada && !sinJuicio && (!top || [top, ...empate].reduce((s, c) => s + c.score, 0) < UMBRAL_CONFIANZA);
+  const lugar = pos >= 0 ? pos : r.actual?.clave === clave ? r.actual.posicion : -1;
+  const { veredicto, confianza } = cur
+    ? juzgarClave({
+        descripcion: a.descripcion,
+        pieza: r.cabeza ?? '',
+        actual: cur,
+        puntosActual: candidato && lugar >= 0 && lugar < CANDIDATAS_COMPARADAS ? candidato.puntos : null,
+        top: r.top,
+        confirmada,
+        sinJuicio,
+      })
+    : { veredicto: null, confianza: 0 };
+  // Vale por ser la general, la del sistema o un sinónimo: su parecido con el texto no dice nada.
+  const porEquivalencia = !confirmada && pos !== 0 && (veredicto === 'valida' || veredicto === 'mas-especifica');
+  if (porEquivalencia) compat = null;
+  const baja = veredicto === 'sin-certeza' && !sinJuicio && !enEmpate && (candidato?.puntos ?? 0) < UMBRAL_COMPATIBLE;
+  // Una clave que no existe se cambia siempre; la sugerida solo se nombra si es confiable.
+  const cambiar = cur ? veredicto === 'equivocada' : !!clave && (!!confirmada || (!sinJuicio && !!top && top.score >= UMBRAL_USAR));
+  const confianzaBaja = !confirmada && !sinJuicio && (!top || Math.max(confianza, [top, ...empate].reduce((s, c) => s + c.score, 0)) < UMBRAL_CONFIANZA);
 
   if (r.confirmadaIgnorada && !confirmadaAqui)
     obs.push({
@@ -233,6 +250,10 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
       obs.push({ tono: 'ok', texto: 'La clave actual es de las más probables.' });
       obs.push({ tono: 'info', texto: `${textoEmpate([top as Candidato, ...empate])}: comprueba que la tuya sea la que mejor describe el artículo.` });
     } else if (pos === 0) obs.push({ tono: 'ok', texto: `Es la clave sugerida (${pct(compat ?? 0)} de compatibilidad).` });
+    else if (veredicto === 'mas-especifica' && top) {
+      obs.push({ tono: 'ok', texto: 'La clave actual es válida; hay una más específica.' });
+      obs.push({ tono: 'info', texto: `No tienes que cambiarla. Si quieres ser más preciso, usa ${top.code} · ${top.desc}.` });
+    } else if (porEquivalencia) obs.push({ tono: 'ok', texto: 'La clave actual es válida para este artículo: no tienes que cambiarla.' });
     else {
       obs.push({ tono: 'ok', texto: `La clave actual también es compatible.` });
       if (top && top.code !== clave) obs.push({ tono: 'info', texto: `La sugerida ${top.code} · ${top.desc} (${pct(top.score)}) queda un poco arriba: compáralas.` });
@@ -259,6 +280,8 @@ export interface FilaRevisada {
   /** La clave elegida también quedó confirmada para esta descripción. */
   confirmadaAqui: boolean;
   revision: Revision;
+  /** Compatibilidad de la clave que traía el archivo, aunque después se elija otra. */
+  compatActual: number | null;
   /** Texto plegado para la búsqueda. */
   busqueda: string;
 }
@@ -268,7 +291,8 @@ function textoBusqueda(a: Articulo, r: ResultadoLote, elegida: string | null): s
 }
 
 export function crearFila(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPeligrosos | null): FilaRevisada {
-  return { articulo: a, resultado: r, elegida: null, confirmadaAqui: false, revision: revisar(a, r, peligrosos), busqueda: textoBusqueda(a, r, null) };
+  const revision = revisar(a, r, peligrosos);
+  return { articulo: a, resultado: r, elegida: null, confirmadaAqui: false, revision, compatActual: revision.compat, busqueda: textoBusqueda(a, r, null) };
 }
 
 /**
@@ -297,7 +321,7 @@ export function sugerenciaSegura(f: FilaRevisada): boolean {
   return (
     !f.elegida &&
     !!top &&
-    (top.score >= UMBRAL_CAMBIO || (esIdentica(f.resultado.confirmada) && f.resultado.confirmada.clave === top.code)) &&
+    (top.score >= UMBRAL_USAR || (esIdentica(f.resultado.confirmada) && f.resultado.confirmada.clave === top.code)) &&
     top.code !== f.articulo.clave &&
     (f.revision.estado === 'incorrecta' || f.revision.estado === 'inexistente' || f.revision.estado === 'sin-clave')
   );

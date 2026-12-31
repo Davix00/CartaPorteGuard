@@ -39,7 +39,7 @@ describe('revisar (umbrales del original)', () => {
     expect(r.observaciones[0]?.texto).toContain('Es la clave sugerida');
   });
 
-  it('sugerida ≥ 70 % y 8 puntos arriba de la actual → incorrecta', () => {
+  it('sugerida ≥ 75 % y 8 puntos arriba de la actual → incorrecta', () => {
     const r = revisar(art({ clave: '22222222' }), lote([cand('11111111', 90), cand('22222222', 82)], '22222222'), null);
     expect(r.estado).toBe('incorrecta');
   });
@@ -50,13 +50,19 @@ describe('revisar (umbrales del original)', () => {
     expect(r.observaciones.map((o) => o.texto).join(' ')).toContain('queda un poco arriba: compáralas');
   });
 
-  it('actual fuera del top 3 con sugerida ≥ 70 % → incorrecta aunque la diferencia sea chica (como el original)', () => {
-    const fuera = cand('44444444', 85);
-    const r = revisar(art({ clave: '44444444' }), lote([cand('11111111', 88), cand('22222222', 87), cand('33333333', 86)], '44444444', fuera), null);
-    expect(r.estado).toBe('incorrecta');
+  it('la actual se busca entre las 5 primeras, como en el XML: cuarta a 3 puntos → correcta; sexta → incorrecta', () => {
+    const cuarta = lote([cand('11111111', 88), cand('22222222', 87), cand('33333333', 86)], '44444444', cand('44444444', 85));
+    expect(revisar(art({ clave: '44444444' }), cuarta, null).estado).toBe('correcta');
+    const sexta = { ...cuarta, actual: { ...cuarta.actual!, posicion: 5 } };
+    expect(revisar(art({ clave: '44444444' }), sexta, null).estado).toBe('incorrecta');
   });
 
-  it('actual < 65 % y la sugerida tampoco es clara (< 70 %) → dudosa', () => {
+  it('entre 70 y 74 % no alcanza para decir que la actual está mal', () => {
+    expect(revisar(art({ clave: '22222222' }), lote([cand('11111111', 74), cand('22222222', 5)], '22222222'), null).estado).toBe('dudosa');
+    expect(revisar(art({ clave: '22222222' }), lote([cand('11111111', 75), cand('22222222', 5)], '22222222'), null).estado).toBe('incorrecta');
+  });
+
+  it('actual < 65 % y la sugerida tampoco es clara (< 75 %) → dudosa', () => {
     const actual = cand('22222222', 50);
     const r = revisar(art({ clave: '22222222' }), lote([cand('11111111', 68)], '22222222', actual), null);
     expect(r.estado).toBe('dudosa');

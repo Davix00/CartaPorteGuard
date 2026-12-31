@@ -216,3 +216,29 @@ DRUNFO DE ACERO PARA PUERTA;30102004;general;carga;parcial-puerta
 TAPA;25172408;general;carga;palabra-sola
 SOPORTE;25172000;general;carga;palabra-sola
 BASE;30111601;general;carga;palabra-sola
+RADIADOR P/TRACTO KENWORTH;40101801;equivocada;camion;radiador-como-calefaccion
+RADIADOR DE MOTOR CON TANQUES DE ALUMINIO;40101801;equivocada;camion;radiador-como-calefaccion
+RADIADOR DE PARED PARA OFICINA;40101801;nada;carga;radiador-calefaccion-correcto
+RADIADOR DE ACEITE PORTATIL P/RECAMARA;40101801;nada;carga;radiador-calefaccion-correcto
+ESPEJO LATERAL DERECHO P/CAMION;56101504;equivocada;camion;espejo-como-mueble
+TAMBOR DE FRENO EJE TRASERO;60131405;equivocada;camion;tambor-como-musica
+VENTILADOR DE MOTOR DIESEL 8 ASPAS;40101604;equivocada;camion;ventilador-como-clima
+VENTILADOR DE PEDESTAL 18 PULG;40101604;nada;carga;ventilador-clima-correcto
+PUERTA TRASERA P/CAJA SECA 53 PIES;30171500;equivocada;camion;puerta-como-casa
+DISCO DE CLUTCH 14 PULG;49161703;equivocada;camion;disco-como-deporte
+VALVULA RELEVADORA PARA TRACTOCAMION;40141600;nada,especifica;camion;valvula-general
+EMBRAGUE PARA TRACTOCAMION;31163000;nada;camion;embrague-general
+MANGUERA P/CHAMBER 3/8;25171700;nada,especifica;camion;manguera-chamber
+MANGUERA DE HULE PARA ROTOCHAMBER;25171700;nada,especifica;camion;manguera-chamber
+CONEXION PARA MAXI CHAMBER;25171700;nada,especifica;camion;manguera-chamber
+CAMARA DE VIGILANCIA PARA BODEGA;25171700;equivocada;carga;camara-vigilancia
+MANITA DE ACOPLE ROJA, EMERGENCIA;27131613;nada;camion;manita-acople
+MANITA DE ACOPLE AZUL P/SERVICIO;27131613;nada;camion;manita-acople
+MANITA AIRE EMERGENCIA TRAILER;27131613;nada;camion;manita-acople
+MANITA DE ACOPLE ROJA, EMERGENCIA;25172504;equivocada;camion;manita-como-llanta
+GOMITA P/MANITA DE SERVICIO;31181700;general;camion;gomita-manita-servicio
+CONTENEDOR PARA ADBLUE, TOTE 1000 LTS;24112110;nada;carga;contenedor-adblue
+TOTE VACIO PARA UREA 1000 L;24112110;nada;carga;contenedor-adblue
+CONTENEDOR P/ADBLUE TIPO TOTE 1000 LTS;12352123;equivocada;carga;contenedor-como-liquido
+CONTENEDOR DE ADBLUE 1000 LTS;12352123;nada;carga;adblue-en-contenedor
+ZORLIMEX RECTO MAXIMA CALIDAD ASTM 20 LTS;25171700;general;carga;adjetivos-sueltos

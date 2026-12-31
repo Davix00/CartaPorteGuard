@@ -1,5 +1,6 @@
 /** Validación completa de un CFDI con complemento Carta Porte 3.1. */
 import type { Clasificador } from '../classify/engine.ts';
+import { CANDIDATAS_COMPARADAS } from './comparar-claves.ts';
 import { clavesDelDocumento, entradasClasificacion, leerCartaPorte } from './leer.ts';
 import type { OpcionesLectura } from './parser.ts';
 import { reglasAutotransporte } from './reglas-autotransporte.ts';
@@ -8,7 +9,7 @@ import type { CatalogosXml, ClasificacionXml, ClaveXml, DocumentoCartaPorte, Hal
 import { numero, redondear3 } from './util.ts';
 
 /** Candidatas que se evalúan por mercancía (igual que el original). */
-export const LIMITE_CANDIDATAS_XML = 5;
+export const LIMITE_CANDIDATAS_XML = CANDIDATAS_COMPARADAS;
 
 const ORDEN: Record<Severidad, number> = { error: 0, advertencia: 1, info: 2 };
 const SECCION = { documento: 0, mercancias: 1, vehiculo: 2 } as const;

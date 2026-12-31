@@ -175,6 +175,8 @@ export interface ClasificacionXml {
   actual: { candidato: { score: number; puntos: number } | null } | null;
   /** Pieza principal leída en la descripción (`headOf`). */
   cabeza?: string;
+  /** Clave que la persona confirmó; manda si fue para esta misma descripción (`por: 'texto'`). */
+  confirmada?: { clave: string; por: 'texto' | 'palabras' };
   /** Producto conocido que nombra la descripción, si está en productos-conocidos.ts. */
   producto?: ProductoReconocido;
   /** El catálogo no tiene clave propia para el artículo. */

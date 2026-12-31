@@ -7,14 +7,9 @@
  */
 import { consejoGeneral, fraseGeneral } from '../classify/general.ts';
 import { fold } from '../classify/normalize.ts';
-import { compararClaves, esHija, seContradicen } from './comparar-claves.ts';
+import { CANDIDATAS_COMPARADAS, esHija, juzgarClave, seContradicen, UMBRAL_SUGERIDA } from './comparar-claves.ts';
 import type { CatalogosXml, ClasificacionXml, DocumentoCartaPorte, Hallazgo, MercanciaXml } from './tipos.ts';
 import { decimales, numero, redondear3, vacio } from './util.ts';
-
-/** Posible mala clasificación: la sugerida tiene al menos este porcentaje… */
-export const UMBRAL_SUGERIDA = 75;
-/** …y supera a la actual por al menos estos puntos del motor (o la actual no aparece entre las candidatas). */
-export const VENTAJA_MINIMA = 8;
 
 /** Palabras que indican que un artículo sí es explosivo (regla BOOM del original). */
 const EXPLOSIVO = /(explosiv|cartucho|detonador|mecha|polvora|bengala|pirotec|municion)/;
@@ -338,17 +333,21 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
       });
     }
 
-    // La clave actual frente a la sugerida (umbrales del original: ≥ 75 % y ≥ 8 puntos).
-    // Si la clave no existe, la sugerida ya va en «clave-no-existe».
-    const segunda = clasificacion?.top[1];
-    // «Rondana plana» o «Rondanas»: la duda es solo de detalle, así que cuentan juntas.
-    const detalle = !!sugerida && !!segunda && segunda.code !== bt && (esHija(sugerida.code, segunda.code) || esHija(segunda.code, sugerida.code));
-    // Si no se sabe qué es, o la sugerida es solo la más cercana, no hay con qué decir que la actual está mal.
-    if (fila && clasificacion && !general && !aproximada && sugerida && sugerida.code !== bt && sugerida.score + (detalle ? segunda.score : 0) >= UMBRAL_SUGERIDA) {
+    // La clave actual frente a la sugerida. Si la clave no existe, la sugerida ya va en «clave-no-existe».
+    if (fila && clasificacion && sugerida && sugerida.code !== bt) {
       const actual = clasificacion.actual?.candidato ?? null;
-      const relacion = compararClaves({ descripcion: m.descripcion ?? '', pieza: clasificacion.cabeza ?? '', actual: fila, candidatas: clasificacion.top }, VENTAJA_MINIMA);
+      const confirmada = clasificacion.confirmada?.por === 'texto' && clasificacion.confirmada.clave === sugerida.code;
+      const { veredicto, confianza } = juzgarClave({
+        descripcion: m.descripcion ?? '',
+        pieza: clasificacion.cabeza ?? '',
+        actual: fila,
+        puntosActual: actual?.puntos ?? null,
+        top: clasificacion.top,
+        confirmada: confirmada ? sugerida.code : null,
+        sinJuicio: !!general || !!aproximada,
+      });
       const peligrosa = sugerida.mp !== '0' ? ` (esa clave pide declarar material peligroso: ${sugerida.mp === '1' ? 'siempre "Sí"' : '"Sí" o "No"'})` : '';
-      if (relacion === 'mas-especifica') {
+      if (veredicto === 'mas-especifica') {
         h({
           regla: 'clave-mas-especifica',
           severidad: 'info',
@@ -357,15 +356,25 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
           detalle: `${bt} · ${fila.desc} es la general de su clase. Para «${m.descripcion ?? ''}» también existe ${sugerida.code} · ${sugerida.desc}.`,
           correccion: `No tienes que cambiarla. Si quieres ser más preciso, usa ${sugerida.code}${peligrosa}.`,
         });
-      } else if (relacion === 'distinta' && (!actual || sugerida.puntos - actual.puntos >= VENTAJA_MINIMA)) {
+      } else if (veredicto === 'equivocada' && confirmada) {
+        h({
+          regla: 'mala-clasificacion',
+          severidad: 'advertencia',
+          donde: donde('BienesTransp'),
+          titulo: `Posible clave equivocada: ${bt}`,
+          detalle: `Para «${m.descripcion ?? ''}» confirmaste la clave ${sugerida.code} · ${sugerida.desc}.`,
+          correccion: `Cambia la clave a ${sugerida.code}${peligrosa}, o quita la confirmación si ya no es correcta.`,
+        });
+      } else if (veredicto === 'equivocada') {
+        const segunda = clasificacion.top[1];
         h({
           regla: 'mala-clasificacion',
           severidad: 'advertencia',
           donde: donde('BienesTransp'),
           titulo: `Posible clave equivocada: ${bt}`,
           detalle:
-            `${producto ? `${producto.que} ` : ''}Para «${m.descripcion ?? ''}» la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} % de compatibilidad${sugerida.score < UMBRAL_SUGERIDA && segunda ? `; con ${segunda.code} · ${segunda.desc}, ${sugerida.score + segunda.score} %` : ''})` +
-            (actual ? `; la actual da ${actual.score} %.` : '; la actual ni siquiera aparece entre las 5 mejores candidatas.'),
+            `${producto ? `${producto.que} ` : ''}Para «${m.descripcion ?? ''}» la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} % de compatibilidad${sugerida.score < UMBRAL_SUGERIDA && segunda ? `; con ${segunda.code} · ${segunda.desc}, ${confianza} %` : ''})` +
+            (actual ? `; la actual da ${actual.score} %.` : `; la actual ni siquiera aparece entre las ${CANDIDATAS_COMPARADAS} mejores candidatas.`),
           correccion: `Si «${sugerida.desc}» describe mejor la mercancía, cambia la clave a ${sugerida.code}${peligrosa}.`,
         });
       }
