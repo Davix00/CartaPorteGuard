@@ -1,5 +1,6 @@
 /** Estados de la pestaña sin resultado: inicio, espera del catálogo, sin coincidencias y errores. */
 import { Button, Callout, Card, EmptyState, Icon, Spinner } from '../../ui/index.ts';
+import { YaSeLaClave, type Oferta } from '../aportar/index.ts';
 import { BotonReportar } from '../reportar/index.ts';
 import { PRUEBA_CON } from './textos.ts';
 
@@ -52,11 +53,13 @@ export interface SinResultadosProps {
   motivo: 'sin-palabras' | 'sin-coincidencias';
   /** `true` mientras se escribe: aviso discreto, sin consejos completos. */
   compacto: boolean;
+  /** Para compartir la clave si la persona ya la sabe. */
+  oferta?: Oferta | null;
   onProbar(texto: string): void;
 }
 
 /** Sin coincidencias: qué pasó y cómo escribirlo mejor. */
-export function SinResultados({ texto, motivo, compacto, onProbar }: SinResultadosProps) {
+export function SinResultados({ texto, motivo, compacto, oferta, onProbar }: SinResultadosProps) {
   if (compacto) {
     return (
       <Card as="section" padding="sm" aria-label="Sin coincidencias todavía">
@@ -100,9 +103,12 @@ export function SinResultados({ texto, motivo, compacto, onProbar }: SinResultad
                 </Button>
               ))}
             </div>
-            <BotonReportar datos={{ tipo: 'clasificacion', descripcion: texto }} variant="secondary">
-              Reportar que no se clasifica
-            </BotonReportar>
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              <BotonReportar datos={{ tipo: 'clasificacion', descripcion: texto }} variant="secondary">
+                Reportar que no se clasifica
+              </BotonReportar>
+              {oferta ? <YaSeLaClave oferta={oferta} /> : null}
+            </div>
           </div>
         }
       />

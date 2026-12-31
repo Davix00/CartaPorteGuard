@@ -1,6 +1,7 @@
 /**
- * POST /api/reportar: manda por correo, con Resend, el reporte de error que una persona escribió y
- * revisó en la herramienta. No guarda nada. Función de Vercel (Node); ver features/reportar/README.md.
+ * POST /api/reportar: manda por correo, con Resend, lo que una persona revisó y decidió enviar: un reporte
+ * de error o la clave que encontró para un artículo (un aporte). No guarda nada. Función de Vercel (Node);
+ * ver features/reportar/README.md y features/aportar/README.md.
  *
  * Es un solo archivo sin importaciones a propósito: así no depende de cómo Vercel resuelva las rutas
  * `.ts` del resto de la app. Los límites que comparte con el formulario los compara servidor.test.ts.
@@ -64,6 +65,32 @@ async function leerCuerpo(req: Request): Promise<string | null> {
   }
 }
 
+/**
+ * Un aporte son siempre estas siete líneas, en este orden: así se pueden juntar varios correos y leerlos con
+ * `npm run aportes`. Lo arma features/aportar/aporte.ts. Si la clave existe lo dice el catálogo, que aquí no está.
+ */
+const APORTE = new RegExp(
+  [
+    '^Aporte de clave: formato 1',
+    'Descripción: (?<descripcion>.{3,300})',
+    'Clave elegida: [0-9]{8}',
+    'Clave que sugería: (?:[0-9]{8}|ninguna)',
+    'Motivo: (?:no reconocido|muy general|aproximada|dudosa)',
+    'Versión del motor: [^\\s].{0,99}',
+    'Versión de los catálogos: [^\\s].{0,299}$',
+  ].join('\n'),
+  'u',
+);
+const esAporte = (texto: string) => /^aporte de clave\b/i.test(texto);
+
+function aporteValido(texto: string): boolean {
+  const descripcion = APORTE.exec(texto)?.groups?.['descripcion'];
+  if (!descripcion || /^\s|\s$|[\p{Cc}\p{Cf}]/u.test(descripcion)) return false;
+  // Ni vacía ni con puros signos o puros datos quitados.
+  const util = descripcion.replaceAll('[dato quitado]', '');
+  return /\p{L}/u.test(util) && (util.match(/[\p{L}\p{N}]/gu)?.length ?? 0) >= 3;
+}
+
 /** El texto del reporte, limpio, o `null` si la petición no viene del formulario. */
 function leerReporte(cuerpo: string): string | null {
   let d: unknown;
@@ -77,18 +104,21 @@ function leerReporte(cuerpo: string): string | null {
   if (sitio !== '' || typeof ms !== 'number' || !(ms >= MINIMO_MS) || typeof texto !== 'string' || texto.length > MAXIMO_TEXTO) return null;
   // Sin caracteres de control, salvo saltos de línea y tabuladores.
   const limpio = texto.replace(/\r\n?/g, '\n').replace(/[^\P{Cc}\n\t]/gu, '').trim();
-  return limpio.length < MINIMO_TEXTO ? null : limpio;
+  if (limpio.length < MINIMO_TEXTO || (esAporte(limpio) && !aporteValido(limpio))) return null;
+  return limpio;
 }
 
 /** Asunto en una línea y corto. Sale del propio texto, para que nada viaje sin que la persona lo vea. */
 function asunto(texto: string): string {
   const linea = (nombre: string) => new RegExp(`^${nombre}: ([^\n]+)$`, 'm').exec(texto)?.[1];
   const tipo = linea('Reporte') ?? '';
-  const [corto, detalle] = tipo.startsWith('No clasifica')
-    ? ['No clasifica', linea('Descripción')]
-    : tipo.startsWith('Catálogo')
-      ? ['Catálogo', linea('Clave o valor')]
-      : ['Otro', linea('Comentario')];
+  const [corto, detalle] = esAporte(texto)
+    ? ['Aporte', `${linea('Clave elegida')} · ${linea('Descripción')}`]
+    : tipo.startsWith('No clasifica')
+      ? ['No clasifica', linea('Descripción')]
+      : tipo.startsWith('Catálogo')
+        ? ['Catálogo', linea('Clave o valor')]
+        : ['Otro', linea('Comentario')];
   const limpio = (detalle ?? 'sin detalle').replace(/[\p{C}\p{Z}\s]+/gu, ' ').trim();
   const letras = [...limpio];
   return `[CartaPorteGuard] ${corto}: ${letras.length > 60 ? `${letras.slice(0, 59).join('').trimEnd()}…` : limpio}`;

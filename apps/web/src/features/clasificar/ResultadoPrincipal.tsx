@@ -1,4 +1,5 @@
 import { confianza, mpInfo, type Candidato, type ConfirmacionExacta, type ProductoReconocido } from '@ccp/engine';
+import type { ReactNode } from 'react';
 import { Badge, Button, Callout, Card, CopyButton } from '../../ui/index.ts';
 import { esIdentica, ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, lineaConfirmacion, presentar } from '../confirmaciones/presentacion.ts';
 import { BotonReportar, type Datos } from '../reportar/index.ts';
@@ -29,6 +30,8 @@ export interface ResultadoPrincipalProps {
   confirmadaIgnorada?: ConfirmacionExacta | undefined;
   /** Guardando o quitando una confirmación. */
   guardando: boolean;
+  /** Invitación a compartir la clave que acabas de confirmar, si la herramienta no estaba segura. */
+  invitacion?: ReactNode;
   onVolverSugerida(): void;
   /** Elegir una de las claves empatadas. */
   onElegir(clave: string): void;
@@ -56,6 +59,7 @@ export function ResultadoPrincipal({
   correcciones,
   confirmadaIgnorada,
   guardando,
+  invitacion,
   onVolverSugerida,
   onElegir,
   onCopiar,
@@ -198,6 +202,7 @@ export function ResultadoPrincipal({
             ? 'Al confirmarla queda guardada también para esta descripción, solo en este navegador.'
             : 'Al confirmarla se guarda solo en este navegador y la próxima vez irá primero.'}
       </p>
+      {identica ? invitacion : null}
       {/* Con confianza baja el botón ya está en el aviso; una clave que confirmaste no se reporta. */}
       {baja || identica ? null : (
         <BotonReportar datos={reporte} className="mt-2 -ml-3 text-ink-muted">

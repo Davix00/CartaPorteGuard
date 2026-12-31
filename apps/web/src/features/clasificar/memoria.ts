@@ -5,6 +5,7 @@
  * No usa almacenamiento: se pierde al recargar (el historial sí persiste).
  */
 import type { RespuestaPeligroso } from './atributos.ts';
+import type { Oferta } from '../aportar/index.ts';
 import type { MaterialPeligroso } from '../../worker/index.ts';
 import type { Embalaje } from './peligrosos.ts';
 
@@ -23,6 +24,8 @@ export interface MemoriaClasificar {
   eleccion: { texto: string; clave: string } | null;
   peligroso: SeleccionPeligroso | null;
   desgloseAbierto: boolean;
+  /** Clave recién confirmada que la herramienta no supo dar: se invita a compartirla. */
+  oferta: Oferta | null;
 }
 
-export const memoria: MemoriaClasificar = { texto: '', eleccion: null, peligroso: null, desgloseAbierto: false };
+export const memoria: MemoriaClasificar = { texto: '', eleccion: null, peligroso: null, desgloseAbierto: false, oferta: null };

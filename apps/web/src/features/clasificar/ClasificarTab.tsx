@@ -15,6 +15,7 @@ import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { aparecer, Button, Callout, useToast } from '../../ui/index.ts';
 import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
+import { DialogoAportar, Invitacion, ofertaDe, sesionAporte, type Oferta } from '../aportar/index.ts';
 import { BotonConfirmaciones, PanelConfirmaciones, recortar } from '../confirmaciones/index.ts';
 import { presentar } from '../confirmaciones/presentacion.ts';
 import { Buscador } from './Buscador.tsx';
@@ -56,6 +57,7 @@ export function ClasificarTab() {
   const [eleccion, setEleccion] = useState<Eleccion>(() => memoria.eleccion);
   const [selPeligroso, setSelPeligroso] = useState<SeleccionPeligroso | null>(() => memoria.peligroso);
   const [desgloseAbierto, setDesgloseAbierto] = useState(() => memoria.desgloseAbierto);
+  const [oferta, setOferta] = useState<Oferta | null>(() => memoria.oferta);
   const { resultado, pendiente, error, clasificar, clasificarSiCambio, elegirUso, quitarUso, limpiar } = useClasificacion();
   const { historial, registrar, borrar } = useHistorial();
   const temporizador = useRef<number | undefined>(undefined);
@@ -63,8 +65,8 @@ export function ClasificarTab() {
 
   // Recordar el estado al cambiar de pantalla (el shell desmonta esta).
   useEffect(() => {
-    Object.assign(memoria, { texto, eleccion, peligroso: selPeligroso, desgloseAbierto } satisfies MemoriaClasificar);
-  }, [texto, eleccion, selPeligroso, desgloseAbierto]);
+    Object.assign(memoria, { texto, eleccion, peligroso: selPeligroso, desgloseAbierto, oferta } satisfies MemoriaClasificar);
+  }, [texto, eleccion, selPeligroso, desgloseAbierto, oferta]);
 
   // Clasificar mientras escribe. Al montar (texto restaurado) va sin espera.
   useEffect(() => {
@@ -120,10 +122,19 @@ export function ClasificarTab() {
     }
   };
 
+  /**
+   * Confirma la clave y, si la herramienta no estaba segura, invita a compartirla. El motivo se toma antes
+   * de guardar: con la confirmación la descripción ya no sale general ni aproximada.
+   */
+  const confirmarEInvitar = async (res: Clasificacion, clave: string, mensaje: string): Promise<void> => {
+    const nueva = oferta && mismaBusqueda(oferta.texto, res.texto) ? { ...oferta, clave } : ofertaDe(res.texto, res.uso?.antes ?? res.r, clave);
+    if (await fijarConfirmacion(res.texto, clave, mensaje)) setOferta(nueva);
+  };
+
   const confirmarClave = (c: Candidato) => {
     if (!resultado) return;
     guardarEnHistorial(resultado, c);
-    void fijarConfirmacion(resultado.texto, c.code, `Confirmaste ${c.code} para «${recortar(resultado.texto, 40)}». La próxima vez irá primero.`);
+    void confirmarEInvitar(resultado, c.code, `Confirmaste ${c.code} para «${recortar(resultado.texto, 40)}». La próxima vez irá primero.`);
   };
 
   const quitarConfirmacion = (descripcion: string, clave: string) => {
@@ -207,11 +218,17 @@ export function ClasificarTab() {
     setEleccion({ texto: resultado.texto, clave });
     guardarEnHistorial(resultado, resultado.r.list.find((c) => c.code === clave));
     // «Usar esta» también la confirma: la próxima vez esta descripción la tendrá primero.
-    const guardada = fijarConfirmacion(resultado.texto, clave, `Usaste ${clave} y quedó confirmada para «${recortar(resultado.texto, 40)}».`);
+    const guardada = confirmarEInvitar(resultado, clave, `Usaste ${clave} y quedó confirmada para «${recortar(resultado.texto, 40)}».`);
     // Llevar la vista y el foco al resultado principal, que ahora es la clave elegida.
     if (resultado.r.general) void guardada.then(irAlNuevoResultado);
     else window.requestAnimationFrame(irAlResultado);
   };
+
+  // Con la clave confirmada a la vista; al declinar o enviar, la invitación desaparece sola.
+  const compartir = oferta && resultado && principal?.code === oferta.clave && mismaBusqueda(oferta.texto, resultado.texto) ? oferta : null;
+  // Donde no hay una clave que confirmar, por si la persona ya la sabe.
+  const sinClave = resultado && r ? ofertaDe(resultado.texto, r, '') : null;
+  const alCerrarAporte = () => enfocar(document.getElementById(ID_TITULO_RESULTADO) ? ID_TITULO_RESULTADO : ID_CAMPO);
 
   /* ---------- Qué se muestra ---------- */
 
@@ -232,7 +249,7 @@ export function ClasificarTab() {
   } else if (resultado && r?.general && !(resultado.origen === 'vivo' && r.general.nivel === 'nada' && !/\s/.test(resultado.texto))) {
     vista = {
       clave: 'general',
-      nodo: <DescripcionMuyGeneral texto={resultado.texto} general={r.general} producto={r.producto} onUso={usar} onElegir={elegirAlternativa} onProbar={(t) => elegirTexto(t)} />,
+      nodo: <DescripcionMuyGeneral texto={resultado.texto} general={r.general} producto={r.producto} oferta={sinClave} onUso={usar} onElegir={elegirAlternativa} onProbar={(t) => elegirTexto(t)} />,
     };
     anuncio = `Descripción demasiado general. ${fraseGeneral(r.general)}`;
   } else if (resultado && r && !r.general && principal && sugerida && peligroso) {
@@ -243,6 +260,7 @@ export function ClasificarTab() {
     const prefijo = deTi?.clase === 'identica' ? 'Clave confirmada por ti. ' : deTi ? 'Clave parecida a una que confirmaste. ' : '';
     const empate = principal === sugerida && deTi?.clase !== 'identica' ? empatadas(r.list).length : 0;
     anuncio = prefijo + resumenParaLector(principal, conf.nivel, otras.length) + (empate ? ` ${empate + 1} claves empatadas: elige tú.` : '');
+    if (compartir && deTi?.clase === 'identica' && !sesionAporte.yaDecidida(compartir.texto)) anuncio += ' Más abajo puedes compartirla para mejorar la herramienta.';
     vista = {
       clave: 'resultado',
       nodo: (
@@ -268,6 +286,7 @@ export function ClasificarTab() {
               correcciones={correccionesLegibles(r, resultado.texto)}
               confirmadaIgnorada={r.confirmadaIgnorada}
               guardando={guardando}
+              invitacion={compartir ? <Invitacion oferta={compartir} onRechazar={alCerrarAporte} /> : null}
               onVolverSugerida={() => setEleccion(null)}
               onElegir={elegirAlternativa}
               onCopiar={() => guardarEnHistorial(resultado, principal)}
@@ -290,7 +309,7 @@ export function ClasificarTab() {
     const compacto = resultado.origen === 'vivo';
     vista = {
       clave: compacto ? 'sin-resultados-vivo' : 'sin-resultados',
-      nodo: <SinResultados texto={resultado.texto} motivo={motivoSinResultados(r)} compacto={compacto} onProbar={(t) => elegirTexto(t)} />,
+      nodo: <SinResultados texto={resultado.texto} motivo={motivoSinResultados(r)} compacto={compacto} oferta={sinClave} onProbar={(t) => elegirTexto(t)} />,
     };
     anuncio = `Sin coincidencias para ${resultado.texto}.`;
   } else if (carga.estado === 'error' && texto.trim()) {
@@ -329,6 +348,7 @@ export function ClasificarTab() {
       </div>
 
       <PanelConfirmaciones />
+      <DialogoAportar onCerrado={alCerrarAporte} />
     </div>
   );
 }
