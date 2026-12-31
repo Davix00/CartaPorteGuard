@@ -2,6 +2,7 @@
 import { consejoGeneral, fraseGeneral, GUIA_DESCRIPCION, EJEMPLO_DE_OTRO, PLANTILLA_DESCRIPCION, type DescripcionGeneral, type ProductoReconocido, type UsoPosible } from '@ccp/engine';
 import type { ReactNode } from 'react';
 import { Badge, Button, Callout, Card, Icon } from '../../ui/index.ts';
+import { YaSeLaClave, type Oferta } from '../aportar/index.ts';
 import { BotonReportar } from '../reportar/index.ts';
 import { etiquetaUsar, ID_TITULO_RESULTADO, USAR_ESTA } from './textos.ts';
 
@@ -51,6 +52,8 @@ export interface DescripcionMuyGeneralProps {
   texto: string;
   general: DescripcionGeneral;
   producto?: ProductoReconocido | undefined;
+  /** Para compartir la clave si la persona ya la sabe. */
+  oferta?: Oferta | null;
   /** Volver a clasificar solo con las claves de ese uso. */
   onUso(u: UsoPosible): void;
   /** Usar (y confirmar) una clave. */
@@ -60,7 +63,7 @@ export interface DescripcionMuyGeneralProps {
 }
 
 /** El texto no alcanza para dar una clave: qué se entendió, qué puede ser y cómo escribirlo. */
-export function DescripcionMuyGeneral({ texto, general, producto, onUso, onElegir, onProbar }: DescripcionMuyGeneralProps) {
+export function DescripcionMuyGeneral({ texto, general, producto, oferta, onUso, onElegir, onProbar }: DescripcionMuyGeneralProps) {
   const { ejemplo, usos } = general;
   return (
     <Card as="section" aria-labelledby={ID_TITULO_RESULTADO}>
@@ -124,9 +127,12 @@ export function DescripcionMuyGeneral({ texto, general, producto, onUso, onElegi
         </Bloque>
       ) : null}
 
-      <BotonReportar datos={{ tipo: 'clasificacion', descripcion: texto }} className="mt-4 -ml-3 text-ink-muted">
-        Está bien escrito: reportarlo
-      </BotonReportar>
+      <div className="mt-4 -ml-3 flex flex-wrap gap-x-2">
+        {oferta ? <YaSeLaClave oferta={oferta} className="text-ink-muted" /> : null}
+        <BotonReportar datos={{ tipo: 'clasificacion', descripcion: texto }} className="text-ink-muted">
+          Está bien escrito: reportarlo
+        </BotonReportar>
+      </div>
     </Card>
   );
 }

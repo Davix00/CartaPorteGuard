@@ -1,6 +1,7 @@
 /** La función /api/reportar y el cliente que la llama, con un Resend de mentira: aquí nada sale a la red. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type Funcion from '../../../api/reportar.ts';
+import { componer as componerAporte, MOTIVOS, type Motivo } from '../aportar/aporte.ts';
 import { entregaHttp, MINIMO_MS } from './entrega.ts';
 import { componer, errorTexto, MAXIMO, VACIO } from './reporte.ts';
 
@@ -89,6 +90,53 @@ describe('un reporte bueno', () => {
     const [a, b, c] = resend.mock.calls.map(([, i]) => (i.headers as Record<string, string>)['Idempotency-Key']);
     expect(a).toBe(b);
     expect(c).not.toBe(a);
+  });
+});
+
+describe('un aporte', () => {
+  const APORTE = componerAporte('ZORBITRAN DE PRUEBA', '40151500', { sugerida: '', motivo: 'no-reconocido' }, V);
+
+  it('llega tal cual, con su asunto', async () => {
+    expect((await pedir({ datos: { texto: APORTE } })).status).toBe(200);
+    expect(correo()).toMatchObject({ to: [PARA], subject: '[CartaPorteGuard] Aporte: 40151500 · ZORBITRAN DE PRUEBA', text: APORTE });
+  });
+
+  it.each(Object.keys(MOTIVOS) as Motivo[])('acepta el motivo %s y la descripción más larga', async (motivo) => {
+    const texto = componerAporte('Ñ'.repeat(300), '40151500', { sugerida: '25171708', motivo }, V);
+    expect((await pedir({ datos: { texto } })).status).toBe(200);
+  });
+
+  it.each<[string, string, string]>([
+    ['descripción vacía', 'ZORBITRAN DE PRUEBA', ''],
+    ['descripción con puros espacios', 'ZORBITRAN DE PRUEBA', '      '],
+    ['descripción con espacios raros', 'ZORBITRAN DE PRUEBA', '\u00a0\u2003\u00a0\u3000'],
+    ['descripción con puros invisibles', 'ZORBITRAN DE PRUEBA', '\u200b\u200b\u200b\u200b'],
+    ['descripción con puros signos', 'ZORBITRAN DE PRUEBA', '.....'],
+    ['descripción con puros datos quitados', 'ZORBITRAN DE PRUEBA', '[dato quitado] [dato quitado]'],
+    ['descripción muy larga', 'ZORBITRAN DE PRUEBA', 'Ñ'.repeat(301)],
+    ['descripción en dos renglones', 'ZORBITRAN DE PRUEBA', 'ZORBITRAN\nDE PRUEBA'],
+    ['clave vacía', '40151500', ''],
+    ['clave con puros espacios', '40151500', '        '],
+    ['clave de 7 dígitos', '40151500', '4015150'],
+    ['clave de 9 dígitos', '40151500', '401515000'],
+    ['clave con letras', '40151500', '4015150O'],
+    ['clave con dígitos de otro alfabeto', '40151500', '٤٠١٥١٥٠٠'],
+    ['sugerida inventada', 'ninguna', 'no sé'],
+    ['motivo desconocido', 'no reconocido', 'porque sí'],
+    ['otro formato', 'formato 1', 'formato 2'],
+    ['un renglón de más', 'Versión del motor', 'Comentario: hola\nVersión del motor'],
+    ['otro encabezado parecido', 'Aporte de clave', 'APORTE DE CLAVE'],
+    ['sin la versión de los catálogos', `Versión de los catálogos: ${V.catalogos}`, ''],
+  ])('no acepta: %s', async (_, de, a) => {
+    expect(APORTE).toContain(de);
+    const r = await pedir({ datos: { texto: APORTE.replace(de, a) } });
+    expect([r.status, await r.json()]).toEqual([400, { error: 'datos' }]);
+    expect(resend).not.toHaveBeenCalled();
+  });
+
+  it('comparte el límite por hora con los reportes', async () => {
+    for (let i = 0; i < 5; i++) await pedir({ datos: { texto: i % 2 ? APORTE : TEXTO } });
+    expect((await pedir({ datos: { texto: APORTE } })).status).toBe(429);
   });
 });
 
