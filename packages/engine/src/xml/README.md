@@ -24,6 +24,7 @@ síncrono (útil en pruebas y en Node).
 | `parser.ts` | Usa `DOMParser` si existe; si no, un parser XML estricto propio (espacios de nombres, entidades, CDATA, rechaza DOCTYPE con subconjunto interno). |
 | `leer.ts` | Convierte el árbol en `DocumentoCartaPorte`. Ubica el complemento por espacio de nombres. |
 | `reglas-mercancias.ts` | Totales y reglas por mercancía. |
+| `comparar-claves.ts` | Relación entre la clave del XML y la sugerida (general, específica, sinónima, distinta). |
 | `reglas-autotransporte.ts` | Permiso, vehículo, remolques, seguros y operador. |
 | `datos-vehiculo.ts` | Grúas, permisos y peso creíble por configuración. Lo usa también la pestaña Vehículo. |
 | `validar.ts` | Orquesta reglas, ordena hallazgos y calcula el resumen. |
@@ -67,8 +68,23 @@ Fuentes: `CartaPorte31.xsd`, `Matriz_Errores_CCP_V31.xls` e
 | `onu-sobra-probable`, `onu-info` | Adv. / Nota | Sistema original |
 | `peso-falta`, `peso-cero`, `peso-decimales` (> 3) | Error | XSD (`minInclusive 0.001`) |
 | `peso-relleno` (= 1 kg) | Adv. | Sistema original |
-| `mala-clasificacion` (sugerida ≥ 75 % y ≥ 8 `puntos` del motor sobre la actual) | Adv. | Sistema original |
-| `misma-pieza` (misma pieza con claves distintas) | Adv. | Sistema original |
+| `mala-clasificacion` (sugerida ≥ 75 % y ≥ 8 `puntos` del motor sobre la actual, y las dos claves son cosas distintas; ver abajo) | Adv. | Sistema original |
+| `clave-mas-especifica` (la actual es la general de la clase, `XXXXXX00`, y la sugerida una hija) | Nota | — |
+| `misma-pieza` (misma pieza con claves que se contradicen) | Adv. | Sistema original |
+
+#### Cuándo una clave distinta no es una clave equivocada
+
+`comparar-claves.ts` compara la clave del XML con la sugerida. No hay aviso si:
+
+- la sugerida es la general de la clase de la actual (25171707 → 25171700), o esa
+  general queda a menos de 8 puntos de la sugerida;
+- la actual es la del sistema del vehículo y el texto nombra ese sistema antes que
+  otro («Manguera para cámara de freno» con 25171700);
+- el SAT describe lo mismo con las dos (winche y cabrestante; `data/equivalentes.ts`);
+- el texto trae completo el nombre de la clave actual y es la pieza que se leyó.
+
+`misma-pieza` usa la misma comparación: una pieza con la clave general y otra con
+la específica no se contradicen.
 
 ### Vehículo y remolques
 

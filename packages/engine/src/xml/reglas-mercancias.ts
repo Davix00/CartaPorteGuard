@@ -6,6 +6,7 @@
  * NumTotalMercancias (CP154) y PesoBrutoTotal (CP149).
  */
 import { fold } from '../classify/normalize.ts';
+import { compararClaves, esHija, seContradicen } from './comparar-claves.ts';
 import type { CatalogosXml, ClasificacionXml, DocumentoCartaPorte, Hallazgo, MercanciaXml } from './tipos.ts';
 import { decimales, numero, redondear3, vacio } from './util.ts';
 
@@ -18,6 +19,13 @@ export const VENTAJA_MINIMA = 8;
 const EXPLOSIVO = /(explosiv|cartucho|detonador|mecha|polvora|bengala|pirotec|municion)/;
 
 const MERC = 'Mercancias/Mercancia';
+
+/** ¿Alguna de estas mercancías lleva una clave que se contradice con la de otra? Una clave que no existe siempre choca. */
+function chocan(ms: readonly MercanciaXml[], cat: CatalogosXml): boolean {
+  const vistas = new Map(ms.map((m) => [`${m.bienesTransp?.trim()} ${m.descripcion}`, { descripcion: m.descripcion ?? '', clave: cat.claves[m.bienesTransp?.trim() ?? ''], code: m.bienesTransp?.trim() }]));
+  const xs = [...vistas.values()];
+  return xs.some((a, i) => xs.slice(i + 1).some((b) => a.code !== b.code && (!a.clave || !b.clave || seContradicen({ descripcion: a.descripcion, clave: a.clave }, { descripcion: b.descripcion, clave: b.clave }))));
+}
 
 export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, clasif: readonly (ClasificacionXml | undefined)[] | undefined): Hallazgo[] {
   const out: Hallazgo[] = [];
@@ -298,20 +306,34 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
       }
     }
 
-    // Posible mala clasificación (umbrales del original: ≥ 75 % y ≥ 8 puntos).
+    // La clave actual frente a la sugerida (umbrales del original: ≥ 75 % y ≥ 8 puntos).
     // Si la clave no existe, la sugerida ya va en «clave-no-existe».
-    if (fila && sugerida && sugerida.code !== bt && sugerida.score >= UMBRAL_SUGERIDA) {
-      const actual = clasificacion?.actual?.candidato ?? null;
-      if (!actual || sugerida.puntos - actual.puntos >= VENTAJA_MINIMA) {
+    const segunda = clasificacion?.top[1];
+    // «Rondana plana» o «Rondanas»: la duda es solo de detalle, así que cuentan juntas.
+    const detalle = !!sugerida && !!segunda && segunda.code !== bt && (esHija(sugerida.code, segunda.code) || esHija(segunda.code, sugerida.code));
+    if (fila && clasificacion && sugerida && sugerida.code !== bt && sugerida.score + (detalle ? segunda.score : 0) >= UMBRAL_SUGERIDA) {
+      const actual = clasificacion.actual?.candidato ?? null;
+      const relacion = compararClaves({ descripcion: m.descripcion ?? '', pieza: clasificacion.cabeza ?? '', actual: fila, candidatas: clasificacion.top }, VENTAJA_MINIMA);
+      const peligrosa = sugerida.mp !== '0' ? ` (esa clave pide declarar material peligroso: ${sugerida.mp === '1' ? 'siempre "Sí"' : '"Sí" o "No"'})` : '';
+      if (relacion === 'mas-especifica') {
+        h({
+          regla: 'clave-mas-especifica',
+          severidad: 'info',
+          donde: donde('BienesTransp'),
+          titulo: `La clave ${bt} es válida; hay una más específica`,
+          detalle: `${bt} · ${fila.desc} es la general de su clase. Para «${m.descripcion ?? ''}» también existe ${sugerida.code} · ${sugerida.desc}.`,
+          correccion: `No tienes que cambiarla. Si quieres ser más preciso, usa ${sugerida.code}${peligrosa}.`,
+        });
+      } else if (relacion === 'distinta' && (!actual || sugerida.puntos - actual.puntos >= VENTAJA_MINIMA)) {
         h({
           regla: 'mala-clasificacion',
           severidad: 'advertencia',
           donde: donde('BienesTransp'),
           titulo: `Posible clave equivocada: ${bt}`,
           detalle:
-            `Para «${m.descripcion ?? ''}» la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} % de compatibilidad)` +
+            `Para «${m.descripcion ?? ''}» la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} % de compatibilidad${sugerida.score < UMBRAL_SUGERIDA && segunda ? `; con ${segunda.code} · ${segunda.desc}, ${sugerida.score + segunda.score} %` : ''})` +
             (actual ? `; la actual da ${actual.score} %.` : '; la actual ni siquiera aparece entre las 5 mejores candidatas.'),
-          correccion: `Si «${sugerida.desc}» describe mejor la mercancía, cambia la clave a ${sugerida.code}${sugerida.mp !== '0' ? ` (esa clave pide declarar material peligroso: ${sugerida.mp === '1' ? 'siempre "Sí"' : '"Sí" o "No"'})` : ''}.`,
+          correccion: `Si «${sugerida.desc}» describe mejor la mercancía, cambia la clave a ${sugerida.code}${peligrosa}.`,
         });
       }
     }
@@ -329,7 +351,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
     }
     for (const [k, ms] of grupos) {
       const claves = [...new Set(ms.map((m) => (m.bienesTransp as string).trim()))];
-      if (claves.length < 2) continue;
+      if (claves.length < 2 || !chocan(ms, cat)) continue;
       const [pieza, sugerida] = k.split(' → ');
       for (const m of ms) {
         h({
@@ -338,7 +360,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
           donde: { nodo: MERC, renglon: m.renglon, atributo: 'BienesTransp' },
           titulo: `La misma pieza («${pieza}») va con claves distintas`,
           detalle: `En este XML aparece con las claves ${claves.join(', ')} (mercancías ${ms.map((x) => x.renglon).join(', ')}).`,
-          correccion: `Usa la misma clave en todas; la sugerida es ${sugerida}.`,
+          correccion: claves.some((c) => esHija(c, sugerida as string)) ? 'Usa la misma clave en todas.' : `Usa la misma clave en todas; la sugerida es ${sugerida}.`,
         });
       }
     }
