@@ -23,3 +23,9 @@ export const MIN_LETRAS_VIVO = 3;
 
 /** Pausa (ms) después de la última tecla antes de clasificar. */
 export const ESPERA_VIVO_MS = 350;
+
+/** Texto del botón que elige otra clave. */
+export const USAR_ESTA = 'Usar esta';
+
+/** Su nombre accesible: empieza con el texto visible, para que también funcione al dictarlo por voz (WCAG 2.5.3). */
+export const etiquetaUsar = (clave: string, desc: string): string => `${USAR_ESTA} clave: ${clave}, ${desc}. También la confirma para esta descripción`;

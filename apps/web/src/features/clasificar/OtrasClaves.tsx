@@ -2,6 +2,7 @@ import { confianza, mpInfo, type Candidato } from '@ccp/engine';
 import { AnimatePresence, motion } from 'motion/react';
 import { Badge, Button, Card, CardHeader, CopyButton, cn, transicionSuave } from '../../ui/index.ts';
 import { ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, presentar } from '../confirmaciones/presentacion.ts';
+import { etiquetaUsar, USAR_ESTA } from './textos.ts';
 
 export interface OtrasClavesProps {
   /** Candidatas que no son la principal, en orden del motor. */
@@ -74,8 +75,8 @@ export function OtrasClaves({ claves, sugerida, onElegir, onCopiar }: OtrasClave
                     <span onClick={() => onCopiar(c)}>
                       <CopyButton text={c.code} label={`Copiar clave ${c.code}`} iconOnly toastMessage={`Clave ${c.code} copiada`} />
                     </span>
-                    <Button size="sm" onClick={() => onElegir(c.code)} aria-label={`Usar la clave ${c.code}, ${c.desc}, y confirmarla para esta descripción`}>
-                      Usar esta
+                    <Button size="sm" onClick={() => onElegir(c.code)} aria-label={etiquetaUsar(c.code, c.desc)}>
+                      {USAR_ESTA}
                     </Button>
                   </div>
                 </motion.li>
