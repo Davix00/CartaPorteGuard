@@ -1,5 +1,5 @@
 {
-  "version": "65c2bf64c2",
+  "version": "bc60f03ad5",
   "fuente": "CatalogosCartaPorte31.xls",
   "catalogo": {
     "version": "1.0",
@@ -16,7 +16,7 @@
   "bytes": {
     "catalogo.json": 3057089,
     "peligrosos.json": 143784,
-    "diccionario.json": 35399,
+    "diccionario.json": 35441,
     "autotransporte.json": 11900,
     "mercancias.json": 40898
   }
