@@ -149,7 +149,11 @@ export function SinClave({ motivo }: { motivo: keyof typeof SIN_CLAVE }) {
             <a href={FUENTES.preguntas.url} target="_blank" rel="noreferrer" className={ENLACE}>
               pregunta frecuente 58
             </a>
-            , que también cubre motocarros. Ambos citan la RMF 2024: confirma con tu contador que siga igual.
+            , que también cubre motocarros. Ambos citan la RMF 2024, y las reglas de Carta Porte de la{' '}
+            <a href={FUENTES.rmf.url} target="_blank" rel="noreferrer" className={ENLACE}>
+              RMF 2027
+            </a>{' '}
+            no mencionan motos ni bicicletas: confirma con tu contador que siga igual.
           </p>
         </>
       ) : motivo === 'pasajeros' ? (
@@ -209,7 +213,11 @@ export function Notas() {
     <div className="space-y-2 text-sm text-ink-muted">
       <p>
         <strong className="font-semibold text-ink">Quizá no necesites el complemento</strong> si no pasas por tramo federal (regla 2.7.7.2.1) o si usas hasta un C2 y recorres
-        hasta 30 km de tramo federal (regla 2.7.7.2.8 de la RMF 2026). Hay excepciones, como comercio exterior, medicamentos e hidrocarburos.
+        hasta 30 km de tramo federal (regla 2.7.7.2.8). Las dos son de la{' '}
+        <a href={FUENTES.rmf.url} target="_blank" rel="noreferrer" className={ENLACE}>
+          RMF 2027
+        </a>{' '}
+        y dicen lo mismo que en 2026. Hay excepciones, como comercio exterior, medicamentos e hidrocarburos.
       </p>
       <p>Esta herramienta orienta; no sustituye a tu contador ni a tu gestor de permisos.</p>
     </div>

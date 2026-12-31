@@ -1,4 +1,7 @@
-/** Documentos del SAT que respaldan lo que dicen las páginas. Son los de la versión 3.1 (vigente desde el 17/07/2024). */
+/**
+ * Documentos que respaldan lo que dicen las páginas. Los del SAT son de la versión 3.1 (vigente desde el 17/07/2024).
+ * La RMF cambia cada año: al publicarse otra, compara la sección 2.7.7 antes de cambiar la cita.
+ */
 const BASE = 'http://omawww.sat.gob.mx/tramitesyservicios/Paginas';
 
 export const FUENTES = {
@@ -21,6 +24,10 @@ export const FUENTES = {
   catalogos: {
     titulo: 'SAT, Catálogos del complemento Carta Porte 3.1 (Excel)',
     url: `${BASE}/documentos/CatalogosCartaPorte31.xls`,
+  },
+  rmf: {
+    titulo: 'SAT, Resolución Miscelánea Fiscal para 2027, sección 2.7.7 (DOF, 29 de diciembre de 2026)',
+    url: 'https://www.dof.gob.mx/nota_detalle.php?codigo=5809324&fecha=29/12/2026',
   },
   portal: {
     titulo: 'SAT, página del complemento Carta Porte',
