@@ -22,6 +22,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present",
     "data": "npm run data -w @ccp/engine",
     "revisar:xml": "node packages/engine/scripts/revisar-xml.ts",
+    "aportes": "node packages/engine/scripts/aportes.ts",
     "banco": "node packages/engine/scripts/banco.ts",
     "banco:empaques": "node packages/engine/scripts/empaques.ts",
     "banco:avisos": "node packages/engine/scripts/avisos.ts",
