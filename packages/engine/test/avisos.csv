@@ -1,0 +1,218 @@
+descripcion;clave_actual;esperado;ramo;caso
+TAMBOR DE FRENO 16.5 X 7;25171903;equivocada;camion;tambor-como-rin
+TAMBOR FRENO TRASERO P/TRACTO;25171903;equivocada;camion;tambor-como-rin
+CAJA C/2 TANBORES DE FRENO;25171903;equivocada;camion;tambor-como-rin
+BOLSA DE AIRE SUSPENSION TRASERA;25172003;equivocada;camion;bolsa-como-amortiguador
+BOLSA DE AIRE P/SUSPENSION REMOLQUE;25172003;equivocada;camion;bolsa-como-amortiguador
+RONDANA PLANA 1/2 GALVANIZADA;25171700;equivocada;camion;rondana-como-freno
+RONDANA DE PRESION 3/8;25171700;equivocada;camion;rondana-como-freno
+AMORTIGUADOR DELANTERO CAMION;25172504;equivocada;camion;amortiguador-como-llanta
+FILTRO DE ACEITE MOTOR DIESEL;26111703;equivocada;camion;filtro-como-bateria
+FILTRO DE AIRE PRIMARIO TRACTO;25171702;equivocada;camion;filtro-aire-como-freno
+BALATA TRASERA 4707 REMACHADA;25172503;equivocada;camion;balata-como-llanta
+JGO BALATAS P/FRENO DE TAMBOR;25172503;equivocada;camion;balata-como-llanta
+LLANTA 11R22.5 PARA TRACTOCAMION;25171507;equivocada;camion;llanta-como-otra
+LLANTAS 295/80R22.5 CAMION;25174004;equivocada;camion;llanta-como-otra
+RADIADOR DE ALUMINIO P/TRACTOCAMION;25172503;equivocada;camion;radiador-como-llanta
+BATERIA 12V 31 PLACAS CAMION;25172906;equivocada;camion;bateria-como-luz
+ACUMULADOR P/CAMION 1000 CCA;25172906;equivocada;camion;bateria-como-luz
+FARO DELANTERO DERECHO TRACTO;25171702;equivocada;camion;faro-como-freno
+ESPEJO RETROVISOR LADO CHOFER;25172503;equivocada;camion;espejo-como-llanta
+BUJIA DE ENCENDIDO MOTOR GASOLINA;25172003;equivocada;camion;bujia-como-amortiguador
+RIN DE ALUMINIO 22.5 X 8.25;25172503;equivocada;camion;rin-como-llanta
+TORNILLO HEXAGONAL 1/2 X 3;25172003;equivocada;camion;tornillo-como-amortiguador
+TUERCA HEXAGONAL 5/8;25171702;equivocada;camion;tuerca-como-freno
+MOFLE P/TRACTOCAMION;25172503;equivocada;camion;mofle-como-llanta
+ASIENTO DE AIRE P/OPERADOR;25172503;equivocada;camion;asiento-como-llanta
+ALTERNADOR 160 AMP;25171702;equivocada;camion;alternador-como-freno
+MOTOR DE ARRANQUE 12V TRACTO;25172503;equivocada;camion;marcha-como-llanta
+TURBOCARGADOR MOTOR DIESEL;25172906;equivocada;camion;turbo-como-luz
+CIGUEÑAL DE MOTOR DIESEL;25171702;equivocada;camion;ciguenal-como-freno
+PISTON P/MOTOR DIESEL CON ANILLOS;25172503;equivocada;camion;piston-como-llanta
+VOLANTE DE DIRECCION TRACTO;25172503;equivocada;camion;volante-como-llanta
+LIMPIAPARABRISAS 22 PULG;25172503;equivocada;camion;limpiador-como-llanta
+CINTURON DE SEGURIDAD P/CABINA;25171702;equivocada;camion;cinturon-como-freno
+DIFERENCIAL TRASERO 40000 LBS;25172503;equivocada;camion;diferencial-como-llanta
+VALVULA SOLENOIDE 12V;25172503;equivocada;camion;solenoide-como-llanta
+TAPON DE RADIADOR 16 LBS;25172503;equivocada;camion;tapon-radiador
+TAPON P/RADIADOR DE TRACTO;25172503;equivocada;camion;tapon-radiador
+PERNO REY DE DIRECCION EJE DELANTERO;25172503;equivocada;camion;perno-direccion
+JUEGO DE PERNOS REY P/EJE DELANTERO;25172503;equivocada;camion;perno-direccion
+TAMBOR DE FRENO 16.5 X 8 5/8;25171700;especifica;camion;tambor-general
+TAMBOR FRENO DELANTERO CAMION;25171700;especifica;camion;tambor-general
+BALERO CONICO P/MAZA;31171500;especifica;camion;balero-general
+BALERO CONICO 594A;31171500;especifica;camion;balero-general
+FARO DELANTERO IZQUIERDO;25172900;especifica;camion;faro-general
+AMORTIGUADOR TRASERO P/TRACTO;25172000;especifica;camion;amortiguador-general
+FILTRO DE ACEITE P/MOTOR;40161500;especifica;camion;filtro-aceite-general
+FILTRO DE COMBUSTIBLE DIESEL;40161500;especifica;camion;filtro-combustible-general
+FILTRO DE AIRE P/CAMION;40161500;especifica;camion;filtro-aire-general
+RADIADOR P/TRACTOCAMION;25174000;especifica;camion;radiador-general
+CAMARA DE FRENO TIPO 30/30;25171700;nada,especifica;camion;camara-freno-general
+CAMARA DE FRENO 24/30 LARGA;25171700;nada,especifica;camion;camara-freno-general
+LLANTA 11R24.5 PARA CAMION PESADO;25172500;especifica;camion;llanta-general
+BATERIA PARA CAMION 12V;26111700;especifica;camion;bateria-general
+VOLANTE DE DIRECCION FORRADO;25174200;especifica;camion;volante-general
+PISTON DE MOTOR DIESEL;26101700;especifica;camion;piston-general
+TURBOCARGADOR P/MOTOR;26101700;especifica;camion;turbo-general
+CIGUEÑAL MOTOR 15 L;26101700;especifica;camion;ciguenal-general
+BUJIA DE ENCENDIDO;26101700;especifica;camion;bujia-general
+VALVULA SOLENOIDE;40141600;especifica;camion;solenoide-general
+RONDANA PLANA 5/16;31161800;especifica;camion;rondana-general
+TUERCA HEXAGONAL GRADO 8;31161700;especifica;camion;tuerca-general
+TORNILLO ALLEN 3/8;31161500;especifica;camion;allen-general
+CINTURON DE SEGURIDAD 3 PUNTOS;25172100;especifica;camion;cinturon-general
+DISCO DE CLUTCH 15.5;26112000;especifica;camion;clutch-general
+AJUSTADOR DE FRENO 28 ESTRIAS;25171707;nada;camion;ajustador
+AJUSTADOR AUTOMATICO DE FRENO;25171707;nada;camion;ajustador
+MATRACA DE FRENO 10 ESTRIAS;25171700;nada,especifica;camion;ajustador
+REMACHE DE COBRE P/BALATA;31162211;nada;camion;remache
+CAJA C/100 REMACHES P/BALATA;31162211;nada;camion;remache
+MANGUERA DE AIRE 3/8;40142002;nada;camion;manguera-aire
+MANGUERA P/AIRE COMPRIMIDO 1/2;40142002;nada;camion;manguera-aire
+CAMARA DE FRENO TIPO 30;25171717;nada;camion;camara-freno
+CAMARA DE FRENO DOBLE T3030;25171717;nada;camion;camara-freno
+MANGUERA PARA CAMARA DE FRENO;25171700;nada,especifica;camion;manguera-freno
+MANG. P/CAMARA DE FRENO 24 PULG;25171700;nada,especifica;camion;manguera-freno
+MANGUERA DE FRENO 1/2 X 24;25171700;nada,especifica;camion;manguera-freno
+TUERCA P/ROTOCHAMBER DE FRENO;25171700;nada,especifica;camion;sistema-freno
+CONEXION P/LINEA DE FRENO DE AIRE;25171700;nada,especifica;camion;sistema-freno
+VALVULA RELEVADORA DE FRENO;25171700;nada,especifica;camion;sistema-freno
+TORNILLO P/MUELLE DE SUSPENSION;25172000;nada,especifica;camion;sistema-suspension
+BUJE P/SUSPENSION DE AIRE;25172000;nada,especifica;camion;sistema-suspension
+TUERCA DE RUEDA IZQUIERDA;25171900;nada,especifica;camion;sistema-rueda
+BALERO P/MAZA DE RUEDA;25171900;nada,especifica;camion;sistema-rueda
+RETEN DE RUEDA TRASERA;25171900;nada,especifica;camion;sistema-rueda
+MANGUERA DE RADIADOR SUPERIOR;25174000;nada,especifica;camion;sistema-enfriamiento
+ABRAZADERA P/MOFLE 5 PULG;25173700;nada,especifica;camion;sistema-escape
+CODO DE ESCAPE 5 PULG 90 GRADOS;25173700;nada,especifica;camion;sistema-escape
+JUNTA DE CABEZA DE MOTOR;26101700;nada,especifica;camion;sistema-motor
+MANGUERA P/DIRECCION HIDRAULICA;25174200;nada,especifica;camion;sistema-direccion
+FOCO P/FARO DELANTERO H4;25172900;nada,especifica;camion;sistema-luces
+ARNES P/LUCES TRASERAS REMOLQUE;25172900;nada,especifica;camion;sistema-luces
+WINCHE PARA CARGA 2 PULG;24101608;nada;camion;winche
+CABRESTANTE PARA CARGA PLATAFORMA;24101608;nada;camion;winche
+CABRESTANTE P/PLATAFORMA;24101651;nada;camion;winche
+MALACATE ELECTRICO 12V;24101651;nada;camion;winche
+TAMBOR DE FRENO 16.5 X 7 FUNDIDO;25171714;nada;camion;tambor-correcto
+AMORTIGUADOR P/CABINA;25172003;nada;camion;amortiguador-correcto
+AMORTIGUADOR TRASERO P/CAMION;25172011;nada;camion;amortiguador-correcto
+LLANTA 11R22.5;25172503;nada;camion;llanta-correcta
+LLANTA NUEVA 11R22.5 16 CAPAS;25172503;nada;camion;llanta-correcta
+FILTRO D ACEITE;40161504;nada;camion;filtro-correcto
+FLTRO DE ACEITE MOTOR;40161504;nada;camion;filtro-correcto
+FILTRO DE DIESEL SECUNDARIO;40161513;nada;camion;filtro-correcto
+RADIADOR CAMION;25174002;nada;camion;radiador-correcto
+RONDANA DE PRESION 1/2;31161801;nada;camion;rondana-correcta
+TORNILLO GRADO 8 1/2 X 4;31161500;nada,especifica;camion;tornillo-correcto
+ACEITE P/MOTOR 15W40 CUBETA 19 L;15121501;nada;camion;aceite-correcto
+CUBETA DE ACEITE MOTOR DIESEL 15W-40;15121501;nada;camion;aceite-correcto
+BATERIA P/CAMION 31 PLACAS;26111703;nada;camion;bateria-correcta
+FARO DE NIEBLA;25172907;nada;camion;faro-correcto
+TAPON DE RADIADOR;25174003;nada;camion;tapon-radiador-correcto
+TAPON RADIADOR 13 LBS KENWORTH;25174003;nada;camion;tapon-radiador-correcto
+PERNO REY DE QUINTA RUEDA 2 PULG;25181708;nada;camion;perno-quinta
+PERNO REY P/SEMIRREMOLQUE SAE 2 PULG;25181708;nada;camion;perno-quinta
+KING PIN 2" P/CAJA SECA;25181708;nada;camion;perno-quinta
+PERNO REY DE DIRECCION;25173804;nada;camion;perno-direccion-correcto
+CODO 3/8 X 1/4 NPT;40172800;nada,especifica;camion;codo-rosca
+CODO ROSCADO 90 GRADOS 1/2;40172800;nada,especifica;camion;codo-rosca
+CONEXION RECTA 3/8 X 1/4;40174900;nada,especifica;camion;conexion-rosca
+MANGUERA P/INFLADOR AUTOMATICO DE LLANTAS;25191737;nada;camion;manguera-inflador
+MANGUERA DE INFLADOR AUTOMATICO REMOLQUE;40142002;nada;camion;manguera-inflador
+BARRIL P/CONEXION 3/8;40183100;nada,especifica;camion;barril-conexion
+BARRIL DE CONEXION DE LATON 1/4;40183100;nada,especifica;camion;barril-conexion
+UREA ADBLUE PORRON 20 L;12352123;nada;camion;adblue
+ADBLUE UREA TOTE 1000 L;12352123;nada;camion;adblue
+UREA AUTOMOTRIZ A GRANEL;25173700;nada;camion;adblue
+DEF UREA PARA MOTOR DIESEL;25173700;nada;camion;adblue
+FLUIDO DEF 32.5 TAMBOR 208 L;12352123;nada;camion;adblue
+GOMITAS PARA MANITA;25171700;general;camion;gomitas
+GOMITA P/MANITA;31401500;general;camion;gomitas
+GOMAS DE MANITAS ROJA Y AZUL;25171700;general;camion;gomitas
+TROMPUDO CROMADO KENWORTH;25174400;general;camion;desconocida-camion
+CHUNCHE PARA CAJA;25171700;general;camion;desconocida-camion
+PIEZA PARA CAMION;25174800;general;camion;pieza-generica
+REFACCION USADA;25174800;general;camion;pieza-generica
+ACCESORIOS VARIOS P/TRACTO;25174800;general;camion;pieza-generica
+CEMENTO GRIS SACO 50 KG;30151500;equivocada;carga;cemento-como-otro
+CEMENTO GRIS CPC 30R BULTO 50 KG;30151500;equivocada;carga;cemento-como-otro
+REFRIGERADOR 14 PIES;52161505;equivocada;carga;refri-como-tele
+TELEVISION LED 55 PULG;52141501;equivocada;carga;tele-como-refri
+LECHE ENTERA 1 L CAJA C/12;50202301;equivocada;carga;leche-como-agua
+AGUA PURIFICADA 20 L GARRAFON;50131701;equivocada;carga;agua-como-leche
+ARROZ BLANCO COSTAL 25 KG;50131701;equivocada;carga;arroz-como-leche
+AZUCAR ESTANDAR BULTO 50 KG;50131701;equivocada;carga;azucar-como-leche
+PAPEL HIGIENICO 4 ROLLOS;50202301;equivocada;carga;papel-como-agua
+ZAPATOS DE SEGURIDAD PARA HOMBRE;52161505;equivocada;carga;zapato-como-tele
+SILLA DE OFICINA GIRATORIA;52161505;equivocada;carga;silla-como-tele
+COLCHON MATRIMONIAL;52161505;equivocada;carga;colchon-como-tele
+VARILLA CORRUGADA 3/8;50202301;equivocada;carga;varilla-como-agua
+TUBO PVC SANITARIO 4 PULG;50202301;equivocada;carga;tubo-como-agua
+BLOCK DE CONCRETO 15X20X40;50202301;equivocada;carga;block-como-agua
+TABLETA PARACETAMOL 500 MG;50202301;equivocada;carga;medicina-como-agua
+DETERGENTE EN POLVO 1 KG;50202301;equivocada;carga;detergente-como-agua
+CLAVOS 3 PULG CAJA;50131701;equivocada;carga;clavo-como-leche
+COMPUTADORA PORTATIL 15 PULG;50131701;equivocada;carga;lap-como-leche
+PLAYERA DE ALGODON;50131701;equivocada;carga;playera-como-leche
+CUBETA PINTURA VINILICA 19 L;50202301;equivocada;carga;pintura-como-agua
+MADERA DE PINO ASERRADA;50202301;equivocada;carga;madera-como-agua
+TARIMA DE MADERA;50202301;equivocada;carga;tarima-como-agua
+CAJA DE HERRAMIENTAS;50202301;equivocada;carga;caja-herramientas
+CAJA P/HERRAMIENTAS METALICA;50131701;equivocada;carga;caja-herramientas
+CUBETA COMEX VINIMEX;50202301;equivocada;carga;vinimex
+CUBETA 19 L COMEX VINIMEX BLANCO;50202301;equivocada;carga;vinimex
+CAL HIDRATADA BULTO 25 KG;50202301;equivocada;carga;cal-como-agua
+MANZANA ROJA CAJA 18 KG;30111601;equivocada;carga;manzana-como-cemento
+CAFE TOSTADO MOLIDO;30111601;equivocada;carga;cafe-como-cemento
+CERVEZA CLARA CAJA C/24;30111601;equivocada;carga;cerveza-como-cemento
+CEMENTO GRIS PORTLAND;30111600;especifica;carga;cemento-general
+CEMENTO;30111600;especifica;carga;cemento-general
+TORNILLO PARA MADERA 2 PULG;31161500;especifica;carga;tornillo-madera-general
+TORNILLO P/TABLAROCA 1 PULG;31161500;especifica;carga;tornillo-tablaroca-general
+VARILLA DE ACERO INOXIDABLE;30102400;especifica;carga;varilla-general
+LAMINA DE ALUMINIO CAL 20;30102000;especifica;carga;lamina-general
+DESARMADOR PLANO 6 PULG;27111700;especifica;carga;desarmador-general
+CABLE COAXIAL RG6 BOBINA;26121600;especifica;carga;coaxial-general
+PAPEL BOND PARA IMPRESORA;14111500;nada,especifica;carga;papel-general
+COMPRESOR DE AIRE 60 L;40151600;especifica;carga;compresor-general
+TUBO DE COBRE 1/2;40171500;especifica;carga;tubo-cobre-general
+CEMENTO GRIS;30111601;nada;carga;cemento-correcto
+CEMENTO GRIS BULTO 50KG;30111601;nada;carga;cemento-correcto
+SEMENTO GRIS SACO;30111601;nada;carga;cemento-correcto
+REFRIJERADOR 14 PIES;52141501;nada;carga;refri-correcto
+REFRI 11 PIES GRIS;52141501;nada;carga;refri-correcto
+PANTALLA LED 50 PULG;52161505;nada;carga;tele-correcta
+AGUA EMBOTELLADA 600 ML;50202301;nada;carga;agua-correcta
+ARROZ;50221101;nada;carga;arroz-correcto
+VARILLA CORRUGADA 1/2 TRAMO 12M;30102403;nada;carga;varilla-correcta
+SILLA DE PLASTICO;56101504;nada;carga;silla-correcta
+TARIMA DE MADERA 40X48;24112701;nada;carga;tarima-correcta
+CARRETILLA 5 PIES;24101506;nada;carga;carretilla-correcta
+PINTURA VINILICA BLANCA 19 L;31211506;nada;carga;pintura-correcta
+PINTURA VINILICA CUBETA;31211502;nada;carga;pintura-correcta
+DULCES DE GOMITA BOLSA 1 KG;50161813;nada;carga;dulces-correctos
+UREA FERTILIZANTE COSTAL 50 KG;10171601;nada;carga;urea-fertilizante
+UREA GRANULADA 46-0-0;10171601;nada;carga;urea-fertilizante
+TAPON PVC 2 PULG;40173508;nada;carga;tapon-tuberia
+TAPON ROSCADO GALVANIZADO 1/2;40173500;nada,especifica;carga;tapon-tuberia
+CAJA DE HERRAMIENTAS PLASTICA 19;24112401;nada;carga;caja-herramientas-correcta
+CAJA METALICA P/HERRAMIENTA;24112401;nada;carga;caja-herramientas-correcta
+SILICON TRANSPARENTE CARTUCHO;31201600;nada,especifica;carga;silicon
+CINTA CANELA 48X150;31201517;nada;carga;cinta-correcta
+MATERIAL DIVERSO;50202301;general;carga;mercancia-generica
+MERCANCIA GENERAL;30111601;general;carga;mercancia-generica
+PRODUCTOS VARIOS;24112501;general;carga;mercancia-generica
+CAJAS CON MERCANCIA;24112501;general;carga;mercancia-generica
+ARTICULOS P/HOGAR;52141501;general;carga;articulos-hogar
+FLURBOX TRINEL;30111601;general;carga;inventada-a
+ZORBITRAN 3000;52161505;general;carga;inventada-b
+CAJA CON 12 TRUNQUELES;24112501;general;carga;inventada-c
+PLIMFOR DE GUASTEN;50202301;general;carga;inventada-d
+BRONTILES PARA MESA;56101504;general;carga;parcial-mesa
+CUARZINES DE PLASTICO;30102015;general;carga;parcial-plastico
+MISTRELA PARA TUBO;40171500;general;carga;parcial-tubo
+DRUNFO DE ACERO PARA PUERTA;30102004;general;carga;parcial-puerta
+TAPA;25172408;general;carga;palabra-sola
+SOPORTE;25172000;general;carga;palabra-sola
+BASE;30111601;general;carga;palabra-sola
