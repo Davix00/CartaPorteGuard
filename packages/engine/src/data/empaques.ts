@@ -47,7 +47,7 @@ porron: ${PLASTICOS}
 cubeta: ${PLASTICOS}|${METALES}|albanil|limpieza|trapeador|hielo|laboratorio
 tambor: freno|${PLASTICOS}|${METALES}|eje|rueda|maza|masa|lavadora|secadora|imagen|impresora|toner|bateria|carton|fibra|embrague|clutch|lija|remolque|camion|tractor|trailer|torton|zapata|elevador|musica|juguete|guerra|cuero|madera
 tambo: ${PLASTICOS}|${METALES}|basura|fibra|carton
-barril: madera|${PLASTICOS}|${METALES}|roble|encino|polvora
+barril: madera|${PLASTICOS}|${METALES}|roble|encino|polvora|conexion|manguera|laton|bronce
 tote: ${PLASTICOS}
 contenedor: basura|${PLASTICOS}|${METALES}|carga|carton|madera|vidrio|agua|comida|alimento|liquido|granel|maritimo|pies|unicel|residuo|desecho|desperdicio|reciclable|filtro|muestra|hielo
 pipa: fumar|madera|vidrio|cristal|barro|${METALES}|camion|agua residual|brezo|crack

@@ -59,8 +59,10 @@ it('si no se reconoce lo que trae, el porcentaje es bajo', () => {
 });
 
 it('tras el empaque solo hay una marca: no afirma el empaque', () => {
-  for (const t of ['cubeta comex vinimex blanca', 'cuveta comex vinimex', 'tarima chep', 'costal zyqwor']) expect(primera(t)?.score ?? 0, t).toBeLessThanOrEqual(45);
+  for (const t of ['cubeta comex', 'cuveta comex blanca', 'tarima chep', 'costal zyqwor']) expect(primera(t)?.score ?? 0, t).toBeLessThanOrEqual(45);
   for (const t of ['cubeta blanca', 'cubeta de plastico 19 l', 'cubeta plastico truper', 'cubeta grande reforzada', 'tarima rota', 'botella pet 600 ml vacia']) expect(primera(t)?.score ?? 0, t).toBeGreaterThanOrEqual(80);
+  // Vinimex es una pintura: la marca sí dice qué trae.
+  for (const t of ['cubeta comex vinimex blanca', 'cuveta comex vinimex']) expect(primera(t)?.code, t).toBe('31211506');
   expect(primera('cubeta comex pintura vinimex')?.code).toBe('31211500');
 });
 
