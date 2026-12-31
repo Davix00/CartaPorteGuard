@@ -40,7 +40,9 @@ export const esHija = (hija: string, general: string): boolean => esGeneral(gene
  * frenos es correcta aunque exista una de mangueras.
  */
 const SISTEMAS: readonly (readonly [clave: string, palabras: RegExp])[] = [
-  ['25171700', /\b(?:frenos?|balatas?|(?:roto|maxi)? ?chambers?|abs)\b/],
+  ['25171700', /\b(?:frenos?|balatas?|(?:roto|maxi)? ?chambers?|abs|manitas?|glad ?hands?)\b/],
+  // «Líneas de freno»: la manita es la conexión con la que terminan en el remolque.
+  ['25171716', /\b(?:manitas?|glad ?hands?)\b/],
   ['25171900', /\b(?:ruedas?|rin|rines|mazas?)\b/],
   ['25172000', /\b(?:suspension|muelles?|amortiguador(?:es)?|tirantes?)\b/],
   ['25172500', /\b(?:llantas?|neumaticos?)\b/],
@@ -58,9 +60,9 @@ const SISTEMAS: readonly (readonly [clave: string, palabras: RegExp])[] = [
 
 /**
  * Lo que puede ser parte de un sistema: refacciones, tornillería, sellos,
- * mangueras, conexiones y eléctrico. El aceite de motor no es una pieza del motor.
+ * mangueras, conexiones, neumática y eléctrico. El aceite de motor no es una pieza del motor.
  */
-const PIEZA = /^(?:25|26|31(?!2)|39|40|41)/;
+const PIEZA = /^(?:25|26|27(?:12|13)|31(?!2)|39|40|41)/;
 
 /**
  * El texto dice ese sistema y no nombra otro antes: «llanta para eje de tracción»
