@@ -38,7 +38,7 @@ function columnas(presentes: ColumnasPresentes): Columna[] {
       titulo: 'Compatibilidad actual',
       ancho: 13,
       porcentaje: true,
-      valor: (f) => (f.articulo.clave && f.resultado.actual?.enCatalogo && !f.resultado.general ? (f.resultado.actual.candidato?.score ?? 0) : null),
+      valor: (f) => (f.resultado.actual?.enCatalogo ? f.compatActual : null),
     },
     { titulo: 'Clave corregida', ancho: 14, valor: (f) => claveFinal(f) },
     { titulo: 'Sugerida 1', ancho: 11, valor: (f) => sugerida(f, 0)?.code ?? '' },

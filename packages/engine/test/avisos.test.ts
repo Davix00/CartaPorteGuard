@@ -40,6 +40,19 @@ const CASOS: [texto: string, actual: string, aviso: Aviso][] = [
   ['LLANTA PARA EJE DE TRACCION', '25173800', 'equivocada'],
   // El aceite de motor no es una pieza del motor.
   ['ACEITE PARA MOTOR 15W40', '26101700', 'equivocada'],
+  // Se llama igual, pero en un camión es otra cosa.
+  ['RADIADOR PARA TRACTOCAMION', '40101801', 'equivocada'],
+  ['RADIADOR DE MOTOR', '40101801', 'equivocada'],
+  ['RADIADOR PARA OFICINA', '40101801', 'nada'],
+  ['TAMBOR DE FRENO', '60131405', 'equivocada'],
+  ['ESPEJO PARA TRACTOCAMION', '56101504', 'equivocada'],
+  // Los nombres que valen igual en un camión que en otra máquina no se marcan.
+  ['EMBRAGUE PARA TRACTOCAMION', '31163000', 'nada'],
+  ['VALVULA PARA TRACTOCAMION', '40141600', 'nada'],
+  // «Chamber» es la cámara de freno.
+  ['MANGUERA PARA CHAMBER', '25171700', 'nada'],
+  ['MANGUERA PARA ROTOCHAMBER', '25171700', 'nada'],
+  ['MANGUERA PARA MAXI CHAMBER', '25171700', 'nada'],
   // Lo mismo con otro nombre.
   ['WINCHE PARA CARGA', '24101608', 'nada'],
   ['CABRESTANTE PARA CARGA', '24101608', 'nada'],
@@ -54,7 +67,7 @@ describe('avisos de clave en el XML', () => {
     expect(filas.length).toBeGreaterThanOrEqual(150);
     const dio = filas.map((f) => ({ f, d: avisa(f.descripcion, f.clave) }));
     const claros = dio.filter(({ f }) => f.esperado[0] === 'equivocada');
-    expect(claros.filter(({ d }) => d === 'equivocada').length).toBeGreaterThanOrEqual(64);
+    expect(claros.filter(({ d }) => d === 'equivocada').length).toBeGreaterThanOrEqual(74);
     expect(dio.filter(({ f, d }) => f.esperado[0] !== 'equivocada' && d === 'equivocada').length).toBeLessThanOrEqual(3);
   });
 });

@@ -26,7 +26,7 @@ export interface ApiLista {
 }
 
 /** Opciones del original para «Lista completa»: 80 candidatas, top 3 y la clave actual siempre evaluada. */
-export const OPCIONES_LOTE: OpcionesLote = { limite: 80, top: 3, forzarClave: true };
+export const OPCIONES_LOTE: OpcionesLote = { limite: 80, top: 3, forzarClave: true, conCabeza: true };
 
 export type Fase = 'inicio' | 'leyendo' | 'columnas' | 'validando' | 'resultados';
 

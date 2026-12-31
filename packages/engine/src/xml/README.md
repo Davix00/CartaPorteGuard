@@ -83,7 +83,17 @@ Fuentes: `CartaPorte31.xsd`, `Matriz_Errores_CCP_V31.xls` e
 - la actual es la del sistema del vehículo y el texto nombra ese sistema antes que
   otro («Manguera para cámara de freno» con 25171700);
 - el SAT describe lo mismo con las dos (winche y cabrestante; `data/equivalentes.ts`);
-- el texto trae completo el nombre de la clave actual y es la pieza que se leyó.
+- el texto trae completo el nombre de la clave actual y es la pieza que se leyó. No
+  basta si el texto es de un vehículo y la clave es de algo que los vehículos no
+  llevan: «radiador para tractocamión» no es el 40101801 de calefacción, ni un
+  «tambor de freno» un instrumento. Tornillería, baleros, mangueras, válvulas y
+  eléctrico sí valen igual para un camión que para otra máquina.
+
+La decisión completa (umbrales, clave confirmada, qué cuenta como duda) está en
+`juzgarClave`. **Es la única regla**: la usan estas reglas y «Lista completa»
+(`apps/web/src/features/lista/revisar.ts`), también en su descarga a Excel.
+`igual-que-xml.test.ts` pasa todo el banco de avisos por las dos. Una clave que la
+persona confirmó para la misma descripción manda: si el XML trae otra, se avisa.
 
 Tampoco hay `mala-clasificacion` ni `clave-mas-especifica` si la clave sugerida es solo la
 más cercana (`aproximada`) o si la descripción es demasiado general (`general`): no hay
