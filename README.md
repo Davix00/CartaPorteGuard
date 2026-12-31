@@ -24,6 +24,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run build` | Compila la app en `apps/web/dist` |
 | `npm run test` | Pruebas (Vitest): motor, paridad y worker |
 | `npm run lint` | ESLint |
+| `npm run revisar:xml` | Revisa una carpeta de XML privados y da solo conteos (ver «Lotes de XML privados») |
 | `npm run banco` | Mide el motor contra listas con clave esperada (ver «Banco de pruebas») |
 | `npm run banco:empaques` | Mide productos con su empaque, bien escritos y con faltas (`packages/engine/test/productos.txt`) |
 | `npm run banco:generar` | Genera una lista sintética nueva desde el catálogo |
@@ -170,6 +171,16 @@ Las llamadas se pueden hacer desde el primer render: el worker las atiende al te
 - `packages/engine/test/casos-publicos.json`: 77 descripciones genéricas con su resultado esperado (el del motor original, salvo las mejoras anotadas en su `nota`), verificadas en cada `npm run test`.
 - `packages/engine/test/carga-general.test.ts`: carga general, claves hermanas, marcas inventadas, ortografía, inglés, empates y textos sin información.
 - `packages/engine/scripts/linea-base-original.mjs` regenera esas salidas con el motor original.
+
+### Lotes de XML privados
+
+`CCP_XML_PRIVADOS` es la carpeta con los XML, fuera del repo. El comando entra a las subcarpetas, ignora los archivos que empiezan con «._» y pasa cada XML por el mismo revisor que la sección «XML»:
+
+```powershell
+$env:CCP_XML_PRIVADOS = 'D:\ruta\a\los\xml'; npm run revisar:xml
+```
+
+Solo imprime cuántos archivos hay, cuántos salen sin errores, con errores o sin revisar, y cuántas veces sale cada regla, por su identificador (ver [`src/xml`](packages/engine/src/xml/README.md)) y su código del SAT. Nunca imprime nombres, RFC, UUID, placas, descripciones ni rutas, tampoco si algo falla. Sin la variable, se omite.
 
 ### Nombres comunes
 
