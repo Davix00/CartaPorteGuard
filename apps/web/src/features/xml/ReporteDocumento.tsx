@@ -161,7 +161,7 @@ function Contador({ valor, de, etiqueta, tono }: { valor: number; de?: number; e
     <li className={cn('rounded-control border px-3 py-2.5 sm:px-4 sm:py-3', TONO_CONTADOR[tono])}>
       <p className="font-mono text-2xl leading-none font-semibold sm:text-3xl">
         {valor.toLocaleString('es-MX')}
-        {de !== undefined ? <span className="text-base font-normal opacity-80 sm:text-lg"> de {de.toLocaleString('es-MX')}</span> : null}
+        {de !== undefined ? <span className="text-base font-normal sm:text-lg"> de {de.toLocaleString('es-MX')}</span> : null}
       </p>
       <p className="mt-1 text-xs leading-tight font-medium sm:text-sm">{etiqueta}</p>
     </li>
