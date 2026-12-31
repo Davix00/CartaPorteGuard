@@ -7,6 +7,7 @@ import { describe, expect, it } from 'vitest';
 import { ToastProvider } from '../../ui/index.ts';
 import { ServicioCatalogo } from '../../worker/servicio.ts';
 import { AvisoProducto, DescripcionMuyGeneral } from './Conocido.tsx';
+import { otrasClaves } from './textos.ts';
 
 const leer = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../../public/data/${f}`, import.meta.url), 'utf8')) as T;
 const servicio = new ServicioCatalogo(leer<FilaCatalogo[]>('catalogo.json'), leer<EntradaDiccionario[]>('diccionario.json'));
@@ -63,6 +64,15 @@ describe('aviso de producto', () => {
     expect(html).toContain('Por lo que contiene');
     expect(html).toContain('Por su uso');
     expect(html).toContain('25173700');
+  });
+  it('las claves del recuadro no se repiten en «Otras claves posibles»', () => {
+    const r = servicio.classify('ADBLUE PORRON 20 L');
+    const recuadro = r.producto?.claves.map((c) => c.clave) ?? [];
+    expect(recuadro.length).toBeGreaterThan(1);
+    expect(r.list.filter((c) => recuadro.includes(c.code)).length).toBeGreaterThan(1);
+    for (const principal of [recuadro[0], recuadro[1], r.list.at(-1)?.code]) expect(otrasClaves(r, principal ?? '').filter((c) => recuadro.includes(c.code) || c.code === principal)).toEqual([]);
+    const balata = servicio.classify('BALATA');
+    expect(otrasClaves(balata, balata.list[0]?.code ?? '')).toEqual(balata.list.slice(1));
   });
   it('un producto con clave propia solo dice qué es; uno común, nada', () => {
     expect(aviso('AFLOJATODO')).toContain('Qué es');
