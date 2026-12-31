@@ -3,7 +3,7 @@
  * sintéticos de las pruebas del motor; se cargan solo cuando se piden.
  */
 const ARCHIVOS = import.meta.glob<string>(
-  '../../../../../packages/engine/src/xml/__fixtures__/{correcto,cp155-material-peligroso,t3s2-sin-remolque,peso-vehicular-en-kg,vehiculo-datos-invalidos}.xml',
+  '../../../../../packages/engine/src/xml/__fixtures__/{correcto,claves-por-revisar,cp155-material-peligroso,t3s2-sin-remolque,peso-vehicular-en-kg,vehiculo-datos-invalidos}.xml',
   { query: '?raw', import: 'default' },
 );
 
@@ -14,6 +14,7 @@ export interface Ejemplo {
 
 export const EJEMPLOS: readonly Ejemplo[] = [
   { archivo: 'correcto.xml', etiqueta: 'Sin errores' },
+  { archivo: 'claves-por-revisar.xml', etiqueta: 'Claves por revisar' },
   { archivo: 'cp155-material-peligroso.xml', etiqueta: 'Material peligroso (CP155)' },
   { archivo: 't3s2-sin-remolque.xml', etiqueta: 'T3S2 sin remolque' },
   { archivo: 'peso-vehicular-en-kg.xml', etiqueta: 'Peso vehicular en kg' },

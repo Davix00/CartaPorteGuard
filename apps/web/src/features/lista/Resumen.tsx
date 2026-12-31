@@ -28,9 +28,9 @@ export function Resumen({ conteo, total, elegidas, filtro, onFiltro }: ResumenPr
             <span className="text-error tabular-nums">{num(corregir)}</span> de {num(total)} {total === 1 ? 'artículo necesita' : 'artículos necesitan'}{' '}
             corrección
           </>
-        ) : conteo.dudosa ? (
+        ) : conteo.dudosa + conteo.general ? (
           <>
-            Ninguna clave está mal; <span className="text-warn tabular-nums">{num(conteo.dudosa)}</span> conviene revisarlas
+            Ninguna clave está mal; <span className="text-warn tabular-nums">{num(conteo.dudosa + conteo.general)}</span> conviene revisarlas
           </>
         ) : (
           'Todo en orden: ninguna clave necesita corrección'

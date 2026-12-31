@@ -333,7 +333,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
         severidad: 'info',
         donde: donde('BienesTransp'),
         titulo: 'El SAT no tiene una clave propia para este producto',
-        detalle: `«${m.descripcion ?? ''}»: ${producto.que} Claves aproximadas: ${producto.claves.map((c) => `${c.clave}${c.porque ? ` (${c.porque.charAt(0).toLowerCase()}${c.porque.slice(1).replace(/\.$/, '')})` : ''}`).join('; ')}.`,
+        detalle: `«${m.descripcion ?? ''}»: ${producto.que} Claves aproximadas: ${producto.claves.map((c) => `${c.clave} · ${c.desc}${c.porque ? ` (${c.porque.charAt(0).toLowerCase()}${c.porque.slice(1).replace(/\.$/, '')})` : ''}`).join('; ')}.`,
         correccion: suya ? `La clave ${bt} es una de las aproximadas. Confirma que le queda.` : `${bt ? `La clave ${bt} no es una de ellas. ` : ''}Confirma cuál le queda a tu producto.`,
       });
     }

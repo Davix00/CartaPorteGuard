@@ -9,15 +9,16 @@
  * búsquedas confirmadas (Enter, ejemplo, reciente, copiar o elegir clave) para
  * no llenar el historial de palabras a medias.
  */
-import type { Candidato } from '@ccp/engine';
-import { confianza, empatadas } from '@ccp/engine';
+import type { Candidato, UsoPosible } from '@ccp/engine';
+import { confianza, empatadas, fraseGeneral } from '@ccp/engine';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { aparecer, useToast } from '../../ui/index.ts';
+import { aparecer, Button, Callout, useToast } from '../../ui/index.ts';
 import { useCatalogo, useEstadoConfirmaciones } from '../../worker/index.ts';
 import { BotonConfirmaciones, PanelConfirmaciones, recortar } from '../confirmaciones/index.ts';
 import { presentar } from '../confirmaciones/presentacion.ts';
 import { Buscador } from './Buscador.tsx';
+import { DescripcionMuyGeneral } from './Conocido.tsx';
 import { Desglose } from './Desglose.tsx';
 import { contextoLectura, desglosar } from './desglose.ts';
 import { ErrorClasificacion, EsperandoCatalogo, Inicio, SinResultados } from './Estados.tsx';
@@ -30,6 +31,9 @@ import { ResultadoPrincipal } from './ResultadoPrincipal.tsx';
 import { ESPERA_VIVO_MS, ID_CAMPO, ID_TITULO_RESULTADO, MIN_LETRAS_VIVO } from './textos.ts';
 import { useClasificacion, type Clasificacion } from './useClasificacion.ts';
 import { useHistorial } from './useHistorial.ts';
+
+/** Lo que tarda en salir una vista y entrar la siguiente. */
+const CAMBIO_DE_VISTA_MS = 400;
 
 type Eleccion = MemoriaClasificar['eleccion'];
 
@@ -52,7 +56,7 @@ export function ClasificarTab() {
   const [eleccion, setEleccion] = useState<Eleccion>(() => memoria.eleccion);
   const [selPeligroso, setSelPeligroso] = useState<SeleccionPeligroso | null>(() => memoria.peligroso);
   const [desgloseAbierto, setDesgloseAbierto] = useState(() => memoria.desgloseAbierto);
-  const { resultado, pendiente, error, clasificar, clasificarSiCambio, limpiar } = useClasificacion();
+  const { resultado, pendiente, error, clasificar, clasificarSiCambio, elegirUso, quitarUso, limpiar } = useClasificacion();
   const { historial, registrar, borrar } = useHistorial();
   const temporizador = useRef<number | undefined>(undefined);
   const primeraVez = useRef(true);
@@ -128,7 +132,8 @@ export function ClasificarTab() {
   };
 
   const guardarEnHistorial = (res: Clasificacion | null, c: Candidato | undefined) => {
-    if (res && c) registrar({ texto: res.texto, clave: c.code, descripcion: c.desc, compat: c.score });
+    // Una descripción demasiado general no tiene clave que recordar.
+    if (res && c && !(res.r.general && c === res.r.list[0])) registrar({ texto: res.texto, clave: c.code, descripcion: c.desc, compat: c.score });
   };
 
   /** Clasifica ya (sin esperar) y guarda en recientes si hubo resultado. */
@@ -182,18 +187,30 @@ export function ClasificarTab() {
       : { clave: principal.code, peligroso: principal.mp === '1' ? 'si' : 'no', material: null, embalaje: null }
     : null;
 
+  /** Lleva la vista y el foco al título del resultado. */
+  const irAlResultado = () => {
+    const titulo = document.getElementById(ID_TITULO_RESULTADO);
+    titulo?.focus({ preventScroll: true });
+    titulo?.closest('section')?.scrollIntoView({ block: 'start', behavior: reducirMovimiento ? 'auto' : 'smooth' });
+  };
+  /** Igual, cuando la pantalla cambia de «demasiado general» a una clave: espera a que termine el cambio. */
+  const irAlNuevoResultado = () => window.setTimeout(irAlResultado, CAMBIO_DE_VISTA_MS);
+
+  const usar = (u: UsoPosible) => {
+    if (!resultado) return;
+    setEleccion(null);
+    void elegirUso(resultado, u).then(irAlNuevoResultado);
+  };
+
   const elegirAlternativa = (clave: string) => {
     if (!resultado) return;
     setEleccion({ texto: resultado.texto, clave });
     guardarEnHistorial(resultado, resultado.r.list.find((c) => c.code === clave));
     // «Usar esta» también la confirma: la próxima vez esta descripción la tendrá primero.
-    void fijarConfirmacion(resultado.texto, clave, `Usaste ${clave} y quedó confirmada para «${recortar(resultado.texto, 40)}».`);
+    const guardada = fijarConfirmacion(resultado.texto, clave, `Usaste ${clave} y quedó confirmada para «${recortar(resultado.texto, 40)}».`);
     // Llevar la vista y el foco al resultado principal, que ahora es la clave elegida.
-    window.requestAnimationFrame(() => {
-      const titulo = document.getElementById(ID_TITULO_RESULTADO);
-      titulo?.focus({ preventScroll: true });
-      titulo?.closest('section')?.scrollIntoView({ block: 'start', behavior: reducirMovimiento ? 'auto' : 'smooth' });
-    });
+    if (resultado.r.general) void guardada.then(irAlNuevoResultado);
+    else window.requestAnimationFrame(irAlResultado);
   };
 
   /* ---------- Qué se muestra ---------- */
@@ -212,7 +229,13 @@ export function ClasificarTab() {
       nodo: <ErrorClasificacion sinCatalogo={sinCatalogo} texto={error.texto} mensaje={error.mensaje} onReintentar={reintentarTodo} />,
     };
     anuncio = sinCatalogo ? 'Sin el catálogo del SAT no puedo clasificar.' : 'No se pudo clasificar.';
-  } else if (resultado && r && principal && sugerida && peligroso) {
+  } else if (resultado && r?.general && !(resultado.origen === 'vivo' && r.general.nivel === 'nada' && !/\s/.test(resultado.texto))) {
+    vista = {
+      clave: 'general',
+      nodo: <DescripcionMuyGeneral texto={resultado.texto} general={r.general} producto={r.producto} onUso={usar} onElegir={elegirAlternativa} onProbar={(t) => elegirTexto(t)} />,
+    };
+    anuncio = `Descripción demasiado general. ${fraseGeneral(r.general)}`;
+  } else if (resultado && r && !r.general && principal && sugerida && peligroso) {
     const leer = (raices: readonly string[]) => legible(raices, resultado.texto, r.fixes);
     const ctx = contextoLectura(r, leer);
     const conf = confianza(principal.score);
@@ -225,6 +248,14 @@ export function ClasificarTab() {
       nodo: (
         <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.55fr)_minmax(0,1fr)]">
           <div className="min-w-0 space-y-6">
+            {resultado.uso ? (
+              <Callout tone="info" title={`Elegiste «${resultado.uso.nombre}»`}>
+                <p>Estas son solo las claves de ese uso.</p>
+                <Button size="sm" className="mt-2" onClick={quitarUso}>
+                  Elegir otro uso
+                </Button>
+              </Callout>
+            ) : null}
             <ResultadoPrincipal
               texto={resultado.texto}
               candidato={principal}
@@ -232,6 +263,8 @@ export function ClasificarTab() {
               empatadas={empatadas(r.list)}
               pieza={ctx.pieza}
               diccionario={r.dict}
+              producto={r.producto}
+              aproximada={!!r.aproximada}
               correcciones={correccionesLegibles(r, resultado.texto)}
               confirmadaIgnorada={r.confirmadaIgnorada}
               guardando={guardando}

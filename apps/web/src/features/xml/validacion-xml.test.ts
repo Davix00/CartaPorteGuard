@@ -168,6 +168,22 @@ describe('fixtures con errores', () => {
     expect(buscar(v, 'onu-explosivo').detalle).toContain('clase 1.4S');
   });
 
+  it('producto sin clave propia, descripción que no alcanza y clave más específica: notas, no advertencias', () => {
+    const v = validar(fixture('claves-por-revisar.xml'));
+    expect(firmas(v)).toEqual(['mala-clasificacion#5']);
+    expect(firmas(v, true)).toEqual(['producto-sin-clave#1', 'descripcion-general#2', 'descripcion-general#3', 'clave-mas-especifica#4', 'mala-clasificacion#5']);
+    expect(buscar(v, 'producto-sin-clave').detalle).toContain('Solución de urea al 32.5 %');
+    expect(buscar(v, 'descripcion-general').correccion).toContain('empaque de hule para conexión de aire de freno');
+  });
+
+  it('sin clave vigente y sin saber qué es, no propone ninguna', () => {
+    const v = validar(fixture('claves-por-revisar.xml').replace('BienesTransp="24112501"', 'BienesTransp="99999999"').replace('BienesTransp="12352123"', 'BienesTransp="99999998"'));
+    const h = v.hallazgos.filter((x) => x.regla === 'clave-no-existe').map((x) => x.correccion);
+    expect(h[0]).toContain('la más cercana es 12352123');
+    expect(h[1]).toContain('no alcanza para sugerir una');
+    expect(h[1]).not.toMatch(/\d{8}/);
+  });
+
   it('mala clasificación, misma pieza con claves distintas y clave inexistente', () => {
     const v = validar(fixture('mala-clasificacion.xml'));
     expect(firmas(v)).toEqual(['mala-clasificacion#1', 'misma-pieza#1', 'misma-pieza#2', 'misma-pieza#3', 'clave-no-existe#4']);

@@ -18,8 +18,13 @@
  * pieza, o para una parecida, la fila sigue las reglas normales y solo se
  * explica por qué subió la sugerida. Una confirmación con una clave que ya no
  * está en el catálogo se ignora y se avisa.
+ *
+ * Si la descripción no alcanza para saber qué es, la fila queda «Descripción muy
+ * general» con cómo escribirla, y no se juzga la clave. Si el SAT no tiene clave
+ * propia para el producto, tampoco se propone cambiarla: se dice qué es y se
+ * pide confirmar una de las aproximadas.
  */
-import { empatadas, fold, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
+import { consejoGeneral, empatadas, fold, fraseGeneral, type Candidato, type Clave, type DatosPeligrosos } from '@ccp/engine';
 import type { ResultadoLote } from '../../worker/protocol.ts';
 import { esIdentica, presentar } from '../confirmaciones/presentacion.ts';
 import type { Articulo } from './columnas.ts';
@@ -50,7 +55,7 @@ export interface Revision {
   clave: string;
   /** Fila del catálogo de la clave evaluada. */
   enCatalogo: Clave | null;
-  /** Compatibilidad de la clave evaluada (0 si no quedó entre las 80 candidatas); `null` sin clave. */
+  /** Compatibilidad de la clave evaluada (0 si no quedó entre las 80 candidatas); `null` sin clave o con una descripción demasiado general. */
   compat: number | null;
   observaciones: Observacion[];
 }
@@ -91,7 +96,8 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   // Clave confirmada para esta descripción: la que se acaba de confirmar en la lista o la que ya estaba confirmada al validar.
   const confirmada = confirmadaAqui ?? (esIdentica(r.confirmada) && top?.code === r.confirmada.clave ? r.confirmada.clave : null);
   const { enCatalogo: cur, candidato } = clave ? datosClave(r, clave) : { enCatalogo: null, candidato: null };
-  const compat = clave ? (candidato?.score ?? 0) : null;
+  // Si no se sabe qué es el artículo, tampoco qué tanto le queda la clave.
+  const compat = clave && !(r.general && !confirmada) ? (candidato?.score ?? 0) : null;
   const obs: Observacion[] = [];
   const salida = (estado: Estado, etiqueta = ESTADOS[estado].etiqueta): Revision => ({ estado, etiqueta, clave, enCatalogo: cur, compat, observaciones: obs });
 
@@ -157,13 +163,16 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   const pos = clave ? r.top.findIndex((x) => x.code === clave) : -1;
   const esConfirmada = !!confirmada && clave === confirmada;
   const actual = candidato && !r.top.some((c) => c.code === candidato.code) ? [candidato] : [];
-  const empate = confirmada ? [] : empatadas([...r.top, ...actual]);
+  const general = confirmada ? undefined : r.general;
+  const aproximada = !confirmada && !!r.aproximada;
+  const sinJuicio = !!general || aproximada;
+  const empate = confirmada || sinJuicio ? [] : empatadas([...r.top, ...actual]);
   const enEmpate = empate.length > 0 && (pos === 0 || empate.some((c) => c.code === clave));
-  const baja = !confirmada && !enEmpate && !!(clave && cur && top && top.code !== clave && (candidato?.puntos ?? 0) < UMBRAL_COMPATIBLE);
+  const baja = !confirmada && !sinJuicio && !enEmpate && !!(clave && cur && top && top.code !== clave && (candidato?.puntos ?? 0) < UMBRAL_COMPATIBLE);
   const cambiar = confirmada
     ? !!clave && !esConfirmada
-    : !!(clave && top && top.code !== clave && top.score >= UMBRAL_CAMBIO && (pos < 0 || top.puntos - (r.top[pos] as Candidato).puntos >= DIFERENCIA_CAMBIO));
-  const confianzaBaja = !confirmada && (!top || [top, ...empate].reduce((s, c) => s + c.score, 0) < UMBRAL_CONFIANZA);
+    : !sinJuicio && !!(clave && top && top.code !== clave && top.score >= UMBRAL_CAMBIO && (pos < 0 || top.puntos - (r.top[pos] as Candidato).puntos >= DIFERENCIA_CAMBIO));
+  const confianzaBaja = !confirmada && !sinJuicio && (!top || [top, ...empate].reduce((s, c) => s + c.score, 0) < UMBRAL_CONFIANZA);
 
   if (r.confirmadaIgnorada && !confirmadaAqui)
     obs.push({
@@ -186,6 +195,20 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
       obs.push({ tono: 'info', texto: `La sugerida ${top.code} sube porque se parece a una que confirmaste: «${recortar(p.descripcion, 60)}».` });
   }
 
+  if (general) {
+    obs.push({ tono: 'advertencia', texto: `${r.producto ? `${r.producto.que} ` : ''}${fraseGeneral(general)}` });
+    obs.push({ tono: 'info', texto: consejoGeneral(general) });
+    if (general.usos.length) obs.push({ tono: 'info', texto: `Puede ser: ${general.usos.map((u) => u.nombre).join(', ')}. En «Uno por uno» eliges cuál.` });
+  } else if (aproximada) {
+    const claves = r.producto?.claves ?? [];
+    const suya = claves.some((c) => c.clave === clave);
+    if (r.producto) obs.push({ tono: 'info', texto: r.producto.que });
+    obs.push({
+      tono: 'advertencia',
+      texto: `El SAT no tiene una clave propia para este producto. ${suya ? `La clave ${clave} es una de las aproximadas: confirma que le queda.` : 'Las sugeridas son aproximadas: confirma la que le quede.'}`,
+    });
+  } else if (r.producto && !confirmada) obs.push({ tono: 'info', texto: r.producto.que });
+
   if (baja)
     obs.push({
       tono: 'advertencia',
@@ -200,12 +223,12 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
         : 'No encontramos claves parecidas: revisa la descripción o búscalo en «Uno por uno».',
     });
   if (!clave && empate.length && !confianzaBaja) obs.push({ tono: 'advertencia', texto: `${textoEmpate([top as Candidato, ...empate])}: elige tú la que mejor describa el artículo.` });
-  if (!clave && top && !confianzaBaja) {
-    if (!confirmada && !empate.length) obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
+  if (!clave && top && !confianzaBaja && !general) {
+    if (!confirmada && !aproximada && !empate.length) obs.push({ tono: 'info', texto: 'No trae clave: usa la sugerida o elige otra de la lista.' });
     if (top.mp === '1') obs.push({ tono: 'advertencia', texto: 'La clave sugerida es material peligroso: necesitarás la clave ONU y el embalaje.' });
     else if (top.mp === '0,1') obs.push({ tono: 'info', texto: 'Con la clave sugerida declara MaterialPeligroso="No" (o "Sí" con clave ONU y embalaje).' });
   }
-  if (clave && cur && !cambiar && !baja && !confianzaBaja && !esConfirmada) {
+  if (clave && cur && !sinJuicio && !cambiar && !baja && !confianzaBaja && !esConfirmada) {
     if (enEmpate) {
       obs.push({ tono: 'ok', texto: 'La clave actual es de las más probables.' });
       obs.push({ tono: 'info', texto: `${textoEmpate([top as Candidato, ...empate])}: comprueba que la tuya sea la que mejor describe el artículo.` });
@@ -221,7 +244,8 @@ export function revisar(a: Articulo, r: ResultadoLote, peligrosos: CatalogoPelig
   if (cambiar) return salida('incorrecta');
   if (faltaMp || errorMp) return salida('peligroso', faltaMp ? 'Falta material peligroso' : 'Material peligroso con error');
   if (esConfirmada) return salida('confirmada');
-  if (clave && (baja || confianzaBaja)) return salida('dudosa');
+  if (general) return salida('general');
+  if (clave && (baja || confianzaBaja || aproximada)) return salida('dudosa');
   if (!clave) return salida('sin-clave');
   return salida('correcta');
 }

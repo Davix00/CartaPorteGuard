@@ -2,7 +2,7 @@
  * Estado de la clasificación: pide al worker y descarta respuestas viejas
  * (si la persona sigue escribiendo, solo cuenta la última petición).
  */
-import type { Resultado } from '@ccp/engine';
+import type { Resultado, UsoPosible } from '@ccp/engine';
 import { useCallback, useRef, useState } from 'react';
 import { useCatalogo } from '../../worker/index.ts';
 import { mismaBusqueda } from './historial.ts';
@@ -17,6 +17,8 @@ export interface Clasificacion {
   texto: string;
   origen: Origen;
   r: Resultado;
+  /** Uso que eligió la persona cuando la descripción era demasiado general, y el resultado de antes. */
+  uso?: { nombre: string; antes: Resultado };
 }
 
 interface Estado {
@@ -68,11 +70,31 @@ export function useClasificacion() {
     [clasificar],
   );
 
+  /** Vuelve a clasificar el mismo texto, solo con las claves del uso elegido. */
+  const elegirUso = useCallback(
+    async (previo: Clasificacion, u: UsoPosible): Promise<void> => {
+      const id = ++turno.current;
+      try {
+        const r = await api.classify(previo.texto, { limite: LIMITE_CANDIDATAS, forzar: u.claves.map((c) => c.code), uso: u.nombre });
+        if (id === turno.current) setEstado({ resultado: { ...previo, r, uso: { nombre: u.nombre, antes: previo.r } }, pendiente: null, error: null });
+      } catch (e) {
+        if (id === turno.current) setEstado({ resultado: null, pendiente: null, error: { texto: previo.texto, mensaje: e instanceof Error ? e.message : 'Error desconocido' } });
+      }
+    },
+    [api],
+  );
+
+  /** Regresa a los usos posibles. */
+  const quitarUso = useCallback(() => {
+    turno.current++;
+    setEstado((e) => (e.resultado?.uso ? { resultado: { texto: e.resultado.texto, origen: e.resultado.origen, r: e.resultado.uso.antes }, pendiente: null, error: null } : e));
+  }, []);
+
   const limpiar = useCallback(() => {
     turno.current++;
     ultimoPedido.current = '';
     setEstado(VACIO);
   }, []);
 
-  return { ...estado, clasificar, clasificarSiCambio, limpiar };
+  return { ...estado, clasificar, clasificarSiCambio, elegirUso, quitarUso, limpiar };
 }

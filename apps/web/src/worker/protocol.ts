@@ -3,7 +3,7 @@
  * La UI no usa estos tipos directamente: usa `CatalogoApi` (cliente.ts) o el
  * hook `useCatalogo()`.
  */
-import type { Candidato, Clave, ConfirmacionExacta, DatosAutotransporte, DatosMercancias, DatosPeligrosos, Resultado, VersionHoja } from '@ccp/engine';
+import type { Candidato, Clave, ConfirmacionExacta, DatosAutotransporte, DatosMercancias, DatosPeligrosos, DescripcionGeneral, ProductoReconocido, Resultado, VersionHoja } from '@ccp/engine';
 import type { FilaInvalida } from '../features/confirmaciones/formato.ts';
 
 /* ---------- Tipos de la API ---------- */
@@ -29,6 +29,8 @@ export interface OpcionesClasificar {
   limite?: number;
   /** Clave(s) que siempre se evalúan (p. ej. la clave actual del artículo). */
   forzar?: string | string[];
+  /** Uso que eligió la persona entre `general.usos`: solo salen claves de esa familia. */
+  uso?: string;
 }
 
 /** Artículo de un lote. */
@@ -77,6 +79,12 @@ export interface ResultadoLote {
   confirmada?: ConfirmacionExacta;
   /** Confirmaste una clave para esta descripción, pero ya no está en el catálogo: se ignoró. */
   confirmadaIgnorada?: ConfirmacionExacta;
+  /** Producto conocido que nombra la descripción: qué es y sus claves. */
+  producto?: ProductoReconocido;
+  /** El SAT no tiene clave propia para el artículo: la sugerida es la más cercana. */
+  aproximada?: true;
+  /** La descripción no alcanza para saber qué es. Si ninguna palabra lo dice (`nada`), `top` va vacío. */
+  general?: DescripcionGeneral;
 }
 
 /* ---------- Confirmaciones ---------- */

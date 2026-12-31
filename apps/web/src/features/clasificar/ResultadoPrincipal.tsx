@@ -1,7 +1,8 @@
-import { confianza, mpInfo, type Candidato, type ConfirmacionExacta } from '@ccp/engine';
+import { confianza, mpInfo, type Candidato, type ConfirmacionExacta, type ProductoReconocido } from '@ccp/engine';
 import { Badge, Button, Callout, Card, CopyButton } from '../../ui/index.ts';
 import { esIdentica, ETIQUETA_IDENTICA, ETIQUETA_PARECIDA, lineaConfirmacion, presentar } from '../confirmaciones/presentacion.ts';
 import { BotonReportar, type Datos } from '../reportar/index.ts';
+import { AvisoProducto } from './Conocido.tsx';
 import { Medidor } from './Medidor.tsx';
 import { etiquetaUsar, ID_TITULO_RESULTADO, USAR_ESTA } from './textos.ts';
 
@@ -18,6 +19,10 @@ export interface ResultadoPrincipalProps {
   pieza: string;
   /** `true` si la reconoció el diccionario de refacciones. */
   diccionario: boolean;
+  /** Producto de la tabla de nombres comerciales, si el texto nombra uno. */
+  producto?: ProductoReconocido | undefined;
+  /** El SAT no tiene clave propia: la sugerida es la más cercana. */
+  aproximada?: boolean;
   /** Correcciones de ortografía legibles: [escrita, corregida]. */
   correcciones: readonly (readonly [string, string])[];
   /** Confirmaste una clave para esta descripción (o una que se lee igual), pero ya no está en el catálogo (se ignoró). */
@@ -46,6 +51,8 @@ export function ResultadoPrincipal({
   empatadas,
   pieza,
   diccionario,
+  producto,
+  aproximada = false,
   correcciones,
   confirmadaIgnorada,
   guardando,
@@ -63,9 +70,9 @@ export function ResultadoPrincipal({
   const identica = p?.clase === 'identica' ? p : null;
   const otra = p && p.clase !== 'identica' ? p : null;
   // Lo que confirmaste para esta descripción no compite: sin avisos de empate ni de compatibilidad baja.
-  const empate = !elegida && !identica ? empatadas : [];
+  const empate = !elegida && !identica && !aproximada ? empatadas : [];
   const primeras = empate.slice(0, MAX_EMPATADAS);
-  const baja = c.score < 60 && !identica && !empate.length;
+  const baja = c.score < 60 && !identica && !empate.length && !aproximada;
   // La herramienta dio la sugerida; si la persona ya eligió otra, esa es la que esperaba.
   const reporte: Partial<Datos> = { tipo: 'clasificacion', descripcion: texto, dada: sugerida.code, ...(elegida ? { esperada: c.code } : {}) };
 
@@ -74,7 +81,7 @@ export function ResultadoPrincipal({
       <div className="grid gap-x-6 gap-y-4 sm:grid-cols-[minmax(0,1fr)_auto]">
         <div className="min-w-0">
           <h2 id={ID_TITULO_RESULTADO} tabIndex={-1} className="text-sm font-medium text-ink-muted outline-none">
-            {identica ? 'Clave que confirmaste' : elegida ? 'Clave que elegiste' : 'Clave sugerida'}
+            {identica ? 'Clave que confirmaste' : elegida ? 'Clave que elegiste' : aproximada ? 'Clave aproximada' : 'Clave sugerida'}
           </h2>
           <p className="mt-1 font-mono text-4xl leading-none font-semibold tracking-wide text-ink sm:text-[2.75rem]">{c.code}</p>
           <p className="mt-2 text-lg leading-snug text-ink">{c.desc}</p>
@@ -121,6 +128,7 @@ export function ResultadoPrincipal({
             </Button>
           </Callout>
         ) : null}
+        {identica ? null : <AvisoProducto producto={producto} aproximada={aproximada} enUso={c.code} onElegir={onElegir} />}
         {correcciones.length ? (
           <Callout tone="info" title={correcciones.length === 1 ? 'Corregí la ortografía' : 'Corregí la ortografía de algunas palabras'}>
             {correcciones.map(([a, b], i) => (

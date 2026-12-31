@@ -126,7 +126,9 @@ export interface Resultado {
 }
 
 /** Lo que se muestra de un producto conocido. */
-export type ProductoReconocido = Pick<ProductoConocido, 'id' | 'que' | 'tipo' | 'claves' | 'fuente'>;
+export interface ProductoReconocido extends Pick<ProductoConocido, 'id' | 'que' | 'tipo' | 'fuente'> {
+  claves: { clave: string; desc: string; porque?: string }[];
+}
 
 /** Cómo leyó el motor una descripción. */
 interface Lectura {
@@ -1304,7 +1306,7 @@ export class Clasificador implements LectorDescripciones {
     if (!ex?.aplicada && !iguales.size) {
       if (merc?.producto) {
         const { id, que, tipo, claves, fuente } = merc.producto;
-        extra.producto = { id, que, tipo, claves, fuente };
+        extra.producto = { id, que, tipo, claves: claves.flatMap((c) => ((f) => (f ? [{ ...c, desc: f.desc }] : []))(this.#byCode.get(c.clave))), fuente };
       }
       if (merc?.dudosa || dm?.dudosa) extra.aproximada = true;
       const general = uso ? undefined : this.#generalidad(name, leida, lista, tope, scores[0] ?? 0);
