@@ -33,4 +33,4 @@ Agrega una entrada a `MODELOS`. Usa `si(...)` solo con una ficha o catálogo que
 
 ## Fuentes
 
-Catálogos c_ConfigAutotransporte, c_TipoPermiso y c_SubTipoRem; Instructivo de autotransporte 3.1; preguntas frecuentes 19, 21 y 58; LCPAF art. 40; NOM-012-SCT-2-2017 (4.26); NOM-053-SCT-2-2023 (tablas 1 y 2, 6.1.4.2). Que la caja propia no es un remolque es una conclusión de esa NOM: el SAT no lo dice así.
+Catálogos c_ConfigAutotransporte, c_TipoPermiso y c_SubTipoRem; Instructivo de autotransporte 3.1; preguntas frecuentes 19, 21 y 58; LCPAF art. 40; [RMF 2027](https://www.dof.gob.mx/nota_detalle.php?codigo=5809324&fecha=29/12/2026) (reglas 2.7.7.2.1 y 2.7.7.2.8, sin cambios de fondo frente a 2026); NOM-012-SCT-2-2017 (4.26); NOM-053-SCT-2-2023 (tablas 1 y 2, 6.1.4.2). Que la caja propia no es un remolque es una conclusión de esa NOM: el SAT no lo dice así.
