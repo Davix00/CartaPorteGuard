@@ -121,6 +121,9 @@ export function clasificarMercancias(motor: Clasificador, entradas: readonly { d
       top: r.list.slice(0, 3),
       actual: c ? { candidato: r.list.find((x) => x.code === c) ?? null } : null,
       cabeza: motor.headOf(descripcion),
+      ...(r.producto ? { producto: r.producto } : {}),
+      ...(r.aproximada ? { aproximada: true as const } : {}),
+      ...(r.general ? { general: r.general } : {}),
     };
   });
 }

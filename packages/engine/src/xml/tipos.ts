@@ -1,4 +1,6 @@
 /** Tipos de la validación de XML (CFDI 4.0 con complemento Carta Porte 3.1). */
+import type { DescripcionGeneral } from '../classify/general.ts';
+import type { ProductoReconocido } from '../classify/engine.ts';
 
 /** Nodo de XML ya leído, sin depender del DOM (igual en navegador y en Node). */
 export interface NodoXml {
@@ -173,6 +175,12 @@ export interface ClasificacionXml {
   actual: { candidato: { score: number; puntos: number } | null } | null;
   /** Pieza principal leída en la descripción (`headOf`). */
   cabeza?: string;
+  /** Producto conocido que nombra la descripción, si está en productos-conocidos.ts. */
+  producto?: ProductoReconocido;
+  /** El catálogo no tiene clave propia para el artículo. */
+  aproximada?: true;
+  /** La descripción no alcanza para saber qué es. */
+  general?: DescripcionGeneral;
 }
 
 /** Catálogos que usa la validación. */

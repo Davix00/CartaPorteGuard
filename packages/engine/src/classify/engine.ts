@@ -23,15 +23,19 @@
  * - «Puerta», «ventilador» o «escalera» son de vehículo si el resto del texto
  *   habla de un camión (vehiculo.ts) y el catálogo tiene esa refacción; si no la
  *   tiene, lo que salga de otro ramo va con un porcentaje bajo.
+ * - Si el texto no alcanza para saber qué es, el resultado lo dice (`general`) y
+ *   ofrece los usos posibles; `uso` deja solo las claves del que se elija.
  * - Las confirmaciones (confirmaciones.ts) son un parámetro opcional de
  *   `classify`; la de la misma descripción gana sobre todo lo demás.
  * - Las búsquedas por palabra usan Map/Set, nunca objetos literales, para que
  *   una palabra como "constructor" no choque con Object.prototype.
  */
-import { MERCANCIAS } from '../data/mercancias.ts';
+import { familiaDe } from '../data/familias.ts';
+import { MERCANCIAS, type Mercancia } from '../data/mercancias.ts';
 import { NOMBRES_COMUNES } from '../data/nombres-comunes.ts';
 import { PACA_DE_LATAS, SENA_DE_PRODUCTO, SIN_DE } from '../data/empaques.ts';
 import { COMUNES, CONFUNDIDAS, CORTAS_COMUNES, NOMBRES_DE_MARCA, PROTEGIDAS, TAMBIEN_SE_CORRIGE } from '../data/palabras-protegidas.ts';
+import { PRODUCTOS_CONOCIDOS, type ProductoConocido } from '../data/productos-conocidos.ts';
 import { OPERACION, RAMOS, TRAMITE } from '../data/ruido.ts';
 import { esParaVehiculo, hablaDeVehiculo } from '../data/vehiculo.ts';
 import type { EntradaDiccionario, FilaCatalogo } from '../types.ts';
@@ -39,6 +43,7 @@ import { BONO_EXACTA, type ConfirmacionExacta, type ConfirmacionParecida, type I
 import { porcentajes, type Puntuada } from './calibracion.ts';
 import { empaqueAlInicio, empaqueDe, esSuyo, PALABRAS_DE_EMPAQUE, separaEmpaque } from './empaque.ts';
 import { literal, neutro, nombresPrincipales, plano } from './frases.ts';
+import { usosDe, type DescripcionGeneral } from './general.ts';
 import { aEspanol, esIngles } from './ingles.ts';
 import { ABBR, BRAND, CTX, fold, sinMedidas, stem, STOP, toks } from './normalize.ts';
 import { Correctora, KNOWN, sonidoFlojo, type Correccion } from './spelling.ts';
@@ -112,7 +117,16 @@ export interface Resultado {
   confirmada?: ConfirmacionExacta;
   /** Confirmación con la misma descripción que se ignoró porque su clave no está en el catálogo cargado. */
   confirmadaIgnorada?: ConfirmacionExacta;
+  /** Producto de productos-conocidos.ts que nombra el texto: qué es y qué tan exacta es la clave. */
+  producto?: ProductoReconocido;
+  /** El catálogo no tiene clave propia para el artículo: la que se da es la más cercana. */
+  aproximada?: true;
+  /** El texto no alcanza para saber qué es. */
+  general?: DescripcionGeneral;
 }
+
+/** Lo que se muestra de un producto conocido. */
+export type ProductoReconocido = Pick<ProductoConocido, 'id' | 'que' | 'tipo' | 'claves' | 'fuente'>;
 
 /** Cómo leyó el motor una descripción. */
 interface Lectura {
@@ -130,6 +144,8 @@ interface Lectura {
   merc: Reconocida | null;
   /** Solo se reconoció el empaque, no lo que trae. */
   soloEmpaque: boolean;
+  /** Faltas de ortografía: palabra escrita → la correcta. */
+  cambios: ReadonlyMap<string, { w: string }>;
 }
 
 /** Nombre de mercancias.ts, ya compilado. */
@@ -153,6 +169,8 @@ interface Reconocida {
   marca: boolean;
   /** El catálogo no tiene clave propia: la que se da es la más cercana. */
   dudosa: boolean;
+  /** Si está en productos-conocidos.ts, qué es. */
+  producto?: ProductoConocido;
 }
 
 /** Entrada del catálogo tal cual (sin índices internos). */
@@ -279,7 +297,7 @@ const EQUIPO: ReadonlySet<string> = new Set(
 const ANTES_DE_LA_PIEZA: ReadonlySet<string> = new Set(
   (
     'tambor tambo pipa cubeta garrafa garrafon bidon porron cilindro barril contenedor envase tote litro galon carga recarga suministro compra venta consumo combustible ' +
-    'reparacion conjunto ensamble ensambl paquete caja bolsa rollo par lote cartucho bote lata'
+    'reparacion jgo conjunto ensamble ensambl paquete caja bolsa rollo par lote cartucho bote lata'
   ).split(' '),
 );
 /** Envases que suelen ir antes del producto, y materiales de los que puede ser el envase. */
@@ -333,6 +351,20 @@ const TOPE_OTRO_RAMO = 0.5;
 const GAMA: ReadonlySet<string> = new Set('familiar desechable comercial industrial economico premium individual continuo servicio alta alto capacidad juvenil resistencia calidad basico profesional'.split(' ').map(stem));
 /** El catálogo no tiene clave propia para el artículo: la que se da es la más cercana. */
 const TOPE_SIN_CLAVE = 0.45;
+/** El texto no alcanza para saber qué es: ninguna clave va con seguridad. */
+const TOPE_GENERAL = 0.35;
+/** La persona ya dijo para qué es, pero la clave salió de una palabra ambigua. */
+const TOPE_USO = 0.6;
+/** Con menos de esto y candidatas de ramos distintos, la primera es casi un volado. */
+const CONFIANZA_BAJA = 30;
+/** Candidatas que cuentan como igual de posibles que la primera, en puntos. */
+const CERCA = 8;
+/** Usos distintos desde los que una palabra sola no dice qué es. */
+const VARIOS_USOS = 3;
+/** Ramos donde una palabra común siempre viene acompañada («guantes de cirugía», «sello de lechada»): solos no se piden así. */
+const DE_ESPECIALIDAD = /^(?:20|23|41|42|49|51|60|85)/;
+/** «PIEZA PARA CAMIÓN», «ACCESORIOS P/TRACTO»: el artículo no se nombra. */
+const SIN_ARTICULO = /^[^a-z]*(?:piezas?|partes?|refaccion(?:es)?|accesorios?|componentes?|kits?|material(?:es)?|articulos?|productos?|mercancias?|equipos?|cosas?)\b/;
 /** Aromas y sabores: tras una marca dicen la variante («FABULOSO LAVANDA»), no qué es. */
 const AROMAS: ReadonlySet<string> = new Set('lavanda limon pino floral rosa jazmin menta hierbabuena eucalipto fresa vainilla canela manzana naranja mandarina uva mango durazno guayaba pina coco cereza citrico primavera'.split(' '));
 /** Ramos donde un nombre de refacción es otra cosa: «puerta» de una casa, «trompeta» de una banda, «disco» de arado. */
@@ -386,6 +418,8 @@ export class Clasificador implements LectorDescripciones {
   readonly #palabrasMercancia = new Set<string>();
   /** Listas de claves de mercancias.ts marcadas con «?»: ninguna es la propia del artículo. */
   readonly #aproximadas = new WeakSet<readonly string[]>();
+  /** Lista de claves de productos-conocidos.ts → su producto. */
+  readonly #productos = new WeakMap<readonly string[], ProductoConocido>();
   /** Palabras del catálogo y del motor tal como se escriben. */
   readonly #escritas = new Set<string>();
   readonly #correctora: Correctora;
@@ -474,12 +508,20 @@ export class Clasificador implements LectorDescripciones {
       }
     }
     // «A=B»: valen lo mismo; se repite un hueco para que compartan los puntos de la primera.
+    const conocidos = new Map<string, string[]>();
+    for (const p of PRODUCTOS_CONOCIDOS) {
+      const lista = p.claves.map((c) => c.clave).filter((c) => this.#byCode.has(c));
+      if (p.tipo === 'aproximada') this.#aproximadas.add(lista);
+      this.#productos.set(lista, p);
+      conocidos.set(p.id, lista);
+    }
     const existentes = (claves: string) => {
+      if (claves.startsWith('@')) return conocidos.get(claves.slice(1)) ?? [];
       const lista = claves.replace('?', '').split(' ').filter((c) => c.split('=').every((x) => this.#byCode.has(x)));
       if (claves.startsWith('?')) this.#aproximadas.add(lista);
       return lista;
     };
-    for (const [nombres, claves, reglas] of MERCANCIAS) {
+    for (const [nombres, claves, reglas] of [...PRODUCTOS_CONOCIDOS.map((p): Mercancia => [p.nombres, `@${p.id}`]), ...MERCANCIAS]) {
       const suyas = existentes(claves);
       const rr = (reglas ?? []).map(([re, c]): [RegExp, string[]] => [new RegExp(re), existentes(c)]).filter(([, c]) => c.length);
       if (!suyas.length && !rr.length) continue;
@@ -487,8 +529,9 @@ export class Clasificador implements LectorDescripciones {
         const marca = n.startsWith('*');
         const { t, crudas: enteras } = literal(plano(n));
         for (const w of enteras) this.#palabrasMercancia.add(w).add(neutro(w));
-        const delSat = marca || !suyas.length ? [] : this.#descritasAsi(t, enteras, suyas);
-        const aGranel = marca || t.length > 1 || !suyas.length ? [] : (this.#sueltas.get(enteras[0] as string) ?? []).map((f) => (this.#rows[f] as Fila).code).filter((c) => MATERIA_PRIMA.test(c) && c.slice(0, 2) !== suyas[0]?.slice(0, 2) && !(suyas[0]?.startsWith('50') && c.startsWith('51')));
+        const conocido = this.#productos.has(suyas);
+        const delSat = marca || conocido || !suyas.length ? [] : this.#descritasAsi(t, enteras, suyas);
+        const aGranel = marca || conocido || t.length > 1 || !suyas.length ? [] : (this.#sueltas.get(enteras[0] as string) ?? []).map((f) => (this.#rows[f] as Fila).code).filter((c) => MATERIA_PRIMA.test(c) && c.slice(0, 2) !== suyas[0]?.slice(0, 2) && !(suyas[0]?.startsWith('50') && c.startsWith('51')));
         agregar(this.#mercancias, t[0] as string, { t, claves: delSat.length ? [...delSat, ...suyas.filter((c) => !delSat.includes(c))] : suyas, reglas: aGranel.length ? [...rr, [PRESENTACION_INDUSTRIAL, aGranel]] : rr, marca });
       }
     }
@@ -525,7 +568,7 @@ export class Clasificador implements LectorDescripciones {
     for (const [w, raiz] of raices) if (!/\d/.test(w)) agrega(w, !raiz ? 0 : nombra(raiz) ? 0.2 : this.#esVariedad(raiz) ? -0.7 : 0);
     const comunes = new Set<string>();
     for (const e of dict) if (!e.v) for (const k of e.k) comunes.add(k.split(' ')[0] as string);
-    for (const [nombres] of MERCANCIAS) for (const n of nombres.split('|')) if (!n.startsWith('*')) comunes.add(plano(n).split(' ')[0] as string);
+    for (const nombres of [...PRODUCTOS_CONOCIDOS.map((p) => p.nombres), ...MERCANCIAS.map(([n]) => n)]) for (const n of nombres.split('|')) if (!n.startsWith('*')) comunes.add(plano(n).split(' ')[0] as string);
     for (const e of dict) for (const k of e.k) for (const w of k.split(' ')) agrega(w, 0);
     for (const w of this.#palabrasMercancia) agrega(w, 0);
     for (const w of COLORES) agrega(w, 0);
@@ -1044,20 +1087,22 @@ export class Clasificador implements LectorDescripciones {
    * @param limit Máximo de candidatas a devolver.
    * @param force Clave(s) que deben evaluarse aunque no salgan por texto (p. ej. la clave actual del artículo).
    * @param confirmaciones Confirmaciones de la persona (opcional). Sin ellas o vacías, el resultado es el mismo que sin esta señal.
+   * @param uso Nombre de uno de los `general.usos` del mismo texto: deja solo las claves de esa familia (las del uso van en `force`).
    * @param ver Recibe las señales con las que se calcula el porcentaje (lo usa scripts/calibrar.ts).
    */
-  classify(name: string, limit = 8, force?: string | readonly string[], confirmaciones?: IndiceConfirmaciones, ver?: (lecturas: readonly Puntuada[]) => void): Resultado {
-    const { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque } = this.#leer(name);
+  classify(name: string, limit = 8, force?: string | readonly string[], confirmaciones?: IndiceConfirmaciones, ver?: (lecturas: readonly Puntuada[]) => void, uso?: string): Resultado {
+    const leida = this.#leer(name);
+    const { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque } = leida;
     const conf = confirmaciones?.size ? confirmaciones : null;
     const existe = (c: string) => this.#byCode.has(c);
     const ex = conf ? conf.exacta(name, qt, existe) : null;
-    const extra: Pick<Resultado, 'confirmada' | 'confirmadaIgnorada'> = {};
+    const extra: Pick<Resultado, 'confirmada' | 'confirmadaIgnorada' | 'producto' | 'aproximada' | 'general'> = {};
     if (ex?.aplicada) extra.confirmada = ex.aplicada;
     if (ex?.ignorada) extra.confirmadaIgnorada = ex.ignorada;
     const iguales = new Set(this.#iguales.get(plano(completo)) ?? []);
     if (!qt.length && !iguales.size) {
       const r = ex?.aplicada ? this.#byCode.get(ex.aplicada.clave) : undefined;
-      return { tokens: [], head: [], dict: false, list: r && ex?.aplicada ? [this.#confirmadaSinLectura(r, ex.aplicada)] : [], fixes, ...extra };
+      return { tokens: [], head: [], dict: false, list: r && ex?.aplicada ? [this.#confirmadaSinLectura(r, ex.aplicada)] : [], fixes, ...extra, ...(r ? {} : this.#sinNombrar(name, leida)) };
     }
 
     // Palabras del texto (neutras) y con qué palabras del catálogo coincide cada una: 1 igual, 0.7 misma raíz.
@@ -1124,7 +1169,7 @@ export class Clasificador implements LectorDescripciones {
     const n = unicas.length;
     const mejor = new Float64Array(n);
     const enDesc = new Uint8Array(n);
-    const lista: Evaluada[] = [];
+    let lista: Evaluada[] = [];
     for (const i of cand) {
       const r = this.#rows[i] as Fila;
       mejor.fill(0);
@@ -1208,7 +1253,7 @@ export class Clasificador implements LectorDescripciones {
       const C = dm ? 10 * cov : Math.max(5 * cov + 5 * covLit, mi === 0 && !masPreciso ? COBERTURA_MERCANCIA : 0);
       const X = conGiro ? r.giro : Math.round(r.giro * 0.3);
       const D = mi >= 0 ? (masPreciso ? 0 : (PESO_MERCANCIA[mi] ?? 8)) : di < 0 ? 0 : isEq || literalDic ? 25 : (PESO_DICCIONARIO[di] ?? 9);
-      const L = iguales.has(i) ? 30 : merc?.regla && mi !== 0 && frase?.k === 1 && frase.i === merc.i && r.code.slice(0, 6) !== mcodes[0]?.slice(0, 6) ? 0 : literalDic ? 6 : frase && !dm ? Math.max(0, frase.puntos) : literalGana ? frase.puntos + 10 : 0;
+      const L = iguales.has(i) ? 30 : merc?.producto && mi !== 0 ? 0 : merc?.regla && mi !== 0 && frase?.k === 1 && frase.i === merc.i && r.code.slice(0, 6) !== mcodes[0]?.slice(0, 6) ? 0 : literalDic ? 6 : frase && !dm ? Math.max(0, frase.puntos) : literalGana ? frase.puntos + 10 : 0;
       const parecida = r.code === exacta ? undefined : parecidas.get(r.code);
       const S = r.code === exacta ? BONO_EXACTA : (parecida?.bono ?? 0);
       if (excluida) {
@@ -1237,7 +1282,11 @@ export class Clasificador implements LectorDescripciones {
       const i = lista.findIndex((x) => x.r.code === exacta);
       if (i > 0) lista.unshift(...lista.splice(i, 1));
     }
-    const tope = soloEmpaque ? TOPE_GENERICAS : merc?.marca ? TOPE_MARCA : dm ? dm.dudosa ? TOPE_SIN_CLAVE : this.#topeRefaccion(dm, qt, text) : merc ? (merc.dudosa ? TOPE_SIN_CLAVE : 1) : this.#topeDe(qt, cabeza[0] ?? '', text);
+    let tope = soloEmpaque ? TOPE_GENERICAS : merc ? Math.min(merc.marca ? TOPE_MARCA : 1, merc.dudosa ? TOPE_SIN_CLAVE : 1) : dm ? dm.dudosa ? TOPE_SIN_CLAVE : this.#topeRefaccion(dm, qt, text) : this.#topeDe(qt, cabeza[0] ?? '', text);
+    if (uso) {
+      lista = lista.filter((e) => familiaDe(e.r.code) === uso);
+      tope = Math.max(Math.min(tope, TOPE_USO), TOPE_SIN_CLAVE);
+    }
     const p = lista[0];
     const ajena =
       !dm && !!p && !p.igual && ((SOLO_CAMION.test(text) && CARGA_GENERAL.test(p.r.code) && !p.r.code.startsWith('53')) || (p.frase < 2 && !merc?.regla && RAMO_AJENO.test(p.r.code) && esParaVehiculo(text)));
@@ -1250,7 +1299,20 @@ export class Clasificador implements LectorDescripciones {
       return { parts, total: e.H + e.T + e.C + e.X + e.D + e.P + e.L + e.S, igual: e.igual, sinNombre: e.sinNombre && !e.S, tope: e.S ? 1 : ajena ? Math.min(tope, TOPE_OTRO_RAMO) : tope, raras, seguridad: e.S ? 1 : seguridad };
     });
     ver?.(visibles);
-    const scores = porcentajes(visibles);
+    let scores = porcentajes(visibles);
+    // Lo que la persona confirmó y el texto idéntico al del SAT mandan sobre cualquier duda.
+    if (!ex?.aplicada && !iguales.size) {
+      if (merc?.producto) {
+        const { id, que, tipo, claves, fuente } = merc.producto;
+        extra.producto = { id, que, tipo, claves, fuente };
+      }
+      if (merc?.dudosa || dm?.dudosa) extra.aproximada = true;
+      const general = uso ? undefined : this.#generalidad(name, leida, lista, tope, scores[0] ?? 0);
+      if (general) {
+        extra.general = general;
+        scores = porcentajes(visibles.map((v) => ({ ...v, tope: Math.min(v.tope ?? 1, TOPE_GENERAL) })));
+      }
+    }
     const list = lista.slice(0, limit).map((e, k): Candidato => {
       const c: Candidato = { code: e.r.code, desc: e.r.desc, sim: e.r.sim, mp: e.r.mp, score: scores[k] as number, puntos: e.puntos, parts: (visibles[k] as Puntuada).parts, why: e.why };
       if (e.S) {
@@ -1263,6 +1325,87 @@ export class Clasificador implements LectorDescripciones {
       return c;
     });
     return { tokens: qt, head, dict: !!dm, list, fixes, ...extra };
+  }
+
+  /** Palabras del texto que dicen algo y palabras que el catálogo no conoce, como se escribieron. */
+  #entendido(name: string, { completo, cambios }: Lectura): Pick<DescripcionGeneral, 'entendidas' | 'desconocidas'> {
+    const escritas = new Map([...name.matchAll(/[\p{L}\p{M}\d]+/gu)].map(([w]) => [fold(w), w.toLowerCase()]));
+    for (const [mal, { w }] of cambios) escritas.set(w, w).delete(mal);
+    const entendidas: string[] = [];
+    const desconocidas: string[] = [];
+    for (const w of new Set(completo.replace(CODIGO, ' ').split(/[^a-z0-9]+/))) {
+      if (w.length < 3 || /\d/.test(w) || STOP.has(w) || UNIDADES.has(w) || BRAND.has(w) || NOMBRES_DE_MARCA.has(w) || COLORES.includes(w)) continue;
+      const t = stem(ABBR.get(w) ?? w);
+      if (GENERICAS.has(t)) continue;
+      const n = neutro(t);
+      if (this.#idx.has(n) || this.#palabrasMercancia.has(n) || this.#dictStems.has(t)) entendidas.push(escritas.get(w) ?? w);
+      else if (!this.#existe(w)) desconocidas.push(escritas.get(w) ?? w);
+    }
+    return { entendidas, desconocidas };
+  }
+
+  /** Ninguna palabra dice qué es. Sin letras («12345») no hay nada que explicar. */
+  #sinNombrar(name: string, l: Lectura): Pick<Resultado, 'general'> {
+    return /[a-z]{3}/.test(l.completo) ? { general: { nivel: 'nada', ...this.#entendido(name, l), usos: [] } } : {};
+  }
+
+  /**
+   * ¿El texto alcanza para saber qué es? No mira de qué producto se trata, sino
+   * qué tanto se entendió: si la pieza es una palabra que nadie conoce, si solo
+   * hay palabras genéricas o un empaque, o si lo que queda puede ser varias cosas.
+   */
+  #generalidad(name: string, l: Lectura, lista: readonly Evaluada[], tope: number, score: number): DescripcionGeneral | undefined {
+    const { dm, merc, qt, soloEmpaque, completo, text, seguridad } = l;
+    if (merc?.producto) {
+      const { vago, claves, ejemplo } = merc.producto;
+      return vago ? { nivel: 'conocido', ...this.#entendido(name, l), usos: usosDe(claves.map((c) => this.#byCode.get(c.clave)).filter((r) => !!r)), ...(ejemplo ? { ejemplo } : {}) } : undefined;
+    }
+    if (dm?.dudosa || merc?.dudosa) return undefined;
+    const nada = () => this.#sinNombrar(name, l).general;
+    const sinArticulo = SIN_ARTICULO.test(completo) && qt.every((t) => GENERICAS.has(t) || CTX.has(t) || t === 'tracto');
+    // «CAJAS CON MERCANCÍA»: solo dice el empaque.
+    const vacia = qt.some((t) => GENERICAS.has(t)) && qt.some((t) => ENVASES.has(t)) && qt.every((t) => GENERICAS.has(t) || ENVASES.has(t));
+    if (soloEmpaque || sinArticulo || vacia || !lista.length) return nada();
+    if (merc) return undefined;
+    const primera = lista[0] as Evaluada;
+    const parcial = (cuales: readonly Evaluada[]): DescripcionGeneral => ({ nivel: 'parcial', ...this.#entendido(name, l), usos: usosDe(cuales.map((e) => e.r)) });
+    const conNombre = lista.filter((e) => !e.sinNombre);
+    // El SAT tiene una clave que se llama justo así («Cadenas», «Filtros»).
+    const seLlama = primera.covLit === 1 && !primera.sinNombre;
+    if (dm) {
+      // «GOMITAS» o «TAPA», sin otra palabra que diga de qué.
+      if (dm.regla || dm.vehiculo || dm.key.length > 1 || new Set(qt).size > 1 || hablaDeVehiculo(text) || MARCAS_VEHICULO.test(text)) return undefined;
+      const t = neutro(dm.key[0] as string);
+      const mercancia = this.#mercancias.get(t)?.find((n) => n.t.length === 1);
+      const lecturas = mercancia ? [...dm.codes, ...mercancia.claves].map((c) => this.#byCode.get(c)).filter((r) => !!r) : [];
+      // Nuestras tablas ya la leen de varias formas: «gomitas» es dulce, empaque o pieza de hule.
+      if (new Set(lecturas.map((r) => familiaDe(r.code))).size >= VARIOS_USOS) return { ...parcial([]), usos: usosDe(lecturas) };
+      return !seLlama && this.#variasFamilias(t) ? parcial(conNombre) : undefined;
+    }
+    if (tope <= TOPE_GENERICAS) return nada();
+    const { entendidas, desconocidas } = this.#entendido(name, l);
+    // Lo único que se entendió es una palabra corregida («TRINEL» como trineo), y junto a otra que nadie conoce.
+    const sinCorregir = () => this.#sinNombrar(name, { ...l, completo: fold(name), cambios: new Map() }).general;
+    if (seguridad < 1 && desconocidas.length && entendidas.length < 2) return sinCorregir();
+    // La pieza solo se parece a una del catálogo («trompudo» a «trompo»), o salió de una corrección y casi nada más coincide.
+    if (tope === TOPE_PARECIDA || (seguridad < 1 && score <= 100 * TOPE_GENERAL)) return sinCorregir();
+    if (tope === TOPE_COMPLEMENTO) return parcial(conNombre);
+    if (score > CONFIANZA_BAJA || seLlama) return undefined;
+    const cerca = lista.filter((e) => primera.orden - e.orden < CERCA);
+    return new Set(cerca.map((e) => familiaDe(e.r.code))).size >= VARIOS_USOS ? parcial(cerca) : undefined;
+  }
+
+  /** ¿El catálogo reparte la palabra entre familias sin que una sea la mayoría? «Tapa» sí; «tuerca» no. */
+  #variasFamilias(t: string): boolean {
+    const cuantas = new Map<string | null, number>();
+    for (const i of this.#idx.get(t) ?? []) {
+      const r = this.#rows[i] as Fila;
+      if (!r.nombres.includes(t) || DE_ESPECIALIDAD.test(r.code)) continue;
+      const f = familiaDe(r.code);
+      cuantas.set(f, (cuantas.get(f) ?? 0) + 1);
+    }
+    const varias = [...cuantas.values()].filter((n) => n > 1);
+    return varias.length >= VARIOS_USOS && Math.max(...varias) < varias.reduce((a, b) => a + b, 0) / 2;
   }
 
   /**
@@ -1333,7 +1476,7 @@ export class Clasificador implements LectorDescripciones {
         if (!n.t.every((w, j) => t[i + j] === w)) continue;
         const regla = n.reglas.find(([re]) => re.test(text));
         const claves = regla ? regla[1] : n.claves;
-        if (claves.length) return { i, t: n.t, claves, regla: !!regla && regla[0].source !== '(?:)', marca: n.marca, dudosa: this.#aproximadas.has(claves) };
+        if (claves.length) return { i, t: n.t, claves, regla: !!regla && regla[0].source !== '(?:)', marca: n.marca, dudosa: this.#aproximadas.has(claves), producto: this.#productos.get(claves) };
       }
       return null;
     };
@@ -1353,6 +1496,8 @@ export class Clasificador implements LectorDescripciones {
     for (let i = 0; i < t.length; i++) {
       const w = t[i] as string;
       if (marca && AROMAS.has(w) && t.slice(i + 1).every((x) => x.length < 3 || /\d/.test(x) || AROMAS.has(x) || ENVASES.has(x) || !this.#idx.has(x))) continue;
+      // «TYVEK EN ROLLO», «BONDO LATA»: después de la marca, el envase dice cómo viene.
+      if (marca && i > marca.i && (ENVASES.has(w) || PRESENTACIONES.has(w))) continue;
       const hallada = en(i);
       if (ENVASES.has(w) && !(hallada && (hallada.t.length > 1 || (hallada.regla)))) {
         const j = contenido(i);
@@ -1436,7 +1581,8 @@ export class Clasificador implements LectorDescripciones {
 
   /** Tokens corregidos, correcciones, coincidencia del diccionario (sobre el texto ya corregido) y pieza principal. */
   #leer(name: string): Lectura {
-    const original = fold(name);
+    // «TAPA P/RADIADOR»: «p/» es «para».
+    const original = fold(name).replace(/(^|[\s\d"'.,)])p\/ ?(?=[a-z]{2})/g, '$1para ');
     let text = aEspanol(original, (w) => this.#dictStems.has(stem(w)) || this.#palabrasMercancia.has(stem(w)) || (this.#idx.has(neutro(stem(ABBR.get(w) ?? w))) && !this.#esVariedad(neutro(stem(w))))) ?? original;
     let todo = this.#separar(original);
     text = sinMedidas(text === original ? todo : this.#separar(text));
@@ -1457,14 +1603,14 @@ export class Clasificador implements LectorDescripciones {
     text = this.#sinRuido(corrige(text));
     const fixes = [...cambios].map(([a, b]): [string, string] => [stem(a), stem(b.w)]);
     const qt = toks(text.replace(CODIGO, ' '));
-    if (!qt.length) return { qt, fixes, dm: null, head: [], text, completo, merc: null, seguridad: 1, soloEmpaque };
+    if (!qt.length) return { qt, fixes, dm: null, head: [], text, completo, merc: null, seguridad: 1, soloEmpaque, cambios };
     const vehiculo = hablaDeVehiculo(text);
     let dm = this.#matchDict(qt, text, completo, vehiculo);
     let merc = this.#reconocer(text);
     if (dm && merc) {
       const enTexto = literal(plano(text)).t.indexOf(neutro(dm.key[0] as string));
       const camion = vehiculo || MARCAS_VEHICULO.test(text) || qt.some((t) => CTX.has(t));
-      if (merc.i < enTexto || (merc.i === enTexto && !camion && !dm.regla && (merc.t.length > dm.key.length || (merc.regla && !!dm.codes[0]?.startsWith('25') && !merc.claves[0]?.startsWith('25'))))) dm = null;
+      if (merc.i < enTexto || (!!merc.producto && merc.i === enTexto && merc.t.length > dm.key.length) || (merc.i === enTexto && !camion && !dm.regla && (merc.t.length > dm.key.length || (merc.regla && !!dm.codes[0]?.startsWith('25') && !merc.claves[0]?.startsWith('25'))))) dm = null;
       else merc = null;
     }
     if (vehiculo && !dm && !merc?.marca && !(merc && (merc.regla || merc.t.length > 1 || DE_VEHICULO.test(merc.claves[0] ?? '')))) {
@@ -1479,7 +1625,7 @@ export class Clasificador implements LectorDescripciones {
     // Un texto corregido nunca se muestra más seguro que el mismo texto bien escrito.
     let seguridad = 1;
     for (const { w, seguridad: s } of cambios.values()) seguridad = Math.min(seguridad, head.includes(stem(ABBR.get(w) ?? w)) ? s : Math.max(s, 0.9));
-    return { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque };
+    return { qt, fixes, dm, head, text, completo, merc, seguridad, soloEmpaque, cambios };
   }
 
   /** «CUBETA COMEX VINIMEX BLANCA»: tras el empaque solo hay marcas o palabras que nadie conoce; no se sabe qué trae. */

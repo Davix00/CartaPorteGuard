@@ -80,6 +80,8 @@ export const CONFUNDIDAS: readonly [RegExp, string][] = [
   [/\btuvo(s?)\b/g, 'tubo$1'],
   [/\bbase vox\b/g, 'base box'],
   [/\bmousse(?= (?:optico|inalambrico|gamer|usb|para (?:pc|computadora|laptop)))/g, 'mouse'],
+  [/\bwd40\b/g, 'wd 40'],
+  [/\brefri(s?)\b/g, 'refrigerador'],
   [/\boya(s?)(?= (?:de (?:presion|barro|peltre|aluminio|acero)|expres|arrocera|electrica))/g, 'olla$1'],
   [/(?<=[a-z] )deacero\b/g, 'de acero'],
   [/(?<!alga )\bdulse(s?)\b/g, 'dulce$1'],

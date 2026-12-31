@@ -5,6 +5,7 @@
  * Matriz de errores CCP 3.1 que tocan material peligroso (CP155, CP156, CP157),
  * NumTotalMercancias (CP154) y PesoBrutoTotal (CP149).
  */
+import { consejoGeneral, fraseGeneral } from '../classify/general.ts';
 import { fold } from '../classify/normalize.ts';
 import { compararClaves, esHija, seContradicen } from './comparar-claves.ts';
 import type { CatalogosXml, ClasificacionXml, DocumentoCartaPorte, Hallazgo, MercanciaXml } from './tipos.ts';
@@ -97,6 +98,15 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
     const emb = vacio(m.embalaje) ? null : (m.embalaje as string).trim();
     const clasificacion = clasif?.[m.renglon - 1];
     const sugerida = clasificacion?.top[0];
+    const { general, producto, aproximada } = clasificacion ?? {};
+    // Qué clave proponer si la que trae no sirve: ninguna si no se sabe qué es; con reservas si el SAT no tiene la suya.
+    const propuesta = general
+      ? `La descripción no alcanza para sugerir una. ${consejoGeneral(general)}`
+      : !sugerida
+        ? null
+        : aproximada
+          ? `El SAT no tiene una clave propia para este producto; la más cercana es ${sugerida.code} · ${sugerida.desc}. Confírmala.`
+          : null;
 
     if (!bt) {
       h({
@@ -104,7 +114,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
         severidad: 'error',
         donde: donde('BienesTransp'),
         titulo: 'Falta la clave de producto (BienesTransp)',
-        correccion: sugerida ? `Agrega BienesTransp; la clave sugerida es ${sugerida.code} · ${sugerida.desc}.` : 'Agrega BienesTransp con la clave de c_ClaveProdServCP (búscala en Artículos, «Uno por uno»).',
+        correccion: propuesta ? `Agrega BienesTransp. ${propuesta}` : sugerida ? `Agrega BienesTransp; la clave sugerida es ${sugerida.code} · ${sugerida.desc}.` : 'Agrega BienesTransp con la clave de c_ClaveProdServCP (búscala en Artículos, «Uno por uno»).',
       });
     } else if (!fila) {
       h({
@@ -113,7 +123,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
         donde: donde('BienesTransp'),
         titulo: `La clave ${bt} no existe o no está vigente en el catálogo de Carta Porte`,
         detalle: 'BienesTransp debe ser una clave vigente de c_ClaveProdServCP.',
-        correccion: sugerida ? `Cámbiala; la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} %).` : 'Busca la clave correcta en Artículos, «Uno por uno».',
+        correccion: propuesta ? `Cámbiala. ${propuesta}` : sugerida ? `Cámbiala; la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} %).` : 'Busca la clave correcta en Artículos, «Uno por uno».',
       });
     }
 
@@ -306,12 +316,35 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
       }
     }
 
+    if (general) {
+      const usos = general.usos.map((u) => `${u.nombre} (${u.claves[0]?.code})`).join(', ');
+      h({
+        regla: 'descripcion-general',
+        severidad: 'info',
+        donde: donde('Descripcion'),
+        titulo: 'Descripción demasiado general: no se puede revisar la clave',
+        detalle: `«${m.descripcion ?? ''}». ${producto ? `${producto.que} ` : ''}${fraseGeneral(general)}${usos ? ` Opciones: ${usos}.` : ''}`,
+        correccion: consejoGeneral(general),
+      });
+    } else if (producto?.tipo === 'aproximada') {
+      const suya = producto.claves.find((c) => c.clave === bt);
+      h({
+        regla: 'producto-sin-clave',
+        severidad: 'info',
+        donde: donde('BienesTransp'),
+        titulo: 'El SAT no tiene una clave propia para este producto',
+        detalle: `«${m.descripcion ?? ''}»: ${producto.que} Claves aproximadas: ${producto.claves.map((c) => `${c.clave}${c.porque ? ` (${c.porque.charAt(0).toLowerCase()}${c.porque.slice(1).replace(/\.$/, '')})` : ''}`).join('; ')}.`,
+        correccion: suya ? `La clave ${bt} es una de las aproximadas. Confirma que le queda.` : `${bt ? `La clave ${bt} no es una de ellas. ` : ''}Confirma cuál le queda a tu producto.`,
+      });
+    }
+
     // La clave actual frente a la sugerida (umbrales del original: ≥ 75 % y ≥ 8 puntos).
     // Si la clave no existe, la sugerida ya va en «clave-no-existe».
     const segunda = clasificacion?.top[1];
     // «Rondana plana» o «Rondanas»: la duda es solo de detalle, así que cuentan juntas.
     const detalle = !!sugerida && !!segunda && segunda.code !== bt && (esHija(sugerida.code, segunda.code) || esHija(segunda.code, sugerida.code));
-    if (fila && clasificacion && sugerida && sugerida.code !== bt && sugerida.score + (detalle ? segunda.score : 0) >= UMBRAL_SUGERIDA) {
+    // Si no se sabe qué es, o la sugerida es solo la más cercana, no hay con qué decir que la actual está mal.
+    if (fila && clasificacion && !general && !aproximada && sugerida && sugerida.code !== bt && sugerida.score + (detalle ? segunda.score : 0) >= UMBRAL_SUGERIDA) {
       const actual = clasificacion.actual?.candidato ?? null;
       const relacion = compararClaves({ descripcion: m.descripcion ?? '', pieza: clasificacion.cabeza ?? '', actual: fila, candidatas: clasificacion.top }, VENTAJA_MINIMA);
       const peligrosa = sugerida.mp !== '0' ? ` (esa clave pide declarar material peligroso: ${sugerida.mp === '1' ? 'siempre "Sí"' : '"Sí" o "No"'})` : '';
@@ -331,7 +364,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
           donde: donde('BienesTransp'),
           titulo: `Posible clave equivocada: ${bt}`,
           detalle:
-            `Para «${m.descripcion ?? ''}» la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} % de compatibilidad${sugerida.score < UMBRAL_SUGERIDA && segunda ? `; con ${segunda.code} · ${segunda.desc}, ${sugerida.score + segunda.score} %` : ''})` +
+            `${producto ? `${producto.que} ` : ''}Para «${m.descripcion ?? ''}» la clave sugerida es ${sugerida.code} · ${sugerida.desc} (${sugerida.score} % de compatibilidad${sugerida.score < UMBRAL_SUGERIDA && segunda ? `; con ${segunda.code} · ${segunda.desc}, ${sugerida.score + segunda.score} %` : ''})` +
             (actual ? `; la actual da ${actual.score} %.` : '; la actual ni siquiera aparece entre las 5 mejores candidatas.'),
           correccion: `Si «${sugerida.desc}» describe mejor la mercancía, cambia la clave a ${sugerida.code}${peligrosa}.`,
         });
@@ -345,7 +378,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
     for (const m of doc.mercancias) {
       const c = clasif[m.renglon - 1];
       const top = c?.top[0];
-      if (!c?.cabeza || !top || vacio(m.bienesTransp)) continue;
+      if (!c?.cabeza || !top || c.general || vacio(m.bienesTransp)) continue;
       const k = `${c.cabeza} → ${top.code}`;
       grupos.set(k, [...(grupos.get(k) ?? []), m]);
     }
@@ -360,7 +393,7 @@ export function reglasMercancias(doc: DocumentoCartaPorte, cat: CatalogosXml, cl
           donde: { nodo: MERC, renglon: m.renglon, atributo: 'BienesTransp' },
           titulo: `La misma pieza («${pieza}») va con claves distintas`,
           detalle: `En este XML aparece con las claves ${claves.join(', ')} (mercancías ${ms.map((x) => x.renglon).join(', ')}).`,
-          correccion: claves.some((c) => esHija(c, sugerida as string)) ? 'Usa la misma clave en todas.' : `Usa la misma clave en todas; la sugerida es ${sugerida}.`,
+          correccion: clasif[m.renglon - 1]?.aproximada || claves.some((c) => esHija(c, sugerida as string)) ? 'Usa la misma clave en todas.' : `Usa la misma clave en todas; la sugerida es ${sugerida}.`,
         });
       }
     }

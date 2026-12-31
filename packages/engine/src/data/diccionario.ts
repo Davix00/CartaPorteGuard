@@ -165,7 +165,8 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['extintor', 'extinguidor'], d: ['46191601'] },
   { k: ['candado'], d: ['46171501'] },
   { k: ['herraje zapata', 'herraje freno', 'reparacion freno'], d: ['25171718'] },
-  { k: ['gomita', 'hule'], n: 'dulce|sabor|azucar|osito|fruta|enchilad|espuma|natural', d: ['25174900', '25174901'] },
+  { k: ['gomita'], n: 'dulce|sabor|azucar|osito|fruta|enchilad|espuma|natural', d: ['25174900', '25174901', '31401501'] },
+  { k: ['hule'], n: 'dulce|sabor|azucar|osito|fruta|enchilad|espuma|natural', d: ['25174900', '25174901'] },
   { k: ['rodillo'], r: [['pintura|pintar|pintor|felpa', '31211906'], ['zapata|freno|leva', '25171700']], d: ['25171700'] },
   { k: ['sensor'], r: [['velocidad|abs', '41111921'], ['presion', '41111927'], ['oxigeno', '41111924']], d: ['41111900'] },
   // --- Combustibles, lubricantes y fluidos ---
