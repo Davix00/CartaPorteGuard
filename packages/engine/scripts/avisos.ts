@@ -26,6 +26,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import type * as MotorActual from '../src/index.ts';
 import type { DatosAutotransporte, DatosPeligrosos, EntradaDiccionario, FilaCatalogo } from '../src/index.ts';
 import { leerCsv } from './banco.ts';
 
@@ -57,7 +58,7 @@ export function parteDeCaso(caso: string): 'ajuste' | 'reserva' {
   return h % 3 ? 'ajuste' : 'reserva';
 }
 
-type Motor = typeof import('../src/index.ts');
+type Motor = typeof MotorActual;
 
 const atributo = (s: string) => s.replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll('<', '&lt;');
 

@@ -156,6 +156,8 @@ export type LecturaDocumento = { ok: true; documento: DocumentoCartaPorte } | { 
 export interface ClaveXml {
   code: string;
   desc: string;
+  /** Palabras similares del catálogo. */
+  sim?: string;
   mp: string;
 }
 
@@ -166,7 +168,7 @@ export interface ClaveXml {
  */
 export interface ClasificacionXml {
   /** Mejores candidatas, de mayor a menor compatibilidad. */
-  top: readonly { code: string; desc: string; score: number; puntos: number; mp: string }[];
+  top: readonly { code: string; desc: string; sim?: string; score: number; puntos: number; mp: string }[];
   /** La clave actual entre las candidatas evaluadas (`candidato` null si no quedó entre ellas). */
   actual: { candidato: { score: number; puntos: number } | null } | null;
   /** Pieza principal leída en la descripción (`headOf`). */
