@@ -71,6 +71,14 @@ describe('nivel 3: nada dice qué es', () => {
     expect(general('PIÑATRÓN').desconocidas).toEqual(['piñatrón']);
   });
 
+  it('no lista unidades, normas ni adjetivos sueltos, y a lo más 3 palabras de cada tipo', () => {
+    const palabras = (texto: string) => (({ entendidas, desconocidas }) => ({ entendidas, desconocidas }))(general(texto));
+    expect(palabras('ZORLIMEX RECTO MAXIMA CALIDAD ASTM 20 LTS')).toEqual({ entendidas: [], desconocidas: ['zorlimex'] });
+    expect(palabras('BRONTILES PARA MESA RECTA ASTM')).toEqual({ entendidas: ['mesa'], desconocidas: ['brontiles'] });
+    expect(palabras('TOTE 1000 LTS')).toEqual({ entendidas: ['tote'], desconocidas: [] });
+    expect(palabras('PLIMFOR GUASTEN ZORBITRAN KORVEX LARDIMO').desconocidas).toEqual(['plimfor', 'guasten', 'zorbitran']);
+  });
+
   it('un texto sin letras no se explica', () => {
     expect(motor.classify('12345').general).toBeUndefined();
     expect(motor.classify('').general).toBeUndefined();

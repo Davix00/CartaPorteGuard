@@ -1038,6 +1038,12 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['bolsa plastico|bolsa polietileno|bolsa camiseta|bolsa celofan', '24111503'],
   ['bolsa papel', '24111502'],
   ['tote apilable|tote ibc|contenedor ibc|tote plastico', '24112110 24121807'],
+  // «Contenedor PARA AdBlue» es el envase; «contenedor DE AdBlue» o «tote 1000 L de urea», el líquido.
+  ['contenedor|tote|porron|bidon|garrafa', '', [
+    ['^\\W*(?:contenedor(?:es)?|totes?)\\b(?: (?:ibc|totes?|plastic[oa]s?|vaci[oa]s?))* (?:para|p/?) ?(?:(?:ad ?blue|def|arla|urea|liquidos?|quimicos?|aceites?)\\b|.*\\b(?:tote|ibc)\\b)', '24112110 24121807'],
+    ['^\\W*contenedor(?:es)? (?:tote|ibc)\\b(?!.*\\b(?:de|con)\\b)', '24112110 24121807'],
+    ['^\\W*(?:porron(?:es)?|bidon(?:es)?|garrafas?)\\b(?: (?:plastic[oa]s?|vaci[oa]s?))* (?:para|p/?) ?(?:ad ?blue|def|arla|urea)\\b', '24112109 24121807'],
+  ]],
   ['contenedor apilable|contenedor rigido', '?24112209 24121807'],
   ['tarima|pallet', '24112701', [['(?:varios|diversos|surtid\\w*|mixt\\w*)\\s+(?:producto|articulo|mercanc)|\\bcon\\s+(?:producto|mercanc|articulo)|de mercanc', '?24112701'], ['plastic', '24112702'], ['metal', '24112700']]],
   ['costal|costal rafia|saco rafia|super saco|supersaco|big bag', '24111500 24121502'],

@@ -210,7 +210,8 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['camara freno', 'rotocamara', 'roto camara'], d: ['25171700', '26112101'] },
   { k: ['leva freno', 'flecha leva', 'arbol leva freno'], d: ['25171700', '25171718'] },
   { k: ['secador aire', 'cartucho secador', 'filtro secador', 'secador'], n: '^(?!.*(?:bendix|wabco|haldex|meritor|\\bad[- ]?(?:\\d|ip|is|sp)|freno|camion|trailer|tracto|1200|system saver))|manos|cabello|pelo|ropa', d: ['25171700', '26112101'] },
-  { k: ['manita aire', 'mano aire', 'manita gladhand', 'gladhand', 'glad hand', 'manita'], n: '^(?!.*(?:aire|glad|freno|trailer|remolque))|acondicionado|juguete|bebe', d: ['27131613', '25171700'] },
+  // Las dos líneas de aire del remolque: la roja es «emergencia» y la azul, «servicio».
+  { k: ['manita aire', 'mano aire', 'manita gladhand', 'gladhand', 'glad hand', 'manita acople', 'manita'], n: '^(?!.*(?:aire|glad|freno|trailer|remolque|acopl|emergencia|servicio))|acondicionado|juguete|bebe', d: ['27131613', '25171700'] },
   { k: ['rol freno', 'rol zapata', 'role freno', 'role zapata', 'resorte zapata', 'resorte retorno', 'resorte freno', 'perno zapata', 'ancla zapata', 'seguro zapata'], n: 'puerta|ventana', d: ['25171718', '25171700'] },
   { k: ['cubrepolvo tambor', 'cubrepolvo freno', 'cubre polvo', 'cubrepolvo'], d: ['25171700', '25171718'] },
   // Suspensión y dirección

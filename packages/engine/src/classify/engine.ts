@@ -311,6 +311,23 @@ const SUENA_CORTA: ReadonlyMap<string, string> = new Map(CORTAS_COMUNES.map((w) 
 const palabraCorta = (w: string): string | undefined => SUENA_CORTA.get(sonidoFlojo(w)) ?? SUENA_CORTA.get(sonidoFlojo(w.replace(/(.)\1+/g, '$1')));
 /** Unidades que van después de un número: «6 metroz». */
 const UNIDADES: ReadonlySet<string> = new Set('metro metros pulgada pulgadas pieza piezas kilo kilos litro litros galon galones tableta tabletas gramo gramos volts libras hojas rollos'.split(' '));
+/** Al explicar qué se entendió no se nombran: ni «lts» ni «ASTM» dicen qué es el artículo, y tampoco que falte algo en el catálogo. */
+const UNIDADES_Y_NORMAS: ReadonlySet<string> = new Set(
+  (
+    'lt lts ltr ltrs ml mls kgs grs gr mgs pzs pza pzas pcs mts mtr mtrs cms mms pulgs plgs lbs onz onzas ton tons tonelada toneladas gal gals gls hp cv kva kw kwh watt watts wts vol volt volts vcd vca amp amps ampere amperes psi bar rpm hz ohm ohms ' +
+    'diam ced cal calib calibre cedula medida medidas aprox cant norma normas grado astm sae iso nom nmx din ansi asme api jis awwa aisi aws dot fmvss npt nptf ece the for and with'
+  ).split(' '),
+);
+/** Cómo es, no qué es. Las que terminan en «-ado» o «-ido» las reconoce `PARTICIPIO`. */
+const CALIFICATIVOS: ReadonlySet<string> = new Set(
+  (
+    'maximo maxima minimo minima recto recta solido rapido lento flexibl rigido cuadrado redondo dobl triple sencillo simple electrico hidraulico neumatico mecanico automatico manual industrial comercial premium universal ' +
+    'resistente reforzado alto bajo medio media ancho angosto ligero pesado seguridad calidad primero segundo superior inferior completo especial original tipo'
+  ).split(' '),
+);
+const PARTICIPIO = /.{2}[ai]do$/;
+/** Palabras de cada tipo que se nombran como máximo. */
+const MAX_PALABRAS = 3;
 /** «Dde», «enn», «parra»: una palabra de enlace con una letra de más. */
 const ENLACE_DOBLE = /^(?:d+e+|d+e+l+|c+o+n+|e+n+|p+a+r+a+)$/;
 /** Colores que se escriben mal seguido; no dicen qué es, pero no deben corregirse a otra cosa. */
@@ -1329,8 +1346,24 @@ export class Clasificador implements LectorDescripciones {
     return { tokens: qt, head, dict: !!dm, list, fixes, ...extra };
   }
 
-  /** Palabras del texto que dicen algo y palabras que el catálogo no conoce, como se escribieron. */
-  #entendido(name: string, { completo, cambios }: Lectura): Pick<DescripcionGeneral, 'entendidas' | 'desconocidas'> {
+  /**
+   * De lo anterior, lo que le sirve a la persona: ni unidades, ni normas, ni
+   * adjetivos sueltos («máxima», «recto»), y pocas de cada tipo.
+   */
+  #entendido(name: string, l: Lectura): Pick<DescripcionGeneral, 'entendidas' | 'desconocidas'> {
+    const { entendidas, desconocidas } = this.#palabrasDe(name, l);
+    const util = (w: string) => !UNIDADES_Y_NORMAS.has(fold(w));
+    const diceAlgo = (w: string) => {
+      const t = stem(ABBR.get(fold(w)) ?? fold(w));
+      const n = neutro(t);
+      if (CALIFICATIVOS.has(n)) return false;
+      return this.#dictStems.has(t) || this.#mercancias.has(n) || (this.#esNombre(n) && !PARTICIPIO.test(n));
+    };
+    return { entendidas: entendidas.filter((w) => util(w) && diceAlgo(w)).slice(0, MAX_PALABRAS), desconocidas: desconocidas.filter(util).slice(0, MAX_PALABRAS) };
+  }
+
+  /** Palabras del texto que el catálogo conoce y las que no, como se escribieron. */
+  #palabrasDe(name: string, { completo, cambios }: Lectura): Pick<DescripcionGeneral, 'entendidas' | 'desconocidas'> {
     const escritas = new Map([...name.matchAll(/[\p{L}\p{M}\d]+/gu)].map(([w]) => [fold(w), w.toLowerCase()]));
     for (const [mal, { w }] of cambios) escritas.set(w, w).delete(mal);
     const entendidas: string[] = [];
@@ -1385,7 +1418,7 @@ export class Clasificador implements LectorDescripciones {
       return !seLlama && this.#variasFamilias(t) ? parcial(conNombre) : undefined;
     }
     if (tope <= TOPE_GENERICAS) return nada();
-    const { entendidas, desconocidas } = this.#entendido(name, l);
+    const { entendidas, desconocidas } = this.#palabrasDe(name, l);
     // Lo único que se entendió es una palabra corregida («TRINEL» como trineo), y junto a otra que nadie conoce.
     const sinCorregir = () => this.#sinNombrar(name, { ...l, completo: fold(name), cambios: new Map() }).general;
     if (seguridad < 1 && desconocidas.length && entendidas.length < 2) return sinCorregir();
@@ -1393,6 +1426,8 @@ export class Clasificador implements LectorDescripciones {
     if (tope === TOPE_PARECIDA || (seguridad < 1 && score <= 100 * TOPE_GENERAL)) return sinCorregir();
     if (tope === TOPE_COMPLEMENTO) return parcial(conNombre);
     if (score > CONFIANZA_BAJA || seLlama) return undefined;
+    // «MÁXIMA CALIDAD»: solo se entendió cómo es, no qué es.
+    if (entendidas.length && entendidas.every((w) => ((n) => CALIFICATIVOS.has(n) || PARTICIPIO.test(n))(neutro(stem(fold(w)))))) return nada();
     const cerca = lista.filter((e) => primera.orden - e.orden < CERCA);
     return new Set(cerca.map((e) => familiaDe(e.r.code))).size >= VARIOS_USOS ? parcial(cerca) : undefined;
   }
