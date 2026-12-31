@@ -2,6 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type Funcion from '../../../api/reportar.ts';
 import { componer as componerAporte, MOTIVOS, type Motivo } from '../aportar/aporte.ts';
+import { leerAportes } from '../../../../../packages/engine/scripts/aportes.ts';
 import { entregaHttp, MINIMO_MS } from './entrega.ts';
 import { componer, errorTexto, MAXIMO, VACIO } from './reporte.ts';
 
@@ -47,10 +48,21 @@ function pedir({ metodo = 'POST', encabezados = {}, cuerpo, datos = {}, ip = '19
   const body = cuerpo ?? JSON.stringify({ texto: TEXTO, sitio: '', ms: 9000, ...datos });
   return funcion.fetch(new Request(`${SITIO}/api/reportar`, { method: metodo, headers, ...(metodo === 'GET' ? {} : { body }) }));
 }
-const correo = () => JSON.parse(String(resend.mock.calls.at(-1)?.[1].body)) as { from: string; to: string[]; subject: string; text: string };
+const correo = () => JSON.parse(String(resend.mock.calls.at(-1)?.[1].body)) as { from: string; to: string[]; subject: string; text: string; html: string };
+/** Lo que queda al copiar el correo y pegarlo como texto: un renglón por bloque. */
+const visible = (html: string) =>
+  html
+    .replace(/^.*?<body[^>]*>/s, '')
+    .replace(/<div><br><\/div>/g, '\n')
+    .replace(/(<\/div>)+/g, '\n')
+    .replace(/<[^>]*>/g, '')
+    .replace(/&#(\d+);/g, (_, n: string) => String.fromCharCode(Number(n)))
+    .trim();
+/** Las etiquetas del correo, sin sus atributos. */
+const etiquetas = (html: string) => [...new Set([...html.matchAll(/<([a-z]+)/g)].map((m) => m[1]))].sort();
 
 describe('un reporte bueno', () => {
-  it('sale en texto simple, al destino configurado y sin la dirección de quien reporta', async () => {
+  it('sale al destino configurado y sin la dirección de quien reporta', async () => {
     const r = await pedir();
     expect(r.status).toBe(200);
     expect(await r.json()).toEqual({ ok: true });
@@ -64,6 +76,7 @@ describe('un reporte bueno', () => {
       to: [PARA],
       subject: '[CartaPorteGuard] No clasifica: BALATA DE PRUEBA',
       text: TEXTO,
+      html: expect.stringContaining('BALATA DE PRUEBA'),
     });
     expect(JSON.stringify(resend.mock.calls)).not.toContain('192.0.2.1');
   });
@@ -137,6 +150,66 @@ describe('un aporte', () => {
   it('comparte el límite por hora con los reportes', async () => {
     for (let i = 0; i < 5; i++) await pedir({ datos: { texto: i % 2 ? APORTE : TEXTO } });
     expect((await pedir({ datos: { texto: APORTE } })).status).toBe(429);
+  });
+});
+
+describe('el correo con logo', () => {
+  const V2 = { herramienta: '0.1.0 (abc1234)', catalogos: 'c_ClaveProdServCP v1.0, datos "x"' };
+  const MALO = `<img src=x onerror="alert(1)"> <a href='https://malo.ejemplo'>gratis</a> </div><script>x</script> &lt;b&gt; & "' style=`;
+  const aporte = (d: string, clave = '40151500') => componerAporte(d, clave, { sugerida: '', motivo: 'no-reconocido' }, V2);
+  const reporte = componer({ ...VACIO, descripcion: MALO, dada: '25172003', comentario: `Primera  línea: con   espacios\n\n\t${MALO}\nhttps://malo.ejemplo` }, V2);
+  const enviado = async (texto: string) => {
+    expect((await pedir({ datos: { texto } })).status).toBe(200);
+    return correo();
+  };
+
+  it.each([
+    ['Aporte', aporte('ZORBITRAN DE PRUEBA')],
+    ['Aporte', aporte(MALO)],
+    ['Reporte', TEXTO],
+    ['Reporte', reporte],
+    ['Reporte', 'Un texto que la persona cambió por completo'],
+  ])('%s: el mismo texto, completo y en orden, bajo el encabezado (%#)', async (tipo, texto) => {
+    const c = await enviado(texto);
+    expect(c.text).toBe(texto);
+    expect(visible(c.html)).toBe(`CartaPorteGuard\n${tipo}\n${texto}`);
+  });
+
+  it.each([
+    ['la descripción de un aporte', aporte(MALO)],
+    ['la descripción y el comentario de un reporte', reporte],
+    ['el texto cambiado por completo', `${MALO}: ${MALO}`],
+  ])('lo escrito en %s no agrega etiquetas, enlaces ni imágenes', async (_, texto) => {
+    const { html } = await enviado(texto);
+    const { html: limpio } = await enviado(TEXTO);
+    expect(etiquetas(html).filter((e) => !etiquetas(limpio).includes(e))).toEqual([]);
+    expect(html.match(/<img /g)).toHaveLength(1);
+    expect(html).not.toMatch(/<(a|script|table)\b|<[^>]*(href|onerror)/);
+    // De lo escrito no queda ningún signo que abra o cierre algo.
+    const datos = html.slice(html.indexOf('white-space:pre-wrap')).replace(/<\/?(div|br|body|html|span)( style="color:#53585b")?>/g, '');
+    expect(datos.slice(datos.indexOf('>') + 1)).not.toMatch(/[<>"']/);
+  });
+
+  it('solo carga el logo, con medidas y texto alternativo', async () => {
+    const { html } = await enviado(TEXTO);
+    expect(html.match(/https?:[^"')\s]+/g)).toEqual(['https://cartaporteguard.davidgalaviz.com/apple-touch-icon.png']);
+    expect(html).toMatch(/<img [^>]*width="44" height="44" alt="Logo"/);
+    expect(html).not.toMatch(/<(style|link|script)|url\(|@import/);
+  });
+
+  it('`npm run aportes` lee lo pegado igual que el texto, también con varios correos juntos', async () => {
+    const textos = [aporte('ZORBITRAN DE PRUEBA'), aporte(MALO, '25171708'), TEXTO, aporte('OTRO ZORBITRAN')];
+    const pegados: string[] = [];
+    for (const t of textos) pegados.push(visible((await enviado(t)).html));
+    const leido = leerAportes(pegados.join('\n'));
+    expect(leido).toEqual(leerAportes(textos.join('\n')));
+    expect(leido.aportes).toHaveLength(3);
+    expect(leido.aportes[1]).toMatchObject({ descripcion: MALO, clave: '25171708' });
+    expect(leido.incompletos).toEqual([]);
+  });
+
+  it.each(['"'.repeat(MAXIMO.texto), 'a: b\n'.repeat(MAXIMO.texto / 5), `a${'\n'.repeat(MAXIMO.texto - 10)}bcdefghi`])('el más largo no llega al tamaño en que Gmail lo corta (%#)', async (texto) => {
+    expect(Buffer.byteLength((await enviado(texto)).html)).toBeLessThan(90_000);
   });
 });
 

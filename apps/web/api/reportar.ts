@@ -10,6 +10,8 @@
  */
 const REMITENTE = 'CartaPorteGuard <onboarding@resend.dev>';
 const RESEND = 'https://api.resend.com/emails';
+/** Lo único que el correo carga de fuera, y del mismo sitio. */
+const LOGO = 'https://cartaporteguard.davidgalaviz.com/apple-touch-icon.png';
 
 const MINIMO_TEXTO = 10;
 const MAXIMO_TEXTO = 3000;
@@ -124,6 +126,36 @@ function asunto(texto: string): string {
   return `[CartaPorteGuard] ${corto}: ${letras.length > 60 ? `${letras.slice(0, 59).join('').trimEnd()}…` : limpio}`;
 }
 
+/** Lo que escribió la persona entra al HTML solo como texto: nunca como etiqueta, atributo, enlace o imagen. */
+const escapar = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+
+/**
+ * El mismo texto con el logo arriba. Cada línea es un `<div>` y no una celda: al copiar el correo y pegarlo como
+ * texto queda igual que `text`, y `npm run aportes` lo lee. El estilo va en línea y casi todo en el contenedor,
+ * porque Gmail quita las hojas de estilo y corta los correos de más de 102 KB. Colores del tema claro de DESIGN.md.
+ */
+function html(texto: string): string {
+  const lineas = texto.split('\n').map((linea) => {
+    if (!linea) return '<div><br></div>';
+    const [, etiqueta, valor] = /^([^:]{1,40}:)( .*)$/.exec(linea) ?? [];
+    return etiqueta && valor ? `<div><span style="color:#53585b">${escapar(etiqueta)}</span>${escapar(valor)}</div>` : `<div>${escapar(linea)}</div>`;
+  });
+  return [
+    '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>CartaPorteGuard</title></head>',
+    '<body style="margin:0;padding:0;background-color:#f6f7eb">',
+    `<div style="padding:16px 12px;background-color:#f6f7eb;color:#393e41;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:15px;line-height:24px">`,
+    '<div style="max-width:600px;margin:0 auto;background-color:#ffffff;border:1px solid #e0e1d4;border-radius:12px">',
+    '<div style="padding:16px 20px;border-bottom:1px solid #e0e1d4">',
+    `<img src="${LOGO}" width="44" height="44" alt="Logo" style="display:inline-block;width:44px;height:44px;margin-right:12px;border:0;border-radius:10px;vertical-align:middle;font-size:12px;color:#53585b">`,
+    '<div style="display:inline-block;vertical-align:middle">',
+    '<div style="font-size:18px;font-weight:600">CartaPorte<span style="color:#c03a25">Guard</span></div>',
+    `<div style="font-size:14px;line-height:20px;color:#53585b">${esAporte(texto) ? 'Aporte' : 'Reporte'}</div>`,
+    '</div></div>',
+    `<div style="padding:16px 20px;white-space:pre-wrap;overflow-wrap:break-word;word-break:break-word">${lineas.join('')}</div>`,
+    '</div></div></body></html>',
+  ].join('');
+}
+
 /** Cuenta un envío de esta dirección. Devuelve los minutos que faltan si ya no puede, o cómo descontarlo. */
 function contar(ip: string, ahora: number): number | (() => void) {
   for (const [k, ts] of recientes) if (ahora - (ts.at(-1) ?? 0) >= VENTANA_MS) recientes.delete(k);
@@ -147,7 +179,7 @@ async function llave(correo: string): Promise<string> {
 const minutosDeCupo = (ahora: number) => Math.ceil((86_400_000 - (ahora % 86_400_000)) / 60_000);
 
 async function enviar(texto: string, clave: string, para: string): Promise<Response> {
-  const correo = JSON.stringify({ from: process.env.REPORT_EMAIL_FROM?.trim() || REMITENTE, to: [para], subject: asunto(texto), text: texto });
+  const correo = JSON.stringify({ from: process.env.REPORT_EMAIL_FROM?.trim() || REMITENTE, to: [para], subject: asunto(texto), text: texto, html: html(texto) });
   let status = 0;
   let nombre = '';
   try {

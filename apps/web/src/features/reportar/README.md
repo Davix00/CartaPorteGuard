@@ -21,7 +21,9 @@ El estado vive en `sesion.ts`, fuera de React, y nada se guarda en disco.
 
 ## Cómo se envía
 
-`Entrega` (`entrega.ts`) es la única puerta. Publicada, la app llama a `POST /api/reportar` (`apps/web/api/reportar.ts`, función de Vercel), que manda un correo de texto simple con [Resend](https://resend.com/docs/api-reference/emails/send-email). En `npm run dev` la entrega es simulada; `?entrega=fallo`, `limite`, `cupo` o `no-disponible` muestran esos estados.
+`Entrega` (`entrega.ts`) es la única puerta. Publicada, la app llama a `POST /api/reportar` (`apps/web/api/reportar.ts`, función de Vercel), que manda un correo con [Resend](https://resend.com/docs/api-reference/emails/send-email). En `npm run dev` la entrega es simulada; `?entrega=fallo`, `limite`, `cupo` o `no-disponible` muestran esos estados.
+
+El correo lleva dos versiones de lo mismo: `text`, el texto exacto que la persona revisó, y `html`, ese texto con el logo, «CartaPorteGuard» y «Aporte» o «Reporte» arriba. Lo que escribió la persona se escapa: nunca entra como etiqueta, enlace ni imagen (Gmail puede volver enlace, por su cuenta, una dirección web escrita). Lo único que carga de fuera es `apple-touch-icon.png` del propio sitio; con las imágenes bloqueadas se lee igual. Cada dato va en su renglón, sin tablas, para que al copiar el correo y pegarlo como texto lo lea `npm run aportes`.
 
 ### Ponerlo en marcha
 
