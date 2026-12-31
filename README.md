@@ -4,7 +4,7 @@
 
 **Clasifica, valida y timbra sin sustos.**
 
-Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Lo que analizas se queda en el navegador**: los artículos, las listas y los XML no se suben a ningún servidor. Lo único que sale es un reporte de error, si la persona lo revisa y lo envía.
+Herramienta web para asignar la clave `c_ClaveProdServCP` del complemento Carta Porte 3.1 y validar XML (mercancías y autotransporte). **Lo que analizas se queda en el navegador**: los artículos, las listas y los XML no se suben a ningún servidor. Lo único que sale es lo que la persona revisa y decide enviar: un reporte de error o la clave de un artículo que la herramienta no supo clasificar.
 
 El menú tiene cuatro secciones:
 
@@ -12,6 +12,8 @@ El menú tiene cuatro secciones:
 - **Vehículos** (`#vehiculo`): configuración, permiso, peso, placas, remolques y seguro; ver [`features/vehiculo`](apps/web/src/features/vehiculo/README.md).
 - **XML** (`#xml`): revisión antes de timbrar.
 - **Reportar** (`#reportar`): avisar de una clave equivocada o un catálogo desactualizado. Llega por correo y necesita dos variables en Vercel; ver [`features/reportar`](apps/web/src/features/reportar/README.md).
+
+Si la herramienta no estaba segura de un artículo y la persona confirma su clave, la invita a compartirla para mejorar. El motor no aprende solo: cada aporte lo revisa y agrega una persona; ver [`features/aportar`](apps/web/src/features/aportar/README.md).
 
 ## Requisitos y comandos
 
@@ -25,6 +27,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run test` | Pruebas (Vitest): motor, paridad y worker |
 | `npm run lint` | ESLint |
 | `npm run revisar:xml` | Revisa una carpeta de XML privados y da solo conteos (ver «Lotes de XML privados») |
+| `npm run aportes -- ruta/al/archivo.txt` | Lee aportes pegados en un archivo: cuáles se repiten, qué claves no existen y qué responde hoy el motor |
 | `npm run banco` | Mide el motor contra listas con clave esperada (ver «Banco de pruebas») |
 | `npm run banco:empaques` | Mide productos con su empaque, bien escritos y con faltas (`packages/engine/test/productos.txt`) |
 | `npm run banco:avisos` | Mide los avisos de clave del revisor de XML con ejemplos inventados (`packages/engine/test/avisos.csv`) |
@@ -59,7 +62,8 @@ apps/web/                   App React 19 + Vite + Tailwind 4 + motion
   src/features/xml/         Sección «XML»
   src/features/vehiculo/    Sección «Vehículos»
   src/features/reportar/    Sección «Reportar» y diálogo junto a los resultados
-  api/reportar.ts           Función de Vercel que manda los reportes por correo
+  src/features/aportar/     Compartir la clave de un artículo que la herramienta no supo clasificar
+  api/reportar.ts           Función de Vercel que manda los reportes y los aportes por correo
 ```
 
 ### Quién toca qué (fase 2)

@@ -1,6 +1,6 @@
 /**
- * Dónde se guardan las confirmaciones: IndexedDB de este navegador (nada sale
- * de la PC). Si el navegador no lo permite (modo privado estricto, políticas,
+ * Dónde se guardan las confirmaciones: IndexedDB de este navegador (no se envían
+ * a ningún lado). Si el navegador no lo permite (modo privado estricto, políticas,
  * sin espacio) se usa la memoria y `persistente` queda en `false`: funcionan
  * mientras la pestaña siga abierta.
  */

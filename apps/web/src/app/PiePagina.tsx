@@ -20,7 +20,7 @@ export function PiePagina({ onReportar }: { onReportar?: () => void }) {
             <Icon name="candado" size={16} className="mt-0.5 shrink-0" />
             <span>
               Lo que escribes o abres se analiza en tu navegador y no se sube a ningún servidor.
-              Solo sale un reporte de error, si tú lo envías.
+              Solo sale lo que tú decides enviar: un reporte de error o una clave para mejorar la herramienta.
             </span>
           </p>
           <p title={`Versión de los datos: ${version}`}>

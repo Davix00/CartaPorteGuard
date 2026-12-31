@@ -1,6 +1,6 @@
 # Confirmaciones ("Mis confirmaciones")
 
-Lo que la persona confirma (descripción → clave) se guarda **solo en su navegador** (IndexedDB) y el motor lo usa al clasificar y al validar listas. Nada sale de la computadora.
+Lo que la persona confirma (descripción → clave) se guarda **solo en su navegador** (IndexedDB) y el motor lo usa al clasificar y al validar listas. No se envían a ningún lado; si la persona quiere, puede compartir una para mejorar la herramienta, después de verla completa (ver [`../aportar/README.md`](../aportar/README.md)).
 
 ## Cómo se confirma
 

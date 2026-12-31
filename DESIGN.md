@@ -20,7 +20,7 @@ Todo vive en `apps/web/src/ui/` (componentes) y `apps/web/src/index.css` (tokens
 2. **Semáforo con palabras.** Verde agua = ok, ámbar = advertencia, carmesí = error (azul = información); siempre con ícono y texto (`<Badge tone="error">CP155</Badge>`).
 3. **Sin sorpresas.** Las animaciones son de 140–220 ms, solo opacidad y desplazamientos cortos; con "reducir movimiento" se quitan los desplazamientos.
 4. **Teclado completo.** Todo control es alcanzable con Tab, tiene foco visible (contorno primario de 2 px) y un objetivo táctil de 44 px.
-5. **Lo que se analiza no sale del navegador.** Solo sale un reporte de error, cuando la persona lo ve completo y lo envía. Ningún componente carga recursos externos (sin fuentes web ni CDN).
+5. **Lo que se analiza no sale del navegador.** Solo sale lo que la persona ve completo y decide enviar: un reporte de error o una clave para mejorar la herramienta. Ningún componente carga recursos externos (sin fuentes web ni CDN).
 
 ## Tokens
 
