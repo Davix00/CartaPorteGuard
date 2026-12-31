@@ -78,7 +78,7 @@ Medido con los valores de `index.css`, incluido el **peor caso del vidrio** (en 
 | Rellenos de barra (`ok-fill`, `warn-fill`, `error`, `primary`, `info`) contra `track` | ≥ 3.10 | ≥ 4.20 |
 | Marcas de umbral (`line-strong`) sobre la tarjeta | 3.17 | 4.21 |
 
-El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su `*-soft`; directo sobre el lienzo solo va `ink` / `ink-muted`.
+El texto de color (`primary`, semáforo) va siempre sobre vidrio, `surface` o su `*-soft`; directo sobre el lienzo solo va `ink` / `ink-muted`. No le bajes la opacidad: al 80 %, `ok` sobre `ok-soft` queda en 3.41 en claro. Para restarle peso, usa tamaño o grosor.
 
 ### Vidrio esmerilado
 
