@@ -27,6 +27,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 | `npm run revisar:xml` | Revisa una carpeta de XML privados y da solo conteos (ver «Lotes de XML privados») |
 | `npm run banco` | Mide el motor contra listas con clave esperada (ver «Banco de pruebas») |
 | `npm run banco:empaques` | Mide productos con su empaque, bien escritos y con faltas (`packages/engine/test/productos.txt`) |
+| `npm run banco:avisos` | Mide los avisos de clave del revisor de XML con ejemplos inventados (`packages/engine/test/avisos.csv`) |
 | `npm run banco:generar` | Genera una lista sintética nueva desde el catálogo |
 | `npm run typecheck` | TypeScript estricto en todos los paquetes |
 | `npm run data -- ruta/CatalogosCartaPorte31.xls` | Regenera los datos desde el Excel del SAT |
@@ -38,6 +39,7 @@ Node 22.18 o superior (los scripts `.ts` corren con el soporte nativo de TypeScr
 packages/engine/            Motor de clasificación (TypeScript puro, sin React ni DOM)
   src/classify/             normalize (fold, toks, stem) · spelling (sonido, Correctora) · frases · ingles · engine (Clasificador) · calibracion · confirmaciones · material-peligroso
   src/data/diccionario.ts   Diccionario experto (fuente versionada)
+  src/data/productos-conocidos.ts  Marcas y apodos que el catálogo no trae (AdBlue, tumbaburros): qué son y qué claves les quedan
   src/data/nombres-comunes.ts  Nombres de todos los días que el catálogo escribe de otra forma («sosa cáustica»)
   src/types.ts              Tipos de los JSON de datos
   scripts/generar-datos.ts  Excel del SAT → apps/web/public/data/*.json
@@ -185,6 +187,10 @@ Solo imprime cuántos archivos hay, cuántos salen sin errores, con errores o si
 ### Nombres comunes
 
 `packages/engine/src/data/mercancias.ts` dice qué clave le toca a lo que la gente llama «tenis», «pantalla» o «croquetas». El motor lo lee directo, sin `npm run data`. Una descripción completa del catálogo escrita en el texto gana sobre el nombre común, y si el nombre es tal cual una descripción del mismo segmento, esa clave va primero.
+
+`packages/engine/src/data/productos-conocidos.ts` hace lo mismo con marcas y apodos, y además dice qué es cada producto y de dónde se comprobó. Si el SAT no tiene una clave propia para él (AdBlue), la tabla lo marca como `aproximada`, dice por qué se propone cada clave y el porcentaje se queda en 45 % o menos.
+
+Cuando el texto no alcanza para saber qué es, `classify` devuelve `general` (`src/classify/general.ts`) y ninguna clave pasa de 35 %. Hay tres niveles: `conocido` (está en la tabla y trae cómo escribirlo), `parcial` (alguna palabra coincide: trae qué se entendió, qué no y hasta cuatro usos para elegir) y `nada`. Se decide con lo que el motor entendió, no con una lista de casos. Para clasificar con un uso ya elegido se pasa su nombre en `uso` y sus claves en `force`.
 
 «Corbata», «puerta», «ventilador» o «disco» son una refacción solo si el resto del texto habla de un camión o de una de sus partes: lo decide `packages/engine/src/data/vehiculo.ts`. Con eso cuentan las entradas `v` de `diccionario.ts`, y «puerta» pasa a «Puertas de automotores» si el catálogo tiene la refacción. Si no la tiene, lo que salga de otro ramo no pasa de 50 %.
 

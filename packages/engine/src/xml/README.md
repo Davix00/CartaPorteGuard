@@ -70,6 +70,8 @@ Fuentes: `CartaPorte31.xsd`, `Matriz_Errores_CCP_V31.xls` e
 | `peso-relleno` (= 1 kg) | Adv. | Sistema original |
 | `mala-clasificacion` (sugerida ≥ 75 % y ≥ 8 `puntos` del motor sobre la actual, y las dos claves son cosas distintas; ver abajo) | Adv. | Sistema original |
 | `clave-mas-especifica` (la actual es la general de la clase, `XXXXXX00`, y la sugerida una hija) | Nota | — |
+| `producto-sin-clave` (producto conocido sin clave propia en el SAT, como AdBlue: dice qué es, las claves aproximadas y por qué) | Nota | `data/productos-conocidos.ts` |
+| `descripcion-general` (el texto no alcanza para saber qué es: dice qué se entendió y cómo escribirla) | Nota | — |
 | `misma-pieza` (misma pieza con claves que se contradicen) | Adv. | Sistema original |
 
 #### Cuándo una clave distinta no es una clave equivocada
@@ -82,6 +84,10 @@ Fuentes: `CartaPorte31.xsd`, `Matriz_Errores_CCP_V31.xls` e
   otro («Manguera para cámara de freno» con 25171700);
 - el SAT describe lo mismo con las dos (winche y cabrestante; `data/equivalentes.ts`);
 - el texto trae completo el nombre de la clave actual y es la pieza que se leyó.
+
+Tampoco hay `mala-clasificacion` ni `clave-mas-especifica` si la clave sugerida es solo la
+más cercana (`aproximada`) o si la descripción es demasiado general (`general`): no hay
+con qué decir que la actual está mal.
 
 `misma-pieza` usa la misma comparación: una pieza con la clave general y otra con
 la específica no se contradicen.

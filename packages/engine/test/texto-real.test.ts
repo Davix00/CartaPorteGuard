@@ -7,6 +7,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { acierta, filaBanco, leerCsv, NINGUNA, parteDeFila } from '../scripts/banco.ts';
 import { MERCANCIAS } from '../src/data/mercancias.ts';
+import { PRODUCTOS_CONOCIDOS } from '../src/data/productos-conocidos.ts';
 import { Clasificador, type EntradaDiccionario, type FilaCatalogo } from '../src/index.ts';
 
 const datos = new URL('../../../apps/web/public/data/', import.meta.url);
@@ -159,7 +160,7 @@ describe('mercancias.ts', () => {
   const grupos = MERCANCIAS.flatMap(([, principal, reglas]) => [principal, ...(reglas ?? []).map(([, c]) => c)]);
 
   it('todas las claves existen en el catálogo', () => {
-    expect([...new Set(grupos.flatMap((g) => g.split(/[ =?]/)).filter((c) => c && !claves.has(c)))]).toEqual([]);
+    expect([...new Set(grupos.flatMap((g) => g.split(/[ =?]/)).filter((c) => c && !(c.startsWith('@') ? PRODUCTOS_CONOCIDOS.some((p) => `@${p.id}` === c) : claves.has(c))))]).toEqual([]);
   });
 
   it('cada entrada tiene nombres y al menos una clave, y sus reglas compilan', () => {

@@ -17,7 +17,8 @@
  * para elegir y se avisa el empate.
  *
  * Una lista de claves que empieza con «?» es la más cercana cuando el catálogo no
- * tiene clave propia («nopal»): el porcentaje se queda bajo.
+ * tiene clave propia («nopal»): el porcentaje se queda bajo. «@id» apunta a
+ * productos-conocidos.ts, que además explica qué es.
  *
  * Es otra cosa que diccionario.ts, que es de refacciones y supone autotransporte.
  */
@@ -309,11 +310,10 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['regulador crecimiento|regulador fisiologico|hormona crecimiento|enraizador|bioestimulante', '10171502 10171500'],
   ['humus', '10171506'],
   ['fertilizante|nitrato amonio|nitrato potasio', '10171600 10171601', [['urea|nitrogen|amoni', '10171601'], ['organic|compost|estiercol|lombri', '10171504 10171500'], ['fosf', '10171603 10171600'], ['potasi', '10171602 10171600']]],
-  ['urea', '10171601', [['formaldehido|resina|melamina', '13101904'], ['ad ?blue|automotriz|\\bdef\\b|\\barla|32(?:[.,]5)? ?(?:%|por ?ciento)|32[.,]5|escape|exhaust|\\bscr\\b|diesel|\\bcamion|\\btracto|22241', '?12352123'], ['crema|farmac', '51191523']]],
+  ['urea', '10171601', [['formaldehido|resina|melamina', '13101904'], ['ad ?blue|automotriz|\\bdef\\b|\\barla|32(?:[.,]5)? ?(?:%|por ?ciento)|32[.,]5|escape|exhaust|\\bscr\\b|diesel|\\bcamion|\\btracto|22241', '@adblue'], ['crema|farmac', '51191523']]],
   ['composta', '10171504 10171500'],
   ['estiercol|gallinaza|guano', '10171501 10171500'],
   ['herbicida|glifosato|paraquat|*faena', '10171700 10171701'],
-  ['*adblue|*ad blue|*arla|*def|fluido def|liquido def|fluido escape diesel|liquido escape diesel|fluido exhaust diesel', '?12352123'],
   ['mata mosca|mata mosquito|mata mosco|mata cucaracha|mata hormiga|mata bicho|mata insecto|mata alacran|matamosca|matacucaracha|*raid|*baygon', '10191509'],
   ['raticida|rodenticida|mata rata|mata raton|matarrata', '10191506'],
   ['insecticida|plaguicida|pesticida|malation|cipermetrina', '10191509'],
@@ -511,7 +511,7 @@ export const MERCANCIAS: readonly Mercancia[] = [
   ['pala', '27112004'],
   ['pico|zapapico', '27112000'],
   ['escalera', '30191501'],
-  ['llave perica|llave perico|llave ajustable|llave stilson', '27111707'],
+  ['llave perica|llave perico|llave ajustable', '27111707'],
   ['juego llaves', '27111729 27111700'],
   ['juego dados|matraca|autocle', '27111700 27111729'],
   ['segueta', '27111552'],
