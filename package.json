@@ -24,6 +24,7 @@
     "revisar:xml": "node packages/engine/scripts/revisar-xml.ts",
     "banco": "node packages/engine/scripts/banco.ts",
     "banco:empaques": "node packages/engine/scripts/empaques.ts",
+    "banco:avisos": "node packages/engine/scripts/avisos.ts",
     "banco:generar": "node packages/engine/scripts/generar-prueba.ts",
     "og": "npm run og -w @ccp/web"
   },
