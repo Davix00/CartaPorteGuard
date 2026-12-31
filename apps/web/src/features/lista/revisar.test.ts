@@ -6,6 +6,7 @@ import type { ResultadoLote } from '../../worker/protocol.ts';
 import { ServicioCatalogo } from '../../worker/servicio.ts';
 import { armarArticulos, detectarColumnas, SIN_COLUMNAS, type Articulo } from './columnas.ts';
 import { hojaEjemplo } from './ejemplo.ts';
+import { tablaSalida } from './exportar.ts';
 import { crearFila, elegirClave, indexarPeligrosos, revisar, sugerenciaSegura } from './revisar.ts';
 
 const leer = <T,>(f: string): T => JSON.parse(readFileSync(new URL(`../../../public/data/${f}`, import.meta.url), 'utf8')) as T;
@@ -261,5 +262,52 @@ describe('lista de ejemplo con el catálogo real', () => {
 
   it('las columnas vacías no estorban', () => {
     expect(armarArticulos(hoja.filas, 0, { ...SIN_COLUMNAS, descripcion: 1 }).articulos[0]?.clave).toBe('');
+  });
+});
+
+describe('productos sin clave propia y descripciones que no alcanzan', () => {
+  const fila = (descripcion: string, clave = '') => crearFila(art({ descripcion, clave }), servicio.clasificarArticulo({ descripcion, clave }, { limite: 80, top: 3 }), peligrosos);
+  const texto = (f: ReturnType<typeof fila>) => f.revision.observaciones.map((o) => o.texto).join(' | ');
+
+  it('AdBlue: dice qué es y pide confirmar; nunca «incorrecta»', () => {
+    const suya = fila('UREA ADBLUE', '12352123');
+    expect(suya.revision.estado).toBe('dudosa');
+    expect(texto(suya)).toContain('Solución de urea al 32.5 %');
+    expect(texto(suya)).toContain('es una de las aproximadas: confirma que le queda');
+    const otra = fila('ADBLUE PORRON 20 L', '10171601');
+    expect(otra.revision.estado).toBe('dudosa');
+    expect(texto(otra)).toContain('Las sugeridas son aproximadas');
+    expect(sugerenciaSegura(otra)).toBe(false);
+    expect(fila('ADBLUE').revision.estado).toBe('sin-clave');
+  });
+
+  it('muy general: no juzga la clave y dice cómo escribirla', () => {
+    for (const clave of ['', '25171700']) {
+      const f = fila('GOMITAS PARA MANITA', clave);
+      expect(f.revision.estado).toBe('general');
+      expect(texto(f)).toContain('Escríbela así: «empaque de hule para conexión de aire de freno»');
+      expect(sugerenciaSegura(f)).toBe(false);
+    }
+    expect(texto(fila('GOMITAS', '25171700'))).toContain('Puede ser: Pieza de vehículo, Empaque o sello, Dulces y chocolates');
+  });
+
+  it('si nada coincide no sugiere claves, y una clave que no existe sigue siendo error', () => {
+    const f = fila('ZORBITRAN 3000', '25171700');
+    expect(f.revision.estado).toBe('general');
+    expect(f.resultado.top).toEqual([]);
+    expect(fila('ZORBITRAN 3000', '99999999').revision.estado).toBe('inexistente');
+  });
+
+  it('una clave confirmada quita el aviso', () => {
+    const f = elegirClave(fila('GOMITAS PARA MANITA', '25171700'), '31181700', peligrosos, true);
+    expect(f.revision.estado).toBe('confirmada');
+    expect(texto(f)).not.toContain('Escríbela así');
+  });
+
+  it('sale en la descarga', () => {
+    const t = tablaSalida([fila('GOMITAS PARA MANITA', '25171700')], { codigo: false, onu: false, embalaje: false });
+    const de = (titulo: string) => t.filas[0]?.[t.titulos.indexOf(titulo)];
+    expect(de('Estado')).toBe('Descripción muy general');
+    expect(de('Observaciones')).toContain('Escríbela así');
   });
 });

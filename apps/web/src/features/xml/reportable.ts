@@ -20,6 +20,9 @@ export function reporteDeHallazgo(h: Hallazgo, doc: DocumentoCartaPorte): Partia
     case 'mala-clasificacion':
       // La sugerida solo viene en el texto del hallazgo.
       return { tipo: 'clasificacion', descripcion: m?.descripcion ?? '', dada: /clave sugerida es (\d{8})/.exec(h.detalle ?? '')?.[1] ?? '' };
+    case 'descripcion-general':
+    case 'producto-sin-clave':
+      return { tipo: 'clasificacion', descripcion: m?.descripcion ?? '', dada: '' };
     case 'clave-no-existe':
       return falta('c_ClaveProdServCP', m?.bienesTransp);
     case 'cve-no-existe':

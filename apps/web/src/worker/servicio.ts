@@ -79,8 +79,8 @@ export class ServicioCatalogo {
     return this.confirmaciones.size ? this.confirmaciones : undefined;
   }
 
-  classify(descripcion: string, { limite = 8, forzar }: OpcionesClasificar = {}): Resultado {
-    return this.motor.classify(descripcion, limite, forzar, this.#indice());
+  classify(descripcion: string, { limite = 8, forzar, uso }: OpcionesClasificar = {}): Resultado {
+    return this.motor.classify(descripcion, limite, forzar, this.#indice(), undefined, uso);
   }
 
   /** Clasifica un artículo de un lote (misma lógica que «Lista completa» y «XML»). */
@@ -93,12 +93,15 @@ export class ServicioCatalogo {
       palabras: r.tokens,
       diccionario: r.dict,
       correcciones: r.fixes,
-      top: r.list.slice(0, top),
+      top: r.general?.nivel === 'nada' ? [] : r.list.slice(0, top),
       actual: clave ? { clave, enCatalogo: this.motor.lookup(clave), candidato: r.list[posicion] ?? null, posicion } : null,
     };
     if (conCabeza) salida.cabeza = this.motor.headOf(item.descripcion);
     if (r.confirmada) salida.confirmada = r.confirmada;
     if (r.confirmadaIgnorada) salida.confirmadaIgnorada = r.confirmadaIgnorada;
+    if (r.producto) salida.producto = r.producto;
+    if (r.aproximada) salida.aproximada = r.aproximada;
+    if (r.general) salida.general = r.general;
     return salida;
   }
 

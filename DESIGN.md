@@ -60,7 +60,7 @@ Blanco sobre el coral de marca `#E94F37` da 3.7:1 (no pasa AA para texto de 15 p
 
 Como el principal es rojo-coral, el error usa un **carmesí frambuesa** (matiz ~341°, más oscuro en claro y más rosado en oscuro), no un rojo puro: un rojo como `#C62828` queda a ΔE2000 4.7 del coral profundo (indistinguible). Con `#A31440` / `#FF6B8E` la diferencia es ΔE2000 17.5 (claro) y 16.0 (oscuro). Además el error **siempre** lleva ícono ✕ y texto («Clave incorrecta», «Con errores»), y su fondo `error-soft` es rosado frente al durazno de `primary-soft`.
 
-Semáforo de «Lista completa» (7 estados → 5 tonos): incorrecta, inexistente y material peligroso = `error` (✕); dudosa = `warn` (⚠); sin clave = `info` azul (ⓘ); servicio = neutral gris (○); correcta = `ok` verde agua (✓). Diferencia mínima entre tonos: ΔE2000 21.7 (claro) y 24.5 (oscuro).
+Semáforo de «Lista completa» (9 estados → 5 tonos): incorrecta, inexistente y material peligroso = `error` (✕); dudosa y descripción muy general = `warn` (⚠); sin clave = `info` azul (ⓘ); servicio = neutral gris (○); correcta = `ok` verde agua (✓). Diferencia mínima entre tonos: ΔE2000 21.7 (claro) y 24.5 (oscuro).
 
 ### Contraste verificado (WCAG 2.1 AA)
 

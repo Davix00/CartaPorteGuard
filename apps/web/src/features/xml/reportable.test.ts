@@ -33,6 +33,12 @@ describe('reporte de un hallazgo', () => {
     expect(r['embalaje-no-existe']).toMatchObject({ catalogo: 'c_TipoEmbalaje', valor: '9Z' });
   });
 
+  it('producto sin clave propia o descripción muy general: solo la descripción', () => {
+    const xml = readFileSync(new URL('../../../../../packages/engine/src/xml/__fixtures__/claves-por-revisar.xml', import.meta.url), 'utf8');
+    expect(reportes(xml)['producto-sin-clave']).toEqual({ tipo: 'clasificacion', descripcion: 'UREA ADBLUE PORRON 20 L', dada: '' });
+    expect(reportes(xml)['descripcion-general']).toMatchObject({ tipo: 'clasificacion', dada: '' });
+  });
+
   it('posible clave equivocada: la descripción y la clave sugerida', () => {
     const xml = cambiar('BienesTransp', '10101501').replace(/(<cartaporte31:Mercancia\s[^>]*?\sDescripcion=)"[^"]*"/, '$1"AMORTIGUADOR DELANTERO"');
     expect(reportes(xml)['mala-clasificacion']).toEqual({ tipo: 'clasificacion', descripcion: 'AMORTIGUADOR DELANTERO', dada: '25172003' });

@@ -321,12 +321,12 @@ function CeldaActual({ fila, avisar }: CeldaProps) {
   if (!a.clave)
     return <span className="text-sm text-ink-muted">{a.claveTexto ? `«${a.claveTexto}» (no es una clave)` : 'Sin clave'}</span>;
   const enCatalogo = resultado.actual?.enCatalogo ?? null;
-  const compat = fila.revision.compat ?? 0;
+  const { compat } = fila.revision;
   return (
     <div className="min-w-0">
       <p className="flex flex-wrap items-baseline gap-x-2">
         <span className="font-mono font-semibold">{a.clave}</span>
-        {enCatalogo ? <span className={`text-xs font-semibold tabular-nums ${TEXTO_TONO[confianza(compat).tono]}`}>{compat} %</span> : null}
+        {enCatalogo && compat !== null ? <span className={`text-xs font-semibold tabular-nums ${TEXTO_TONO[confianza(compat).tono]}`}>{compat} %</span> : null}
       </p>
       <p className="mt-0.5 line-clamp-2 text-xs text-ink-muted">{enCatalogo ? enCatalogo.desc : 'No existe en el catálogo'}</p>
       {enCatalogo ? null : (
@@ -347,7 +347,7 @@ function CeldaSugeridas({ fila, avisar }: CeldaProps) {
   const enUso = claveFinal(fila);
   // Solo donde la herramienta pudo fallar: sin coincidencias o con una clave dudosa.
   const reportar =
-    revision.estado === 'servicio' || (resultado.top.length && revision.estado !== 'dudosa') ? null : (
+    revision.estado === 'servicio' || (resultado.top.length && revision.estado !== 'dudosa' && revision.estado !== 'general') ? null : (
       <BotonReportar
         datos={{ tipo: 'clasificacion', descripcion: a.descripcion, dada: resultado.top[0]?.code ?? '' }}
         className="-ml-3 text-xs"
@@ -359,7 +359,7 @@ function CeldaSugeridas({ fila, avisar }: CeldaProps) {
   if (!resultado.top.length)
     return (
       <div>
-        <p className="text-sm text-ink-muted">Sin coincidencias: búscalo en «Uno por uno».</p>
+        <p className="text-sm text-ink-muted">{resultado.general ? 'Sin sugerencia: escribe mejor la descripción.' : 'Sin coincidencias: búscalo en «Uno por uno».'}</p>
         {reportar}
       </div>
     );
