@@ -28,7 +28,7 @@ import { MaterialPeligroso } from './MaterialPeligroso.tsx';
 import { memoria, type MemoriaClasificar, type SeleccionPeligroso } from './memoria.ts';
 import { OtrasClaves } from './OtrasClaves.tsx';
 import { ResultadoPrincipal } from './ResultadoPrincipal.tsx';
-import { ESPERA_VIVO_MS, ID_CAMPO, ID_TITULO_RESULTADO, MIN_LETRAS_VIVO } from './textos.ts';
+import { ESPERA_VIVO_MS, ID_CAMPO, ID_TITULO_RESULTADO, MIN_LETRAS_VIVO, otrasClaves } from './textos.ts';
 import { useClasificacion, type Clasificacion } from './useClasificacion.ts';
 import { useHistorial } from './useHistorial.ts';
 
@@ -180,7 +180,7 @@ export function ClasificarTab() {
   const r = resultado?.r;
   const sugerida = r?.list[0];
   const principal = principalDe(resultado, eleccion);
-  const otras = r && principal ? r.list.filter((c) => c.code !== principal.code) : [];
+  const otras = r && principal ? otrasClaves(r, principal.code) : [];
   const peligroso: SeleccionPeligroso | null = principal
     ? selPeligroso?.clave === principal.code
       ? selPeligroso
