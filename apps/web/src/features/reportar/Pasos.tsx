@@ -1,12 +1,13 @@
 /**
  * El reporte por pasos: primero los datos, luego el texto exacto que saldrá, editable, y al final si
- * se envió. Es lo único de la herramienta que sale del navegador, y solo con el botón «Enviar».
+ * se envió. Con los aportes (features/aportar), es lo único que sale del navegador, y solo con «Enviar».
  */
 import { useEffect, useId, useRef, type FormEvent, type ReactNode } from 'react';
-import { Button, Callout, cn, CopyButton, Icon, TextArea, TextInput } from '../../ui/index.ts';
+import { Button, Callout, cn, Icon, TextArea, TextInput } from '../../ui/index.ts';
+import { AvisoNoEnviado, AvisoPersonales, CampoTrampa, NotaPrivacidad, NotaSimulada } from './Avisos.tsx';
 import { CATALOGOS, type IdCatalogo } from './catalogos.ts';
 import { sesionReporte } from './panel.ts';
-import { buscarPersonales, NOMBRE_DATO, quitarPersonales, type DatoPersonal } from './personales.ts';
+import { buscarPersonales, quitarPersonales } from './personales.ts';
 import { errorTexto, MAXIMO, PROBLEMAS, TIPOS, validar, type Errores, type Problema, type Tipo } from './reporte.ts';
 import type { EstadoReporte, Paso } from './sesion.ts';
 
@@ -300,13 +301,10 @@ function PasoRevisar({ estado: { texto, rearmado, envio }, simulada }: { estado:
           </p>
         )}
 
-        {envio.estado === 'listo' || envio.estado === 'enviando' ? null : <AvisoNoEnviado envio={envio} texto={texto} />}
-        <p className="text-xs text-ink-muted">Llega por correo a quien mantiene la herramienta. Tu dirección IP solo se usa para limitar envíos repetidos; no va en el reporte.</p>
+        {envio.estado === 'listo' || envio.estado === 'enviando' ? null : <AvisoNoEnviado envio={envio} texto={texto} copiar="Copiar el reporte" />}
+        <NotaPrivacidad />
         {simulada ? <NotaSimulada /> : null}
-        {/* Campo trampa: fuera de la vista, del teclado y de los lectores. Solo lo llena un programa. */}
-        <div aria-hidden="true" className="absolute size-px overflow-hidden opacity-0">
-          <input ref={trampa} type="text" name="sitio" tabIndex={-1} autoComplete="off" aria-label="Deja esto vacío" />
-        </div>
+        <CampoTrampa ref={trampa} />
       </Cuerpo>
       <p role="status" className="sr-only">
         {enviando ? 'Enviando el reporte…' : ''}
@@ -324,66 +322,11 @@ function PasoRevisar({ estado: { texto, rearmado, envio }, simulada }: { estado:
   );
 }
 
-type NoEnviado = Exclude<EstadoReporte['envio'], { estado: 'listo' } | { estado: 'enviando' }>;
-
-function cuando(minutos: number | undefined): string {
-  if (!minutos) return 'más tarde';
-  if (minutos === 1) return 'en 1 minuto';
-  if (minutos < 90) return `en ${minutos} minutos`;
-  return `en unas ${Math.ceil(minutos / 60)} horas`;
-}
-
-function motivo(envio: NoEnviado): readonly [titulo: string, texto: string] {
-  switch (envio.estado) {
-    case 'limite':
-      return ['Hay demasiados reportes por ahora', `Inténtalo de nuevo ${cuando(envio.minutos)}.`];
-    case 'cupo':
-      return envio.minutos
-        ? ['Hoy ya no podemos recibir más reportes', `Se llenó el cupo del día. Inténtalo de nuevo ${cuando(envio.minutos)}.`]
-        : ['Por ahora no podemos recibir más reportes', 'Se llenó el cupo del mes. Inténtalo de nuevo el mes que viene.'];
-    case 'no-disponible':
-      return ['Los reportes no están disponibles', 'El resto de la herramienta funciona igual.'];
-    case 'fallo':
-      return ['No se pudo enviar', 'Revisa tu conexión e inténtalo de nuevo.'];
-  }
-}
-
-/** Por qué no salió, con el texto a salvo. */
-function AvisoNoEnviado({ envio, texto }: { envio: NoEnviado; texto: string }) {
-  const [titulo, detalle] = motivo(envio);
-  return (
-    <Callout tone="error" title={titulo}>
-      <p>{detalle} Tu texto sigue aquí mientras no cierres la página; cópialo si quieres guardarlo.</p>
-      <CopyButton text={texto} label="Copiar el reporte" className="mt-2" />
-    </Callout>
-  );
-}
-
 /** Quita los datos del texto y deja el foco en él: el botón que se pulsó desaparece. */
 function quitar(texto: string) {
   sesionReporte.editar(quitarPersonales(texto));
   document.getElementById(idCampo('texto'))?.focus();
 }
-
-function AvisoPersonales({ datos, deshabilitado, onQuitar }: { datos: readonly DatoPersonal[]; deshabilitado: boolean; onQuitar(): void }) {
-  return (
-    <Callout tone="advertencia" title={datos.length === 1 ? 'Hay un dato que parece personal' : `Hay ${datos.length} datos que parecen personales`}>
-      <ul className="space-y-0.5">
-        {datos.map((d) => (
-          <li key={d.inicio} className="break-words">
-            <strong className="font-semibold text-ink">«{d.texto}»</strong> parece {NOMBRE_DATO[d.tipo]}.
-          </li>
-        ))}
-      </ul>
-      <p className="mt-1">Quítalo si lo es. Revisa también que no haya nombres ni direcciones.</p>
-      <Button size="sm" className="mt-2" onClick={onQuitar} disabled={deshabilitado}>
-        {datos.length === 1 ? 'Quitar ese dato' : 'Quitar esos datos'}
-      </Button>
-    </Callout>
-  );
-}
-
-const NotaSimulada = () => <p className="text-xs text-ink-muted">Modo de prueba: este reporte no se envía a ningún lado.</p>;
 
 /* ---------- 3. Enviado ---------- */
 

@@ -4,7 +4,7 @@ import { ENTREGA } from './entrega.ts';
 import type { Datos } from './reporte.ts';
 import { SesionReporte } from './sesion.ts';
 
-const versiones = () => {
+export const versiones = () => {
   const { catalogo: c, version } = __DATOS__;
   return { herramienta: __VERSION__, catalogos: `c_ClaveProdServCP v${c.version} rev. ${c.revision} (${c.publicacion}), datos ${version}` };
 };
