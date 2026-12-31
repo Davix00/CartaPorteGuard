@@ -54,8 +54,8 @@ describe('avisos de clave en el XML', () => {
     expect(filas.length).toBeGreaterThanOrEqual(150);
     const dio = filas.map((f) => ({ f, d: avisa(f.descripcion, f.clave) }));
     const claros = dio.filter(({ f }) => f.esperado[0] === 'equivocada');
-    expect(claros.filter(({ d }) => d === 'equivocada').length).toBeGreaterThanOrEqual(59);
-    expect(dio.filter(({ f, d }) => f.esperado[0] !== 'equivocada' && d === 'equivocada').length).toBeLessThanOrEqual(18);
+    expect(claros.filter(({ d }) => d === 'equivocada').length).toBeGreaterThanOrEqual(63);
+    expect(dio.filter(({ f, d }) => f.esperado[0] !== 'equivocada' && d === 'equivocada').length).toBeLessThanOrEqual(9);
   });
 });
 

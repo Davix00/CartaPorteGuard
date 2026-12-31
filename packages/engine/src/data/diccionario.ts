@@ -61,7 +61,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['winche', 'malacate'], d: ['24101608', '24101651'] },
   { k: ['camara'], n: 'fotogra|video|digital|\\bweb|vigilancia|cctv|infrarroj|termografic|frigorific|refrigeracion', r: [['suspension|cabina|1r1|bolsa', '25172002'], ['llanta|neumatic|rin', '25172500'], ['\\bcamaras? (?:de |para )?aire\\b(?!.*(?:freno|resorte|\\btipo\\b))', '25172500']], d: ['25171700', '25171718'] },
   { k: ['silenciador', 'mofle'], d: ['25173702', '25173700', '25173704'] },
-  { k: ['codo', 'escape'], r: [['\\bcodos?\\b.*(?:pvc|cpvc|tuber|galvaniz|cobre|drenaje)', '40172800'], ['\\bcodos?\\b.*(?:filtro|admision|turbo|radiador|silicon)', '26101741']], d: ['25173704', '25173702', '25173700'] },
+  { k: ['codo', 'escape'], m: true, r: [['\\bcodos?\\b(?!.*(?:escape|mofle|silenciador)).*(?:pvc|cpvc|tuber|galvaniz|cobre|drenaje|rosca|\\bnpt|laton|bronce|conexion|manguera|union|macho|hembra|\\b[1-9]\\d?/(?:2|4|8|16|32)\\b)', '40172800'], ['\\bcodos?\\b.*(?:filtro|admision|turbo|radiador|silicon)', '26101741']], d: ['25173704', '25173702', '25173700'] },
   { k: ['compresor'], r: [['pwr|a/c|a c\\b|aire acondicionado|clima|refrigerante|sanden|denso|seltec|valeo|r134|r-134', '25172709'], ['tu-flo|tuflo|bendix|wabco|haldex|freno|bf-|ba-921|dd13|frenado', '40151601'], ['kit|reparacion|parte', '40151802']], d: ['40151601', '25172709', '40151600'] },
   { k: ['cruceta'], d: ['25173810', '25173807'] },
   { k: ['diafragma'], r: [['freno', '25171700']], d: ['25171718', '40141737'] },
@@ -76,7 +76,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['junta', 'empaque'], r: [['cardan|universal', '25173810']], d: ['31181700'] },
   { k: ['lampara', 'plafon', 'faro', 'calavera', 'luz', 'foco'], r: [['calavera|trasera|stop', '25172908'], ['faro|delantera', '25172907'], ['^(?!.*\\b(?:12|24) ?v).*(?:\\b\\d+ ?w(?:atts?)?\\b|\\be27\\b|ahorrador|fluorescente|hogar)', '39101600']], d: ['25172900', '39101600'] },
   { k: ['lodera', 'loderas', 'faldon'], d: ['25172609'] },
-  { k: ['manguera'], r: [['freno', '25171716'], ['agua|radiador|refrigerante', '40142008'], ['aire|charter|neumat', '40142002'], ['aceite', '40142006'], ['hidraul', '40142000']], d: ['40142000', '40142002'] },
+  { k: ['manguera'], r: [['freno', '25171716'], ['agua|radiador|refrigerante', '40142008'], ['aire|charter|neumat|inflad|\\bmtis\\b', '40142002'], ['aceite', '40142006'], ['hidraul', '40142000']], d: ['40142000', '40142002'] },
   { k: ['maza'], d: ['25171900', '25173804'] },
   { k: ['porta llanta', 'portallanta'], d: ['25171900', '31163200'] },
   { k: ['quinta rueda'], d: ['25181708'] },
@@ -91,7 +91,8 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['tambor', 'tamb'], n: '\\b\\d+\\s*(?:l|lt|lts|litros?|gal|galon|galones)\\b|\\blitros?\\b|aceite|diesel|gasolina|turbosina|combustible|lubricante|anticongelante|grasa|aditivo', d: ['25171714', '25171707'] },
   { k: ['tanque'], r: [['expansion|anticongelante|refrigerante', '24111807'], ['combustible|diesel|gasolina', '25172406'], ['aire', '24111802']], d: ['24111800'] },
   { k: ['tapa'], r: [['\\brin(?:es)?\\b', '25171906'], ['eje|maza|balero|rodamiento', '31171524'], ['radiador', '25174003']], d: ['31171524'] },
-  { k: ['tapon'], r: [['diesel|combustible|tanque|gasolina|aceite', '25172408']], d: ['25172408'] },
+  // Un tapón de botella o de tina no es de ningún sistema del vehículo.
+  { k: ['tapon'], n: 'botella|garraf|frasco|envase|corcho|lavabo|fregadero|tarja|\\btina\\b|coladera', m: true, r: [['radiador|anticongelante|refrigerante', '25174003'], ['mono ?blo', '26101763'], ['diesel|combustible|tanque|gasolina|aceite|carter', '25172408'], ['pvc', '40173508'], ['rosca|\\bnpt|tuber|\\btubos?\\b|galvaniz|laton|bronce|cobre|macho|hembra|conexion|hidraulic|\\b[1-9]\\d?/(?:2|4|8|16)\\b', '40173500']], d: ['25172408'] },
   { k: ['tuerca'], r: [['eje|balero|rodamiento|maza|stemco|spindle|husillo', '31161702']], d: ['31161700', '31161727'] },
   // «Bloqueadores de ruedas» es solo el birlo de seguridad; el birlo a secas es un perno (decisión del dueño).
   { k: ['birlo'], n: 'seguridad|candado|antirrobo', d: ['31161600'], x: ['25172114'] },
@@ -139,7 +140,7 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['linea vida', 'salvavida'], r: [['autoretract|autorretract|retractil|auto retract', '46182305']], d: ['46182302', '46182305', '46182314'] },
   { k: ['acollador'], r: [['autoretract|autorretract|retractil', '46182305']], d: ['46182302'] },
   { k: ['eslinga'], r: [['vida|caida|seguridad|amortiguador', '46182302']], d: ['46182314', '46182302'] },
-  { k: ['arnes'], r: [['cableado|electric|cable', '26101779']], d: ['46182306', '46182307'] },
+  { k: ['arnes'], r: [['cableado|electric|cable|\\bluz|luces|faro|sensor|\\babs\\b|remolque|trailer|motor', '26101779']], d: ['46182306', '46182307'] },
   { k: ['anclaje', 'punto anclaje'], d: ['46182304'] },
   { k: ['casco'], r: [['soldar|soldadura|soldador', '46181711'], ['moto', '46181705']], d: ['46181704', '46181701'] },
   { k: ['guante'], r: [['soldar|soldadura|soldador|carnaza', '46181540'], ['anticorte|corte', '46181536'], ['nitrilo|quimic|solvente', '46181541'], ['dielectric|aislant|electric', '46181537'], ['termic|calor', '46181538']], d: ['46181504'] },
@@ -197,7 +198,11 @@ export const DICCIONARIO: EntradaDiccionario[] = [
   { k: ['perilla cambio', 'perilla velocidad', 'perilla palanca', 'perilla caja'], d: ['26111548', '31181801'] },
   // Quinta rueda y patines
   { k: ['ventana quinta', 'mordaza quinta', 'plato quinta', 'base quinta', 'seguro quinta', 'quijada quinta', 'corredera quinta', 'reparacion quinta', 'quinta'], n: '^(?!.*(?:rueda|holland|jost|fontaine|sk[- ]?\\d|corrediza|plato))', d: ['25181708'] },
-  { k: ['perno rey', 'king pin', 'kingpin'], r: [['remolque|trailer|quinta|caja|plataforma|semirremolque|\\b(?:2|3 1/2) ?(?:pulg|\\")', '25181708']], d: ['25173804', '25174200'] },
+  // El de la quinta rueda va en el remolque y mide 2 o 3 1/2 pulgadas (SAE J700); el de dirección, en el eje delantero.
+  { k: ['perno rey', 'king pin', 'kingpin'], m: true, r: [['^(?!.*(?:direccion|delanter|\\bmangos?\\b|munon|\\bbujes?\\b)).*(?:remolque|trailer|quinta|\\bcaja|plataforma|\\bsae\\b|j ?700|\\b(?:jost|holland|fontaine)\\b|(?<![\\d./])(?:2(?:\\.0+)?|3[ -]1/2|3\\.50?) ?(?:pulg|plg|in\\b|"|\'\'))', '25181708']], d: ['25173804', '25174200'] },
+  // «BARRIL 3/8»: con medida de rosca es la parte recta de una conexión, no un barril para líquidos.
+  { k: ['barril'], n: '^(?!.*\\bbarril(?:es)?\\b.*\\b[1-9]\\d?/(?:2|4|8|16)\\b)|cerveza|vino|roble|madera|petroleo|crudo|aceite|litros?', m: true, dudosa: true, d: ['40183100', '40174900'] },
+  { k: ['barril conexion', 'conexion barril', 'barril manguera', 'union barril'], dudosa: true, d: ['40183100', '40174900'] },
   // El catálogo no tiene patas de remolque: «Chasís tráiler» es la más cercana.
   { k: ['patin remolque', 'patin trailer', 'patin semirremolque', 'manivela patin', 'zapata patin', 'pata patin', 'patin mecanico', 'patin'], n: 'hielo|linea|hockey|artistic|nin[oa]|hidraul|tarima|pallet|diablo|scooter|electrico|^(?!.*(?:remolque|trailer|caja|plataforma|holland|jost|binkley|\\btons?\\b|lbs?\\b|velocidad|\\bvel\\b))', d: ['25181716', '25174801'], dudosa: true },
   // Frenos

@@ -37,7 +37,7 @@ import { esParaVehiculo, hablaDeVehiculo } from '../data/vehiculo.ts';
 import type { EntradaDiccionario, FilaCatalogo } from '../types.ts';
 import { BONO_EXACTA, type ConfirmacionExacta, type ConfirmacionParecida, type IndiceConfirmaciones, type LectorDescripciones } from './confirmaciones.ts';
 import { porcentajes, type Puntuada } from './calibracion.ts';
-import { empaqueAlInicio, empaqueDe, PALABRAS_DE_EMPAQUE, separaEmpaque } from './empaque.ts';
+import { empaqueAlInicio, empaqueDe, esSuyo, PALABRAS_DE_EMPAQUE, separaEmpaque } from './empaque.ts';
 import { literal, neutro, nombresPrincipales, plano } from './frases.ts';
 import { aEspanol, esIngles } from './ingles.ts';
 import { ABBR, BRAND, CTX, fold, sinMedidas, stem, STOP, toks } from './normalize.ts';
@@ -201,6 +201,8 @@ interface EntradaCompilada {
   x: string[];
   eq: boolean;
   dudosa: boolean;
+  /** Las reglas miran el texto con sus medidas. */
+  m: boolean;
   /** Solo cuenta si el texto habla de un camión o sus partes. */
   v: boolean;
 }
@@ -500,6 +502,7 @@ export class Clasificador implements LectorDescripciones {
       x: e.x ?? [],
       eq: !!e.eq,
       dudosa: !!e.dudosa,
+      m: !!e.m,
       v: !!e.v,
     }));
     for (const e of this.#dict) for (const [k] of e.kk) if (k && e.rr.length) this.#preguntas.set(neutro(k), `${this.#preguntas.get(neutro(k)) ?? ''} ${e.rr.map(([re]) => re.source).join(' ')}`);
@@ -598,7 +601,7 @@ export class Clasificador implements LectorDescripciones {
    * puede haber palabras que el catálogo no conoce (marcas), envases o palabras
    * que no nombran un artículo.
    */
-  #matchDict(qt: string[], text: string, vehiculo: boolean): Coincidencia | null {
+  #matchDict(qt: string[], text: string, completo: string, vehiculo: boolean): Coincidencia | null {
     let best: { e: EntradaCompilada; pos: number; len: number; key: string[] } | null = null;
     let tope = 0;
     let desde: string | null = null;
@@ -612,7 +615,7 @@ export class Clasificador implements LectorDescripciones {
         if (!k.length || !k.every((s) => qt.includes(s))) continue;
         const pos = qt.indexOf(k[0] as string);
         if (pos >= tope || (best && (pos > best.pos || (pos === best.pos && k.length <= best.len)))) continue;
-        if (e.nn && e.nn.test((desde ??= this.#sinMarcaInicial(text)))) continue;
+        if (e.nn && e.nn.test(e.m ? completo : (desde ??= this.#sinMarcaInicial(text)))) continue;
         best = { e, pos, len: k.length, key: k };
       }
     if (!best) return null;
@@ -635,7 +638,7 @@ export class Clasificador implements LectorDescripciones {
     const codes: string[] = [];
     let ruled = false;
     for (const [re, c] of best.e.rr)
-      if (re.test(text) && !codes.includes(c)) {
+      if (re.test(best.e.m ? completo : text) && !codes.includes(c)) {
         codes.push(c);
         ruled = true;
       }
@@ -697,6 +700,8 @@ export class Clasificador implements LectorDescripciones {
   /** Palabra que el catálogo usa sobre todo en ropa, muebles, cocina, salud, cómputo o foto. */
   #deOtroRamo(palabra: string): boolean {
     const t = neutro(palabra);
+    // El catálogo solo usa «tracto» en «tracto urinario»; en un texto de carga es el tractocamión.
+    if (t === 'tracto') return false;
     let v = this.#otroRamo.get(t);
     if (v === undefined) {
       const filas = this.#idx.get(t) ?? [];
@@ -1336,8 +1341,10 @@ export class Clasificador implements LectorDescripciones {
     const contenido = (i: number): number => {
       for (let j = i + 1; j < t.length; j++) {
         const w = t[j] as string;
+        // «CUBETA COMEX VINIMEX»: la marca ya dice qué producto es.
+        if (this.#esMarcaDeProducto(w)) return j;
         if (comp[j]) return !MATERIALES.has(w) && (this.#nombres.has(w) || this.#mercancias.has(w)) ? j : -1;
-        if (w.length > 2 && !/\d/.test(w)) return -1;
+        if (w.length > 2 && !/\d/.test(w) && !NOMBRES_DE_MARCA.has(w)) return -1;
       }
       return -1;
     };
@@ -1347,7 +1354,7 @@ export class Clasificador implements LectorDescripciones {
       const w = t[i] as string;
       if (marca && AROMAS.has(w) && t.slice(i + 1).every((x) => x.length < 3 || /\d/.test(x) || AROMAS.has(x) || ENVASES.has(x) || !this.#idx.has(x))) continue;
       const hallada = en(i);
-      if (ENVASES.has(w) && !(hallada && hallada.t.length > 1)) {
+      if (ENVASES.has(w) && !(hallada && (hallada.t.length > 1 || (hallada.regla)))) {
         const j = contenido(i);
         if (j > 0) {
           i = j - 1;
@@ -1452,7 +1459,7 @@ export class Clasificador implements LectorDescripciones {
     const qt = toks(text.replace(CODIGO, ' '));
     if (!qt.length) return { qt, fixes, dm: null, head: [], text, completo, merc: null, seguridad: 1, soloEmpaque };
     const vehiculo = hablaDeVehiculo(text);
-    let dm = this.#matchDict(qt, text, vehiculo);
+    let dm = this.#matchDict(qt, text, completo, vehiculo);
     let merc = this.#reconocer(text);
     if (dm && merc) {
       const enTexto = literal(plano(text)).t.indexOf(neutro(dm.key[0] as string));
@@ -1485,6 +1492,7 @@ export class Clasificador implements LectorDescripciones {
       const t = neutro(stem(ABBR.get(w) ?? w));
       if (e.suyo.has(w) || e.suyo.has(t)) return false;
       if (w.length < 4 || STOP.has(w) || COLORES.includes(w) || ESTADO.test(w)) continue;
+      if (this.#esMarcaDeProducto(t)) return false;
       const nombre = NOMBRES_DE_MARCA.has(w) || BRAND.has(w);
       if (!nombre && this.#existe(w)) {
         // Un calificativo («grande», «reforzada») no dice qué es; cualquier otra palabra conocida, sí.
@@ -1494,6 +1502,11 @@ export class Clasificador implements LectorDescripciones {
       marca = true;
     }
     return marca;
+  }
+
+  /** Marca que todos usan como nombre del producto («Vinimex», «Nescafé»). */
+  #esMarcaDeProducto(t: string): boolean {
+    return !!this.#mercancias.get(t)?.some((n) => n.marca && n.t.length === 1);
   }
 
   /** ¿Alguna palabra dice qué artículo es, bien o mal escrita? */
@@ -1563,7 +1576,7 @@ export class Clasificador implements LectorDescripciones {
   #piezaDe(qt: readonly string[]): string {
     const nombres = qt.filter((t) => this.#nombres.has(neutro(t)));
     // «CAJA DE JERINGAS» son jeringas; «CAJA DE CARTÓN» es una caja.
-    while (nombres.length > 1 && ENVASES.has(nombres[0] as string) && !MATERIALES.has(nombres[1] as string) && this.#sueleSerArticulo(nombres[1] as string)) nombres.shift();
+    while (nombres.length > 1 && ENVASES.has(nombres[0] as string) && !esSuyo(nombres[0] as string, nombres[1] as string) && !MATERIALES.has(nombres[1] as string) && this.#sueleSerArticulo(nombres[1] as string)) nombres.shift();
     return (nombres[0] ?? qt.find((t) => this.#conocida(t)) ?? qt[0]) as string;
   }
 

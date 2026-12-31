@@ -68,3 +68,6 @@ export function empaqueAlInicio(ws: readonly string[]): Empaque | undefined {
   if (!primera || !PALABRAS_DE_EMPAQUE.has(primera)) return undefined;
   return EMPAQUES.find((e) => e.palabras.every((p, i) => (i ? sonidoFlojo(ws[i] ?? '') === sonidoDe.get(e)?.[i] : primera === p || primera === plural(p))));
 }
+
+/** «Caja de herramientas»: lo que sigue dice para qué es la caja, no lo que trae. */
+export const esSuyo = (envase: string, palabra: string): boolean => !!empaqueAlInicio([envase])?.suyo.has(palabra);
