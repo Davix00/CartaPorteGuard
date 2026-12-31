@@ -53,6 +53,12 @@ const CASOS: [texto: string, actual: string, aviso: Aviso][] = [
   ['MANGUERA PARA CHAMBER', '25171700', 'nada'],
   ['MANGUERA PARA ROTOCHAMBER', '25171700', 'nada'],
   ['MANGUERA PARA MAXI CHAMBER', '25171700', 'nada'],
+  // La manita une las líneas de freno del tractor y el remolque.
+  ['MANITA DE ACOPLE', '25171716', 'nada'],
+  ['MANITA DE AIRE PARA FRENO DE REMOLQUE', '25171716', 'nada'],
+  ['MANITA DE ACOPLE', '25171700', 'nada'],
+  ['MANITA DE ACOPLE', '25172504', 'equivocada'],
+  ['MANGUERA PARA AGUA', '25171716', 'equivocada'],
   // Lo mismo con otro nombre.
   ['WINCHE PARA CARGA', '24101608', 'nada'],
   ['CABRESTANTE PARA CARGA', '24101608', 'nada'],
